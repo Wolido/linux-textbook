@@ -1,0 +1,378 @@
+/* sim.js — 引导式可交互终端引擎（经典脚本：无模块、无网络请求、无第三方依赖）
+ *
+ * 练习内容只存在于 demo.html：<section class="exercise"> 的 data-* 属性
+ * 加上 .sim-steps > .sim-step[data-cmd] > pre.sim-out。
+ * 本引擎启动时遍历 DOM 构建状态并接线交互，文件内不含任何练习文案。
+ * 练习按 DOM 顺序定位（window.SimDemo.getState(i) 的 i 是第几个 .exercise）。
+ */
+(function () {
+  'use strict';
+
+  function q(root, sel) { return root ? root.querySelector(sel) : null; }
+  function qa(root, sel) { return Array.prototype.slice.call(root ? root.querySelectorAll(sel) : []); }
+
+  /* 命令归一化：对读者输入与预期命令都跑。折空白、去掉末尾一个 /、去掉开头/空白后的 ./、
+     安全引号互换。不做参数顺序、选项合并（-l -a ↔ -la）、~ ↔ 家目录、绝对/相对、大小写。
+     strict=true 时跳过路径归一化（末尾 / 与 ./），用于斜杠会改变语义的步骤。 */
+  function normalizeCmd(s, strict) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    if (!strict) {
+      if (s.length > 1 && s.charAt(s.length - 1) === '/') s = s.slice(0, -1); // 末尾一个 /
+      s = s.replace(/(^|\s)\.\//g, '$1');                                       // 开头/空白后的 ./
+    }
+    s = s.replace(/'([^'$`\\]*)'/g, '"$1"');                                    // 安全引号互换（严格模式也保留）
+    return s;
+  }
+
+  /* ---------------------------------------------------------------- *
+   * 从一个 <section class="exercise"> 读出练习定义并装配交互
+   * ---------------------------------------------------------------- */
+  function buildExercise(section) {
+    var mode = section.getAttribute('data-mode') || 'steps';
+    var delay = parseInt(section.getAttribute('data-delay') || '0', 10) || 0;
+    var basePrompt = section.getAttribute('data-prompt') || '$';
+
+    /* 步骤定义：cmd / guide / note 取自可见元素；输出文本取 pre.sim-out（实体已被
+       HTML 解析器还原）；data-prompt 表示「该步执行后生效的提示符」，后续步骤
+       自动沿用，而该步自身的回显仍用之前的提示符（carry 即「之前的提示符」）。 */
+    var carry = basePrompt;
+    var steps = qa(section, '.sim-steps .sim-step').map(function (li) {
+      var pre = q(li, 'pre.sim-out');
+      var noteEl = q(li, '.sim-note');
+      var guideEl = q(li, '.sim-guide');
+      var step = {
+        cmd: String(li.getAttribute('data-cmd') || '').replace(/\s+/g, ' ').trim(),
+        /* 指导语只认可见的 .sim-guide 元素（无 JS 时也能读到），不读 data-* 属性 */
+        guide: guideEl ? guideEl.textContent : '',
+        /* 讲解句只认可见的 .sim-note 元素（无 JS 时也能读到），不再读 data-note */
+        note: noteEl ? noteEl.textContent : '',
+        prompt: carry,
+        out: pre ? pre.textContent : ''
+      };
+      /* data-also：| 分隔的额外可接受写法；data-also-note：命中非规范写法时给读者的人话 */
+      var alsoRaw = li.getAttribute('data-also') || '';
+      step.also = alsoRaw.split('|').map(function (x) { return x.trim(); }).filter(Boolean);
+      step.alsoNote = li.getAttribute('data-also-note') || '';
+      /* data-strict：该步关闭路径归一化（末尾 / 与 ./），用于斜杠会改变语义的步 */
+      step.strict = li.hasAttribute('data-strict');
+      var override = li.getAttribute('data-prompt');
+      if (override) carry = override;
+      return step;
+    });
+    /* 构建完后预计算归一化结果：提交时直接比对，不再逐次解析 */
+    steps.forEach(function (s) {
+      s._norm = normalizeCmd(s.cmd, s.strict);
+      s._alsoNorms = s.also.map(function (x) { return normalizeCmd(x, s.strict); });
+    });
+
+    var st = { step: 0, tried: [], pending: 0, gen: 0 };
+
+    /* 进度小圆点按步数生成，作者不必在 HTML 里手数 li */
+    var dotsEl = q(section, '.dots');
+    if (dotsEl) {
+      dotsEl.textContent = '';
+      for (var di = 0; di < steps.length; di++) dotsEl.appendChild(document.createElement('li'));
+    }
+
+    function outputEl() { return q(section, '[data-role="output"]'); }
+    function inputEl() { return q(section, '[data-role="input"]'); }
+    function progressEl() { return q(section, '[data-role="progress"]'); }
+    function promptEl() { return q(section, '[data-role="prompt"]'); }
+    function doneEl() { return q(section, '[data-role="done"]'); }
+    var cueEl = q(section, '[data-role="input-cue"]');
+
+    /* 输入提示是界面层引导（不算终端内容）：首次聚焦或输入后消失，重置时恢复 */
+    function hideCue() {
+      if (cueEl) cueEl.hidden = true;
+    }
+
+    /* 下一个还要敲的步骤下标。steps 模式：step 是已展示完的步数、pending 是已接受
+       还在延时里的步数，相加才是读者此刻该敲的那一步；set 模式不写这两个字段，
+       取第一个还没试过的步骤（都试过就停在最后一个）。 */
+    function nextIndex() {
+      if (mode === 'set') {
+        for (var i = 0; i < steps.length; i++) {
+          if (st.tried.indexOf(steps[i].cmd) < 0) return i;
+        }
+        return steps.length - 1;
+      }
+      return Math.min(st.step + st.pending, steps.length - 1);
+    }
+
+    /* 与某一步匹配：归一化后的读者命令等于规范写法或任一 data-also 声明 */
+    function matchesStep(step, raw) {
+      var n = normalizeCmd(raw, step.strict);
+      return n === step._norm || step._alsoNorms.indexOf(n) >= 0;
+    }
+
+    /* 每个输出行后补一个换行文本节点：DOM 文本里各行分隔开，屏幕渲染不受影响 */
+    function appendLine(line) {
+      var out = outputEl();
+      out.appendChild(line);
+      out.appendChild(document.createTextNode('\n'));
+    }
+
+    function printLine(text, cls) {
+      if (!text) return;
+      var line = document.createElement('div');
+      line.className = 'oline' + (cls ? ' ' + cls : '');
+      line.textContent = text;
+      appendLine(line);
+    }
+
+    /* 回显「提示符 + 命令」，配色与教材终端块一致 */
+    function echoCommand(promptText, cmd) {
+      var line = document.createElement('div');
+      line.className = 'oline echo';
+      var p = document.createElement('span');
+      p.className = 'prompt';
+      p.textContent = promptText + ' ';
+      var c = document.createElement('span');
+      c.className = 'command';
+      c.textContent = cmd;
+      line.appendChild(p);
+      line.appendChild(c);
+      appendLine(line);
+    }
+
+    function progressText() {
+      var finished = mode === 'set'
+        ? st.tried.length >= steps.length
+        : st.step + st.pending >= steps.length;
+      if (finished && steps.length) return '已完成 · 共 ' + steps.length + ' 步';
+      if (mode === 'set') return '已尝试 ' + st.tried.length + ' / ' + steps.length;
+      return '第 ' + (nextIndex() + 1) + ' 步 / 共 ' + steps.length + ' 步';
+    }
+
+    /* 常显「本步指导」：当前步的指导语与命令实时渲染到卡片顶部，走完后收尾 */
+    function renderGuide() {
+      var textEl = q(section, '[data-role="guide-text"]');
+      var cmdEl = q(section, '[data-role="guide-cmd"]');
+      var cmdLine = q(section, '[data-role="guide-cmd-line"]');
+      var firstEl = q(section, '[data-role="guide-first"]');
+      var finished = mode === 'set'
+        ? st.tried.length >= steps.length
+        : st.step + st.pending >= steps.length;
+      if (finished) {
+        if (textEl) textEl.textContent = '这一组走完了。想再走一遍，就点下面的「重来一次」。';
+        if (cmdEl) cmdEl.textContent = '';
+        if (cmdLine) cmdLine.hidden = true;
+        if (firstEl) firstEl.hidden = true;
+        return;
+      }
+      var idx = nextIndex();
+      var item = steps[idx];
+      if (textEl) textEl.textContent = item ? item.guide : '';
+      if (cmdEl) cmdEl.textContent = item ? item.cmd : '';
+      if (cmdLine) cmdLine.hidden = !item;
+      if (firstEl) firstEl.hidden = idx !== 0;
+    }
+
+    function syncProgress() {
+      var progress = progressEl();
+      if (progress) progress.textContent = progressText();
+      var doneCount = mode === 'set' ? st.tried.length : st.step + st.pending;
+      var dots = qa(section, '.dots li');
+      for (var i = 0; i < dots.length; i++) dots[i].className = i < doneCount ? 'on' : '';
+      var item = steps[nextIndex()];
+      var prompt = promptEl();
+      if (prompt) prompt.textContent = item ? item.prompt : basePrompt;
+      renderGuide();
+    }
+
+    function finish() {
+      var done = doneEl();
+      if (done) done.hidden = false;
+      /* data-prompt 语义：该步执行后生效、供后续步沿用。最后一步没有后续步，
+         完成时显式应用它的 post-prompt，避免输入行停留在上一步的目录。 */
+      var lis = qa(section, '.sim-steps .sim-step');
+      var lastLi = lis[lis.length - 1];
+      var postPrompt = lastLi ? lastLi.getAttribute('data-prompt') : null;
+      var prompt = promptEl();
+      if (prompt) prompt.textContent = postPrompt
+        || (steps.length ? steps[steps.length - 1].prompt : basePrompt);
+    }
+
+    function reset() {
+      st.gen += 1;              /* 作废还在等展示延时的定时器 */
+      st.step = 0;
+      st.pending = 0;
+      st.tried.length = 0;
+      if (outputEl()) outputEl().textContent = '';
+      if (inputEl()) inputEl().value = '';
+      if (doneEl()) doneEl().hidden = true;
+      if (cueEl) cueEl.hidden = false;
+      syncProgress();
+    }
+
+    function schedule(fn) {
+      if (!delay) { fn(); return; }
+      var gen = st.gen;
+      window.setTimeout(function () { if (st.gen === gen) fn(); }, delay);
+    }
+
+    /* 敲错：温和引导，只说这一步该敲什么，不学真实 shell 报错 */
+    function guide(raw) {
+      var item = steps[nextIndex()];
+      var msg = '别急，这一步要敲的是 ' + item.cmd + '。' + item.guide;
+      if (mode === 'set') {
+        var left = steps.filter(function (s) { return st.tried.indexOf(s.cmd) < 0; });
+        if (left.length && !left.some(function (s) { return matchesStep(s, raw); })) {
+          msg = '这一步可以敲 ' + left.map(function (s) { return s.cmd; }).join('、') + ' 里任意一条，' + msg;
+        }
+      } else if (raw) {
+        var known = steps.some(function (s) { return matchesStep(s, raw); });
+        if (known) {
+          var done = steps.some(function (s) {
+            return matchesStep(s, raw) && st.tried.indexOf(s.cmd) >= 0;
+          });
+          msg = (done ? '这条刚才已经敲过了。' : '命令本身没错，只是顺序不一样。') + msg;
+        }
+      }
+      printLine(msg + '照着提示再试一次就好，敲错了不算数。这个练习里的终端只认这一步写好的写法，以及它标注的等价写法；如果你觉得自己敲的跟预期是一回事，点「照着敲」对照一下。', 'guide');
+    }
+
+    function submitSteps(raw, typed) {
+      var idx = st.step + st.pending;
+      if (idx >= steps.length) {
+        printLine('这几步都敲完了，点「重来一次」可以再走一遍。', 'guide');
+        if (inputEl()) inputEl().value = '';
+        return;
+      }
+      var item = steps[idx];
+      if (!matchesStep(item, raw)) { guide(raw); return; }
+      /* 回显用步骤定义里的提示符（item.prompt）：延时窗口里连敲时，DOM 里的
+         提示符节点可能已经走到下一步了，照读会写出过期提示符 */
+      echoCommand(item.prompt, typed);
+      printLine(item.out, 'out');
+      if (item.note) printLine('（讲解：' + item.note + '）', 'note');
+      if (item.alsoNote && raw !== item.cmd) printLine(item.alsoNote, 'note');
+      if (inputEl()) inputEl().value = '';
+      st.tried.push(item.cmd);
+      /* 先登记 pending 再排定时器：窗口里的下一次回车会拿到正确的下一步；
+         定时器按先进先出各把 step 推进一格，重复回车不会再排一个定时器 */
+      st.pending += 1;
+      /* 此处不刷新进度：data-delay 的语义是「停顿后再进入下一步」，进度、圆点、
+         提示符、本步指导统一等定时器回调里推进（回显提示符已由
+         echoCommand(item.prompt, raw) 独立保证，不依赖这次同步） */
+      schedule(function () {
+        st.pending -= 1;
+        st.step += 1;
+        syncProgress();
+        if (st.step >= steps.length) finish();
+      });
+    }
+
+    function submitSet(raw, typed) {
+      var item = null;
+      for (var i = 0; i < steps.length; i++) if (matchesStep(steps[i], raw)) item = steps[i];
+      if (!item) { guide(raw); return; }
+      if (st.tried.indexOf(item.cmd) >= 0) {
+        var left = steps.length - st.tried.length;
+        echoCommand(item.prompt, typed);
+        printLine(left > 0
+          ? '这条已经试过了，换一条试试 —— 还有 ' + left + ' 条没敲过。'
+          : '这 ' + steps.length + ' 条都试过了，想再看一遍就点「重来一次」。', 'guide');
+        if (inputEl()) inputEl().value = '';
+        return;
+      }
+      echoCommand(item.prompt, typed);
+      printLine(item.out, 'out');
+      if (item.note) printLine('（讲解：' + item.note + '）', 'note');
+      if (item.alsoNote && raw !== item.cmd) printLine(item.alsoNote, 'note');
+      if (inputEl()) inputEl().value = '';
+      st.tried.push(item.cmd);
+      syncProgress();
+      if (st.tried.length >= steps.length) finish();
+    }
+
+    function submit(value) {
+      /* typed 保留读者原文（仅去首尾空白）；raw 再折叠内部空白，用于匹配 */
+      var typed = String(value === null || value === undefined ? '' : value).trim();
+      if (!typed || !steps.length) return;
+      var raw = typed.replace(/\s+/g, ' ');
+      if (mode === 'set') submitSet(raw, typed);
+      else submitSteps(raw, typed);
+    }
+
+    /* 手机符号条：插入到光标处（光标不可用时退化为末尾），不自动提交 */
+    function insertAtCursor(text) {
+      var el = inputEl();
+      if (!el) return;
+      var value = el.value;
+      var start = typeof el.selectionStart === 'number' ? el.selectionStart : value.length;
+      var end = typeof el.selectionEnd === 'number' ? el.selectionEnd : value.length;
+      el.value = value.slice(0, start) + text + value.slice(end);
+      el.focus();
+      try { el.setSelectionRange(start + text.length, start + text.length); } catch (e) { /* 忽略 */ }
+    }
+
+    /* ---- 控件接线 ---- */
+    var input = inputEl();
+    if (input) {
+      input.addEventListener('keydown', function (ev) {
+        /* 输入法候选框里的回车（isComposing / keyCode 229）不提交，也不拦默认行为 */
+        if (ev.isComposing || ev.keyCode === 229) return;
+        if (ev.key === 'Enter' || ev.keyCode === 13) {
+          ev.preventDefault();
+          submit(input.value);
+        }
+      });
+      input.addEventListener('focus', hideCue);
+      input.addEventListener('input', hideCue);
+    }
+
+    var fillBtn = q(section, '[data-action="fill"]');
+    if (fillBtn) fillBtn.addEventListener('click', function () {
+      var item = steps[nextIndex()];
+      if (item && inputEl()) {
+        inputEl().value = item.cmd;
+        inputEl().focus();
+      }
+    });
+
+    var resetBtn = q(section, '[data-action="reset"]');
+    if (resetBtn) resetBtn.addEventListener('click', reset);
+    var restartBtn = q(section, '[data-role="done"] [data-action="restart"]');
+    if (restartBtn) restartBtn.addEventListener('click', reset);
+
+    qa(section, '[data-role="symbols"] [data-insert]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        insertAtCursor(btn.getAttribute('data-insert'));
+      });
+    });
+
+    var term = q(section, '.term');
+    if (term) term.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.tagName === 'BUTTON') return;
+      if (inputEl()) inputEl().focus();
+    });
+
+    reset();
+
+    return {
+      getState: function () {
+        /* step 保持契约里的「已完成（已展示完）步数」；窗口内被接受但还没展示完的
+           步数单列在 pending 里，读者此刻该敲的是 step + pending。 */
+        var step = mode === 'set' ? st.tried.length : st.step;
+        return {
+          step: step,
+          pending: mode === 'set' ? 0 : st.pending,
+          total: steps.length,
+          done: step >= steps.length,
+          tried: st.tried.slice()
+        };
+      }
+    };
+  }
+
+  /* ---- 启动：按 DOM 顺序装配全部练习 ---- */
+  var engines = qa(document, '.exercise').map(buildExercise);
+
+  window.SimDemo = {
+    getState: function (i) {
+      var e = engines[i - 1];
+      return e ? e.getState() : null;
+    }
+  };
+})();

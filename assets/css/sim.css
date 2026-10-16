@@ -1,0 +1,465 @@
+/* sim.css — 引导式可交互终端（课件组件样式）
+ * 加载顺序在 style.css 之后；所有选择器都限定在 .exercise 内，
+ * 不定义全局变量、不碰页面底色。字体栈与配色沿用 style.css 的 CSS 变量，
+ * 只有终端区块在 .exercise 局部作用域里使用固定的终端配色。
+ */
+
+.exercise {
+  /* 终端配色只作用于练习内部 */
+  --term-bg: #1e1e1e;
+  --term-prompt: #4caf50;
+  --term-command: #ffffff;
+  --term-output: #9e9e9e;
+  --term-error: #ef5350;
+  --term-highlight: #42a5f5;
+  margin: 2.5rem 0;
+}
+
+/* JS 关闭时交互区不渲染（避免空白框）；脚本运行后由静态转录切换到交互区。
+   <html> 的 js 类由 <head> 里的内联脚本尽早添加，避免静态转录闪烁。 */
+.exercise .interactive {
+  display: none;
+}
+
+html.js .exercise .interactive {
+  display: block;
+}
+
+html.js .sim-steps {
+  display: none;
+}
+
+.exercise [hidden] {
+  display: none !important;
+}
+
+/* 视觉隐藏但可被读屏软件读到 */
+.exercise .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------- *
+ * 练习标题与说明
+ * ---------------------------------------------------------------- */
+
+.exercise .exercise-title {
+  margin: 0 0 0.4rem;
+  text-align: left;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.exercise .lede {
+  margin: 0 0 1rem;
+  text-align: left;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.exercise .card {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--code-bg);
+  box-shadow: 0 1px 3px var(--shadow);
+}
+
+.exercise .term-help {
+  margin: 0 0 0.75rem;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.exercise kbd {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  padding: 0.05em 0.35em;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 0.25rem;
+  background: var(--bg);
+}
+
+/* ---------------------------------------------------------------- *
+ * 终端块（交互区）
+ * ---------------------------------------------------------------- */
+
+.exercise .term {
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.5rem;
+  background: var(--term-bg);
+  color: var(--term-output);
+  font-family: var(--font-mono);
+  /* 不小于 16px：iOS Safari 聚焦小于 16px 的输入框会把整个页面放大 */
+  font-size: max(16px, 1rem);
+  line-height: 1.6;
+}
+
+.exercise .term:focus-within {
+  outline: 2px solid var(--term-highlight);
+  outline-offset: 2px;
+}
+
+.exercise .oline {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.exercise .oline .prompt,
+.exercise .term-prompt {
+  color: var(--term-prompt);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.exercise .oline .command {
+  color: var(--term-command);
+}
+
+.exercise .oline.out {
+  color: var(--term-output);
+}
+
+.exercise .oline.note {
+  color: var(--term-highlight);
+}
+
+.exercise .oline.guide {
+  color: var(--term-error);
+}
+
+.exercise .term-inputline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.exercise .term-prompt {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.exercise .term-input {
+  flex: 1 1 4.5rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--term-command);
+  font-family: inherit;
+  /* 与终端同源：字号/行高继承 .term（其 16px 下限已防 iOS 聚焦缩放） */
+  font-size: inherit;
+  line-height: inherit;
+  caret-color: var(--term-prompt);
+}
+
+.exercise .term-input:focus {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- *
+ * 控件：按钮、符号条、提示、进度、完成态
+ * ---------------------------------------------------------------- */
+
+.exercise .term-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.exercise .btn {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.exercise .btn:hover {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+.exercise .btn-primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.exercise .btn-primary:hover {
+  border-color: transparent;
+  color: var(--bg);
+  opacity: 0.9;
+}
+
+.exercise .btn:focus-visible,
+.exercise .sym:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.exercise .symbols-row {
+  margin-top: 0.75rem;
+}
+
+.exercise .symbols-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.exercise .symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.exercise .sym {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.exercise .sym:hover {
+  border-color: var(--link);
+  color: var(--link);
+}
+
+/* 卡片顶部常显的「本步指导」：浅底 + 左侧强调线 */
+.exercise .step-guide {
+  margin: 0 0 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border-left: 4px solid var(--quote-border);
+  border-radius: 0.25rem;
+  background: var(--quote-bg);
+  text-align: left;
+}
+
+.exercise .step-guide-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.exercise .step-guide-text {
+  margin: 0.35rem 0 0;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
+.exercise .step-guide-cmd {
+  margin: 0.35rem 0 0;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.exercise .step-guide-cmd code {
+  overflow-wrap: anywhere;
+}
+
+.exercise .step-guide-first {
+  margin: 0.35rem 0 0;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.exercise .term-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.exercise .progress {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.exercise .dots {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercise .dots li {
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.exercise .dots li.on {
+  background: var(--accent);
+}
+
+.exercise .done {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--quote-bg);
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.exercise .done p {
+  margin: 0 0 0.6rem;
+  text-align: left;
+}
+
+.exercise .done-list {
+  margin: 0 0 0.6rem;
+  padding-left: 1.2rem;
+}
+
+.exercise .done-foot {
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- *
+ * 无 JS 时的静态转录：.sim-steps 本身就是教材式终端块（不用 <noscript>）
+ * ---------------------------------------------------------------- */
+
+.exercise .sim-steps {
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.5rem;
+  background: var(--term-bg);
+  color: var(--term-output);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.exercise .sim-step {
+  margin: 0;
+}
+
+.exercise .sim-step .sim-prompt {
+  color: var(--term-prompt);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.exercise .sim-step .sim-cmd {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  color: var(--term-command);
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+/* 重置教材 pre 的默认样式（底色/边框/内边距），避免静态转录里出现嵌套代码框 */
+.exercise .sim-out {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  color: var(--term-output);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* 静态转录里的指导语：浅色文字 + 左侧强调线，与命令行/输出区分 */
+.exercise .sim-guide {
+  margin: 0;
+  padding: 0 0 0 0.6rem;
+  border-left: 3px solid var(--term-highlight);
+  color: var(--term-output);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* 讲解句：可见文本，教材终端块里的高亮蓝，与交互区 .oline.note 一致 */
+.exercise .sim-note {
+  margin: 0;
+  text-align: left;
+  color: var(--term-highlight);
+}
+
+/* ---------------------------------------------------------------- *
+ * 窄屏（375px 不横向溢出）
+ * ---------------------------------------------------------------- */
+
+@media (max-width: 30rem) {
+  .exercise .term {
+    padding: 0.65rem 0.7rem;
+  }
+
+  .exercise .sim-steps {
+    padding: 0.65rem 0.7rem;
+    font-size: 0.82rem;
+  }
+
+  .exercise .card {
+    padding: 0.75rem;
+  }
+
+  .exercise .btn {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * 桌面端：手机符号条只在窄屏显示（只隐藏，不删 DOM）
+ * ---------------------------------------------------------------- */
+
+@media (min-width: 48rem) {
+  .exercise .symbols-row {
+    display: none;
+  }
+}
+
+/* 输入提示：界面层引导，放在深色终端之外，首次聚焦/输入后由引擎隐藏 */
+.exercise .input-cue {
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: left;
+}

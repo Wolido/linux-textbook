@@ -568,4 +568,39 @@ hr {
     font-size: 0.8em;
     color: #555;
   }
+
+  pre {
+    border: 1px solid #999;
+  }
+
+  figure {
+    break-inside: avoid;
+  }
+
+  pre:has(code.terminal),
+  code.terminal {
+    background: #fff;
+    color: #1a1a1a;
+  }
+
+  .terminal .prompt {
+    color: #1b5e20;
+  }
+
+  .terminal .command {
+    color: #000;
+  }
+
+  .terminal .output,
+  .terminal .comment {
+    color: #444;
+  }
+
+  .terminal .error {
+    color: #b71c1c;
+  }
+
+  .terminal .highlight {
+    color: #0d47a1;
+  }
 }
