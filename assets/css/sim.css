@@ -463,3 +463,62 @@ html.js .sim-steps {
   color: var(--muted);
   text-align: left;
 }
+
+/* ---------------------------------------------------------------- *
+ * 打印 / 导出 PDF：显示静态转录、隐藏交互卡
+ * ---------------------------------------------------------------- */
+
+/* 打印时 <html> 上仍有 js 类，屏幕态的两条切换规则（html.js .sim-steps 隐藏、
+   html.js .exercise .interactive 显示）会继续生效。这里的选择器按特异性压过它们：
+   - html.js .exercise .sim-steps  = (0,3,1) > html.js .sim-steps (0,2,1)
+   - html.js .exercise .interactive = (0,3,1)，与原显示规则同特异性但更靠后
+   同时保留 .exercise .sim-steps / .exercise .interactive 分支，覆盖无 js 类的情形。
+   颜色只做打印态覆盖：静态转录改为白底深字，避免整块深色底耗墨；
+   覆盖色的选择器都把 .sim-steps 写进去，靠更高特异性压过屏幕态的终端配色。 */
+@media print {
+  .exercise {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .exercise .sim-steps,
+  html.js .exercise .sim-steps {
+    display: block;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid #cccccc;
+    border-radius: 0;
+    background: #ffffff;
+    color: #333333;
+    overflow: visible;
+  }
+
+  .exercise .interactive,
+  html.js .exercise .interactive {
+    display: none;
+  }
+
+  /* 正文（输出）：深灰 */
+  .exercise .sim-steps .sim-out {
+    color: #333333;
+  }
+
+  /* 提示符：深绿 */
+  .exercise .sim-steps .sim-prompt {
+    color: #1b5e20;
+  }
+
+  /* 命令：黑 */
+  .exercise .sim-steps .sim-cmd {
+    color: #000000;
+  }
+
+  /* 指导语与讲解：两种不同灰度，互相可区分 */
+  .exercise .sim-steps .sim-guide {
+    border-left-color: #999999;
+    color: #444444;
+  }
+
+  .exercise .sim-steps .sim-note {
+    color: #666666;
+  }
+}
