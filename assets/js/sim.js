@@ -80,7 +80,12 @@
     function progressEl() { return q(section, '[data-role="progress"]'); }
     function promptEl() { return q(section, '[data-role="prompt"]'); }
     function doneEl() { return q(section, '[data-role="done"]'); }
+    function inputLineEl() { return q(section, '.term-inputline'); }
     var cueEl = q(section, '[data-role="input-cue"]');
+
+    /* 完成面板要能接管焦点：它只是展示容器，这里补一次 tabindex（不写进 HTML） */
+    var doneNode = doneEl();
+    if (doneNode && !doneNode.hasAttribute('tabindex')) doneNode.setAttribute('tabindex', '-1');
 
     /* 输入提示是界面层引导（不算终端内容）：首次聚焦或输入后消失，重置时恢复 */
     function hideCue() {
@@ -185,6 +190,24 @@
     function finish() {
       var done = doneEl();
       if (done) done.hidden = false;
+      /* 走完后收起输入行：完成面板已给出下一步动作，留着输入框只会误导入 */
+      var line = inputLineEl();
+      if (line) line.hidden = true;
+      /* 「照着敲」「重置」和符号行一起收起：输入框都藏了，留着它们只会误导入
+         （点「照着敲」会把命令写进看不见的输入框） */
+      var tools = q(section, '.term-tools');
+      if (tools) tools.hidden = true;
+      var symbols = q(section, '.symbols-row');
+      if (symbols) symbols.hidden = true;
+      /* 输入行收走后焦点无处可留（浏览器会把它丢回 body，Tab 得从文档开头重走），
+         交给完成面板：它是此刻唯一有意义的落点 */
+      if (done) {
+        try {
+          done.focus({ preventScroll: true });
+        } catch (err) {
+          done.focus();
+        }
+      }
       /* data-prompt 语义：该步执行后生效、供后续步沿用。最后一步没有后续步，
          完成时显式应用它的 post-prompt，避免输入行停留在上一步的目录。 */
       var lis = qa(section, '.sim-steps .sim-step');
@@ -205,6 +228,12 @@
       if (outputEl()) outputEl().textContent = '';
       if (inputEl()) inputEl().value = '';
       if (doneEl()) doneEl().hidden = true;
+      if (inputLineEl()) inputLineEl().hidden = false;
+      var tools = q(section, '.term-tools');
+      if (tools) tools.hidden = false;
+      var symbols = q(section, '.symbols-row');
+      if (symbols) symbols.hidden = false;
+      if (inputEl()) inputEl().blur();
       if (cueEl) cueEl.hidden = false;
       syncProgress();
     }
@@ -383,6 +412,8 @@
         }
         if (isDown && !ev.shiftKey) {
           if (!st.hist.length) return;
+          /* 游标已在「最新之后」：↓ 无历史可翻，放行且不动读者手敲的草稿 */
+          if (st.histIdx >= st.hist.length) return;
           ev.preventDefault();
           if (st.histIdx < st.hist.length) st.histIdx += 1;
           setInputValue(st.histIdx < st.hist.length ? st.hist[st.histIdx] : '');
@@ -420,6 +451,9 @@
     var term = q(section, '.term');
     if (term) term.addEventListener('click', function (ev) {
       if (ev.target && ev.target.tagName === 'BUTTON') return;
+      /* 完成态输入行已收起，不强行聚焦一个隐藏的输入框 */
+      var line = inputLineEl();
+      if (line && line.hidden) return;
       if (inputEl()) inputEl().focus();
     });
 
