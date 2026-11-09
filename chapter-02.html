@@ -1415,15 +1415,17 @@ drwxr-xr-x 2 student student 4.0K Jul  8 10:00 notebooks
 <p>最常用的是 <code>*</code>，它匹配任意数量的任意字符：</p>
 
 <pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls *.log</span>
-<span class="output">result_001.log  result_002.log  result_003.log</span>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</span>
 <span class="prompt">student@debian:~/ai-materials$</span> <span class="command">mv *.log logs/</span></code></pre>
 
-<p><code>*.log</code> 会被 Shell 展开成当前目录下所有以 <code>.log</code> 结尾的文件名，然后才交给 <code>mv</code> 执行。真正运行的是 <code>mv result_001.log result_002.log result_003.log logs/</code>，只是你不需要一一敲出来。</p>
+<p><code>*.log</code> 会被 Shell 展开成当前目录下所有以 <code>.log</code> 结尾的文件名，然后才交给 <code>mv</code> 执行。真正运行的是 <code>mv result_001.log … result_010.log logs/</code>，只是你不需要一一敲出来。</p>
 
-<p><code>?</code> 匹配单个字符。比如 <code>result_0?.log</code> 会匹配 <code>result_01.log</code> 到 <code>result_09.log</code>，但不会匹配 <code>result_10.log</code>：</p>
+<p><code>?</code> 匹配单个字符。比如 <code>result_00?.log</code> 会匹配 <code>result_001.log</code> 到 <code>result_009.log</code>，但不会匹配 <code>result_010.log</code>：</p>
 
-<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls result_0?.log</span>
-<span class="output">result_01.log  result_02.log  ...  result_09.log</span></code></pre>
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls result_00?.log</span>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log</span></code></pre>
 
 <p><code>[...]</code> 匹配方括号中的任意一个字符。比如 <code>[abc]</code> 匹配 <code>a</code>、<code>b</code> 或 <code>c</code>。想删除 <code>temp1.log</code> 到 <code>temp5.log</code>，可以这样写：</p>
 
@@ -1503,12 +1505,14 @@ drwxr-xr-x 2 student student 4.0K Jul  8 10:00 notebooks
     <li class="sim-step" data-cmd="ls *.log">
       <p class="sim-guide">所有 .log 文件，用星号。</p>
       <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls *.log</code>
-      <pre class="sim-out">result_001.log  result_002.log  result_003.log</pre>
+      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
+result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</pre>
     </li>
-    <li class="sim-step" data-cmd="ls result_0?.log">
+    <li class="sim-step" data-cmd="ls result_00?.log">
       <p class="sim-guide">结果文件名只差最后一位数字，用问号只匹配那一位。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls result_0?.log</code>
-      <pre class="sim-out">result_01.log  result_02.log  ...  result_09.log</pre>
+      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls result_00?.log</code>
+      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
+result_006.log  result_007.log  result_008.log  result_009.log</pre>
     </li>
     <li class="sim-step" data-cmd="touch result_{A,B,C}.txt">
       <p class="sim-guide">一次生成三个名字有规律的 txt。</p>
