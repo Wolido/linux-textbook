@@ -4,6 +4,7 @@
  * 加上 .sim-steps > .sim-step[data-cmd] > pre.sim-out。
  * 本引擎启动时遍历 DOM 构建状态并接线交互，文件内不含任何练习文案。
  * 练习按 DOM 顺序定位（window.SimDemo.getState(i) 的 i 是第几个 .exercise）。
+ * 输入框键盘：Enter 提交；Tab 仅在能前缀补全时拦截；↑/↓ 翻阅本练习的提交历史。
  */
 (function () {
   'use strict';
@@ -65,7 +66,7 @@
       s._alsoNorms = s.also.map(function (x) { return normalizeCmd(x, s.strict); });
     });
 
-    var st = { step: 0, tried: [], pending: 0, gen: 0 };
+    var st = { step: 0, tried: [], pending: 0, gen: 0, hist: [], histIdx: 0 };
 
     /* 进度小圆点按步数生成，作者不必在 HTML 里手数 li */
     var dotsEl = q(section, '.dots');
@@ -135,11 +136,15 @@
       appendLine(line);
     }
 
-    function progressText() {
-      var finished = mode === 'set'
+    /* 「是否走完」的唯一判断口径：set 模式看已试过的条数，steps 模式看已到达的步数 */
+    function finished() {
+      return mode === 'set'
         ? st.tried.length >= steps.length
         : st.step + st.pending >= steps.length;
-      if (finished && steps.length) return '已完成 · 共 ' + steps.length + ' 步';
+    }
+
+    function progressText() {
+      if (finished() && steps.length) return '已完成 · 共 ' + steps.length + ' 步';
       if (mode === 'set') return '已尝试 ' + st.tried.length + ' / ' + steps.length;
       return '第 ' + (nextIndex() + 1) + ' 步 / 共 ' + steps.length + ' 步';
     }
@@ -150,10 +155,7 @@
       var cmdEl = q(section, '[data-role="guide-cmd"]');
       var cmdLine = q(section, '[data-role="guide-cmd-line"]');
       var firstEl = q(section, '[data-role="guide-first"]');
-      var finished = mode === 'set'
-        ? st.tried.length >= steps.length
-        : st.step + st.pending >= steps.length;
-      if (finished) {
+      if (finished()) {
         if (textEl) textEl.textContent = '这一组走完了。想再走一遍，就点下面的「重来一次」。';
         if (cmdEl) cmdEl.textContent = '';
         if (cmdLine) cmdLine.hidden = true;
@@ -198,6 +200,8 @@
       st.step = 0;
       st.pending = 0;
       st.tried.length = 0;
+      st.hist.length = 0;       /* 历史属于本练习实例，重置即清空并复位游标 */
+      st.histIdx = 0;
       if (outputEl()) outputEl().textContent = '';
       if (inputEl()) inputEl().value = '';
       if (doneEl()) doneEl().hidden = true;
@@ -290,6 +294,9 @@
       /* typed 保留读者原文（仅去首尾空白）；raw 再折叠内部空白，用于匹配 */
       var typed = String(value === null || value === undefined ? '' : value).trim();
       if (!typed || !steps.length) return;
+      /* 所有非空提交都入栈（含敲错原文、被 guide() 拒绝的原文），按提交顺序 */
+      st.hist.push(typed);
+      st.histIdx = st.hist.length;
       var raw = typed.replace(/\s+/g, ' ');
       if (mode === 'set') submitSet(raw, typed);
       else submitSteps(raw, typed);
@@ -307,12 +314,80 @@
       try { el.setSelectionRange(start + text.length, start + text.length); } catch (e) { /* 忽略 */ }
     }
 
+    /* Tab 前缀补全的候选集：steps 模式只看当前该敲的那一步；set 模式看所有还没试过的步骤 */
+    function tabCandidates() {
+      var list = [];
+      if (mode === 'set') {
+        steps.forEach(function (s) {
+          if (st.tried.indexOf(s.cmd) >= 0) return;
+          list.push(s.cmd);
+          list = list.concat(s.also);
+        });
+      } else {
+        var item = steps[nextIndex()];
+        if (item) { list.push(item.cmd); list = list.concat(item.also); }
+      }
+      return list;
+    }
+
+    /* 只做前缀补全：候选须以输入值为非空前缀且补全后与现值不同；多候选取归一化后
+       最短的一条（并列取先出现的那条），不弹列表。无匹配返回 null（不拦截）。 */
+    function complete(raw) {
+      if (!raw) return null;
+      /* 全部步骤走完后不再补全：此时没有「下一步」可提示，Tab 回归浏览器默认行为 */
+      if (finished()) return null;
+      var best = null;
+      var bestNorm = '';
+      tabCandidates().forEach(function (c) {
+        if (!c || c === raw || c.indexOf(raw) !== 0) return;
+        var n = normalizeCmd(c);
+        if (best === null || n.length < bestNorm.length) { best = c; bestNorm = n; }
+      });
+      return best;
+    }
+
+    function setInputValue(v) {
+      var el = inputEl();
+      if (!el) return;
+      el.value = v;
+      try { el.setSelectionRange(v.length, v.length); } catch (e) { /* 忽略 */ }
+    }
+
     /* ---- 控件接线 ---- */
     var input = inputEl();
     if (input) {
       input.addEventListener('keydown', function (ev) {
         /* 输入法候选框里的回车（isComposing / keyCode 229）不提交，也不拦默认行为 */
         if (ev.isComposing || ev.keyCode === 229) return;
+        var isTab = ev.key === 'Tab' || ev.keyCode === 9;
+        var isUp = ev.key === 'ArrowUp' || ev.keyCode === 38;
+        var isDown = ev.key === 'ArrowDown' || ev.keyCode === 40;
+        /* 只有我们要接管的键(Tab/↑/↓)才因 Ctrl/Alt/Meta 组合而让路；Enter 带修饰键照常提交 */
+        if ((isTab || isUp || isDown) && (ev.ctrlKey || ev.altKey || ev.metaKey)) return;
+        /* Tab 只在真能补全时拦截：它是键盘用户离开输入框的唯一通道，无条件拦就是键盘陷阱 */
+        if (isTab && !ev.shiftKey) {
+          var done = complete(input.value);
+          if (done) {
+            ev.preventDefault();
+            setInputValue(done);
+          }
+          return;
+        }
+        /* ↑ 往回翻历史，到最早一条停住；↓ 往回翻，翻过最新一条则清空。没历史就不拦截 */
+        if (isUp && !ev.shiftKey) {
+          if (!st.hist.length) return;
+          ev.preventDefault();
+          if (st.histIdx > 0) st.histIdx -= 1;
+          setInputValue(st.hist[st.histIdx]);
+          return;
+        }
+        if (isDown && !ev.shiftKey) {
+          if (!st.hist.length) return;
+          ev.preventDefault();
+          if (st.histIdx < st.hist.length) st.histIdx += 1;
+          setInputValue(st.histIdx < st.hist.length ? st.hist[st.histIdx] : '');
+          return;
+        }
         if (ev.key === 'Enter' || ev.keyCode === 13) {
           ev.preventDefault();
           submit(input.value);
