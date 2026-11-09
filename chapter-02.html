@@ -2,7 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    /* 先亮 JS 形态防首屏闪烁；load 时若引擎没起来（SimDemo 不存在）就摘掉 js 类，
+       退回无 JS 形态：静态转录可见、交互卡隐藏。 */
+    document.documentElement.classList.add('js');
+    window.addEventListener('load', function () {
+      if (!window.SimDemo) document.documentElement.classList.remove('js');
+    });
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>第二章 Shell 与命令行 - Linux操作系统与数据库教材</title>
   <link rel="stylesheet" href="assets/css/style.css">

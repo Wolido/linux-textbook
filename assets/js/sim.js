@@ -442,12 +442,18 @@
   }
 
   /* ---- 启动：按 DOM 顺序装配全部练习 ---- */
-  var engines = qa(document, '.exercise').map(buildExercise);
+  try {
+    var engines = qa(document, '.exercise').map(buildExercise);
 
-  window.SimDemo = {
-    getState: function (i) {
-      var e = engines[i - 1];
-      return e ? e.getState() : null;
-    }
-  };
+    window.SimDemo = {
+      getState: function (i) {
+        var e = engines[i - 1];
+        return e ? e.getState() : null;
+      }
+    };
+  } catch (err) {
+    /* 装配中途抛错：摘掉 js 类退回无 JS 形态，别停在半初始化的假终端上。 */
+    document.documentElement.classList.remove('js');
+    if (window.console && console.warn) console.warn('[sim] 引擎启动失败，已退回无 JS 形态', err);
+  }
 })();
