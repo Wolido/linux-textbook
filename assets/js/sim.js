@@ -63,6 +63,8 @@
     /* 构建完后预计算归一化结果：提交时直接比对，不再逐次解析 */
     steps.forEach(function (s) {
       s._norm = normalizeCmd(s.cmd, s.strict);
+      /* 不做路径归一化的写法：strict 步据此识别「只差末尾斜杠」的输入 */
+      s._normLoose = normalizeCmd(s.cmd, false);
       s._alsoNorms = s.also.map(function (x) { return normalizeCmd(x, s.strict); });
     });
 
@@ -248,7 +250,14 @@
     function guide(raw) {
       var item = steps[nextIndex()];
       var msg = '别急，这一步要敲的是 ' + item.cmd + '。' + item.guide;
-      if (mode === 'set') {
+      if (item.strict && normalizeCmd(raw, false) === item._normLoose) {
+        /* 严格步的规范写法自己带不带尾斜杠，决定该给哪个方向的提示 */
+        if (item.cmd.charAt(item.cmd.length - 1) === '/') {
+          msg = '这一步的末尾斜杠不能省：带斜杠表示目标是目录，去掉斜杠它会被当成文件名，结果是另一回事。这一步要观察的正是带斜杠时的结果。';
+        } else {
+          msg = '这一步的目标末尾不要加斜杠：加上斜杠它会被当成目录，结果就不是这一步要看的了。这一步要观察的正是没有斜杠时的结果。';
+        }
+      } else if (mode === 'set') {
         var left = steps.filter(function (s) { return st.tried.indexOf(s.cmd) < 0; });
         if (left.length && !left.some(function (s) { return matchesStep(s, raw); })) {
           msg = '这一步可以敲 ' + left.map(function (s) { return s.cmd; }).join('、') + ' 里任意一条，' + msg;
@@ -451,6 +460,9 @@
     var term = q(section, '.term');
     if (term) term.addEventListener('click', function (ev) {
       if (ev.target && ev.target.tagName === 'BUTTON') return;
+      /* 拖选输出区文字后松手也会触发 click；已有选区时不抢焦点，免得选区被清掉 */
+      var sel = window.getSelection && window.getSelection();
+      if (sel && String(sel).length) return;
       /* 完成态输入行已收起，不强行聚焦一个隐藏的输入框 */
       var line = inputLineEl();
       if (line && line.hidden) return;
