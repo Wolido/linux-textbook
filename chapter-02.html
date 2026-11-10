@@ -529,7 +529,7 @@
 <p><code>which python3</code> 告诉你，当你输入 <code>python3</code> 时，Shell 实际调用的是 <code>/usr/bin/python3</code>。这就好比你跟服务员说“来份宫保鸡丁”，服务员在菜单里找到对应编号，再告诉后厨。</p>
 
 <figure>
-  <img src="assets/images/chapter-02/fig-2.8-command-execution-flow.svg" alt="命令执行流程">
+  <img src="assets/images/chapter-02/fig-2.8-command-execution-flow.svg" alt="命令执行流程：终端里输入 ls，Bash 按 PATH 顺序先查 /usr/local/bin 未找到，再在 /usr/bin 找到 ls，内核加载成进程执行后把输出返回同一个终端">
   <figcaption>图2.8 命令执行流程</figcaption>
 </figure>
 
@@ -2081,10 +2081,12 @@ result_100.log:Final Accuracy: 0.9177</pre>
 <pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">pwd</span>
 <span class="output">/home/student/ai-materials</span>
 <span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls *.log</span>
-<span class="output">result_001.log result_002.log result_003.log</span>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</span>
 <span class="prompt">student@debian:~/ai-materials$</span> <span class="command">mv *.log logs/</span>
 <span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls logs/</span>
-<span class="output">result_001.log result_002.log result_003.log</span></code></pre>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</span></code></pre>
 
 <p>四步走完，不仅操作正确，你心里也有底。这个流程刚开始会觉得冗余，但它是避免“手滑”最有效的办法。</p>
 
@@ -2149,7 +2151,8 @@ result_100.log:Final Accuracy: 0.9177</pre>
     <li class="sim-step" data-cmd="ls *.log">
       <p class="sim-guide">看看要搬的文件有哪些。</p>
       <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls *.log</code>
-      <pre class="sim-out">result_001.log result_002.log result_003.log</pre>
+      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
+result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</pre>
     </li>
     <li class="sim-step" data-cmd="mv *.log logs/">
       <p class="sim-guide">把它们一起移到 logs 目录。</p>
@@ -2159,7 +2162,8 @@ result_100.log:Final Accuracy: 0.9177</pre>
     <li class="sim-step" data-cmd="ls logs/">
       <p class="sim-guide">再看一眼 logs，确认都过去了。</p>
       <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls logs/</code>
-      <pre class="sim-out">result_001.log result_002.log result_003.log</pre>
+      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
+result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</pre>
     </li>
   </ol>
 </section>

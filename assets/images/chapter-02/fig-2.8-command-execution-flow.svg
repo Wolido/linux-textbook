@@ -1,82 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 680" width="800" style="max-width:100%;height:auto;">
-  <title>命令执行流程</title>
-  <desc>展示用户输入 ls 后，Shell 在 PATH 中搜索、调用内核执行、并返回结果到终端的完整流程。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 456" width="960" height="456" style="max-width:100%;height:auto;">
+  <title>命令执行流程：PATH 顺序查找</title>
+  <desc>终端输入 ls，Bash 按 PATH 顺序先查 /usr/local/bin，再在 /usr/bin 找到 ls，内核加载执行，输出返回同一个终端。Debian 12 中 /bin 与 /usr/bin 因 usrmerge 指向同一处，不重复查找。</desc>
 
-  <rect width="800" height="680" fill="#fafafa"/>
+  <rect width="960" height="456" fill="#fafafa"/>
+  <text x="480" y="56" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="600" fill="#202124">命令执行流程</text>
 
-  <!-- 1. 顶部终端窗口：用户输入 ls -->
-  <g transform="translate(220, 40)">
-    <rect x="0" y="0" width="360" height="120" rx="10" fill="#2d2d2d"/>
-    <path d="M10,0 L350,0 A10,10 0 0 1 360,10 L360,32 L0,32 L0,10 A10,10 0 0 1 10,0 Z" fill="#3a3a3a"/>
-    <circle cx="20" cy="16" r="5" fill="#ff5f56"/>
-    <circle cx="38" cy="16" r="5" fill="#ffbd2e"/>
-    <circle cx="56" cy="16" r="5" fill="#27c93f"/>
-    <text x="180" y="20" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#cccccc">Terminal</text>
-    <text x="16" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" fill="#4caf50">student@debian:~$</text>
-    <text x="184" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" fill="#ffffff">ls</text>
+  <!-- 节点 1：同一个终端同时呈现输入与最终输出 -->
+  <g id="terminal">
+    <rect x="32" y="112" width="192" height="192" rx="8" fill="#2d2d2d"/>
+    <path d="M40,112 H216 A8,8 0 0 1 224,120 V144 H32 V120 A8,8 0 0 1 40,112 Z" fill="#3a3a3a"/>
+    <circle cx="48" cy="128" r="4" fill="#ff5f56"/>
+    <circle cx="64" cy="128" r="4" fill="#ffbd2e"/>
+    <circle cx="80" cy="128" r="4" fill="#27c93f"/>
+    <text x="128" y="136" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" fill="#cccccc">Terminal</text>
+    <text x="48" y="176" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">
+      <tspan fill="#27ae60">student@debian:~$ </tspan><tspan fill="#ffffff">ls</tspan>
+    </text>
+    <text x="48" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#f5f5f5">Documents  Downloads</text>
+    <text x="48" y="232" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#f5f5f5">ai-materials</text>
+    <text x="48" y="272" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#27ae60">student@debian:~$</text>
   </g>
 
-  <!-- 1→2 箭头：输入命令（尖端顶住 Shell 框顶边 y=200） -->
-  <path d="M399,160 L401,160 L401,194 L404,194 L400,200 L396,194 L399,194 Z" fill="#1565c0"/>
-  <text x="414" y="184" text-anchor="start" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#1565c0">输入命令</text>
-
-  <!-- 2. Shell 框 -->
-  <g>
-    <rect x="260" y="200" width="280" height="80" rx="6" fill="#1565c0"/>
-    <text x="400" y="232" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="500" fill="#ffffff">Shell（Bash）</text>
-    <text x="400" y="260" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">解析命令并在 PATH 中搜索</text>
+  <!-- 节点 2：Shell -->
+  <g id="shell">
+    <rect x="240" y="144" width="128" height="96" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+    <text x="304" y="184" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#1565c0">Shell（Bash）</text>
+    <text x="304" y="216" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">接收命令</text>
   </g>
 
-  <!-- 2→3 箭头：搜索可执行文件（尖端顶住目录框顶边 y=320） -->
-  <path d="M399,280 L401,280 L401,314 L404,314 L400,320 L396,314 L399,314 Z" fill="#1565c0"/>
-  <text x="414" y="304" text-anchor="start" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#1565c0">搜索可执行文件</text>
+  <!-- 节点 3：PATH 查找组；第三格是目录关系说明，不是第三次查找 -->
+  <g id="path-search">
+    <rect x="384" y="112" width="384" height="168" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+    <text x="576" y="144" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#1565c0">按 PATH 顺序查找</text>
 
-  <!-- 3. PATH 目录小框 -->
-  <g>
-    <rect x="110" y="320" width="160" height="60" rx="6" fill="#1565c0"/>
-    <text x="190" y="345" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">/usr/local/bin</text>
-    <text x="190" y="367" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">未找到</text>
+    <rect x="400" y="160" width="128" height="88" rx="8" fill="#f1f3f4" stroke="#9aa0a6" stroke-width="1.5"/>
+    <text x="464" y="184" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#5f6368">1</text>
+    <text x="464" y="208" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#202124">/usr/local/bin</text>
+    <text x="464" y="232" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">未找到</text>
 
-    <rect x="320" y="320" width="160" height="60" rx="6" fill="#1565c0"/>
-    <text x="400" y="345" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">/usr/bin</text>
-    <text x="400" y="367" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">未找到</text>
+    <rect x="536" y="160" width="104" height="88" rx="8" fill="#eaf7ef" stroke="#27ae60" stroke-width="2"/>
+    <text x="588" y="184" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#27ae60">2</text>
+    <text x="588" y="208" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="600" fill="#202124">/usr/bin</text>
+    <text x="588" y="232" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="600" fill="#27ae60">找到 ls</text>
 
-    <rect x="530" y="320" width="160" height="60" rx="6" fill="#27ae60"/>
-    <text x="610" y="345" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#ffffff">/bin</text>
-    <text x="610" y="367" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#ffffff">找到 /bin/ls</text>
+    <rect x="648" y="160" width="104" height="88" rx="8" fill="#fafafa" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="700" y="184" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#5f6368">=</text>
+    <text x="700" y="208" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#202124">/bin</text>
+    <text x="700" y="232" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">同一目录</text>
+  </g>
+  <text x="576" y="304" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">Debian 12：/bin 与 /usr/bin 是同一处（usrmerge）</text>
+  <text x="576" y="328" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">命中 /usr/bin/ls 后即停止，不会再单独查找 /bin</text>
+
+  <!-- 节点 4：内核 -->
+  <g id="kernel">
+    <rect x="784" y="144" width="144" height="96" rx="8" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+    <text x="856" y="176" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#e67e22">内核</text>
+    <text x="856" y="200" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#202124">/usr/bin/ls</text>
+    <text x="856" y="224" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">加载为进程并执行</text>
   </g>
 
-  <!-- 绿色对勾 -->
-  <g transform="translate(610, 396)">
-    <circle cx="0" cy="0" r="14" fill="#27ae60"/>
-    <path d="M-6,-2 L-2,6 L8,-8" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+  <!-- 主链：2px 箭杆，实心三角尖端顶住目标节点左边缘 -->
+  <path d="M224,191 H234 V188 L240,192 L234,196 V193 H224 Z" fill="#1565c0"/>
+  <path d="M368,191 H378 V188 L384,192 L378,196 V193 H368 Z" fill="#1565c0"/>
+  <path d="M768,191 H778 V188 L784,192 L778,196 V193 H768 Z" fill="#1565c0"/>
 
-  <!-- 3→4 箭头：从 /bin 指向内核（斜向，2px 杆；尖端 (448,460) 顶住内核框顶边） -->
-  <path d="M609.72,411.04 L610.28,412.96 L454.04,459.26 L454.89,462.13 L448,460 L452.62,454.46 L453.47,457.34 Z" fill="#1565c0"/>
-  <text x="514" y="416" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#1565c0">调用执行</text>
-
-  <!-- 4. 内核框 -->
-  <g>
-    <rect x="320" y="460" width="160" height="100" rx="6" fill="#e67e22"/>
-    <text x="400" y="482" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="500" fill="#ffffff">Linux 内核</text>
-    <text x="400" y="548" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#ffffff">调度进程、读写磁盘</text>
-  </g>
-
-  <!-- 齿轮图标 -->
-  <g transform="translate(400, 512)">
-    <circle cx="0" cy="0" r="18" fill="none" stroke="#ffffff" stroke-width="3"/>
-    <circle cx="0" cy="0" r="8" fill="#ffffff"/>
-    <path d="M-22,-6 L-16,-6 M-22,0 L-16,0 M-22,6 L-16,6 M16,-6 L22,-6 M16,0 L22,0 M16,6 L22,6 M-6,-22 L-6,-16 M0,-22 L0,-16 M6,-22 L6,-16 M-6,16 L-6,22 M0,16 L0,22 M6,16 L6,22" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-  </g>
-
-  <!-- 4→5 箭头：返回结果（尖端顶住终端框顶边 y=600） -->
-  <path d="M399,560 L401,560 L401,594 L404,594 L400,600 L396,594 L399,594 Z" fill="#757575"/>
-  <text x="414" y="584" text-anchor="start" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#757575">返回结果</text>
-
-  <!-- 5. 底部终端窗口：输出结果 -->
-  <g transform="translate(220, 600)">
-    <rect x="0" y="0" width="360" height="60" rx="10" fill="#2d2d2d"/>
-    <text x="16" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" fill="#ffffff">file1.txt  file2.txt</text>
-  </g>
+  <!-- 回边：内核输出回到同一个终端；尖端 (128,304) 顶住终端底边 -->
+  <path d="M856,240 V384 Q856,400 840,400 H144 Q128,400 128,384 V310" fill="none" stroke="#1565c0" stroke-width="2"/>
+  <path d="M124,310 H132 L128,304 Z" fill="#1565c0"/>
+  <rect x="392" y="368" width="176" height="24" fill="#fafafa"/>
+  <text x="480" y="384" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#1565c0">输出返回终端并显示</text>
 </svg>
