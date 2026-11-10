@@ -235,8 +235,22 @@
 
 <pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">cp ~/data/*.csv bakup/</span>
 <span class="error">cp: target 'bakup/': No such file or directory</span></code></pre>
+<!-- 报错文案核实：debian:12 coreutils 9.1，容器实测（which ls、cp 四种组合） -->
 
 <p>看到这个报错，你就知道刚才把 <code>backup</code> 拼成了 <code>bakup</code>，改回来再执行一次即可。命令行不怕犯错，怕的是不观察报错、不理解意图就盲目敲命令。</p>
+
+<p>把斜杠去掉，命令变成 <code>cp ~/data/*.csv bakup</code>，报错几乎一样，只有引号里的名字少了一个斜杠：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">cp ~/data/*.csv bakup</span>
+<span class="error">cp: target 'bakup': No such file or directory</span></code></pre>
+
+<p>为什么都报错？因为一次给多个文件时，<code>cp</code> 必须把目标当成一个目录，斜杠带不带都一样找不到它。差别要等只复制一个文件时才显出来：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">cp ~/data/notes.csv bakup</span>
+<span class="prompt">student@debian:~$</span> <span class="command">ls -l bakup</span>
+<span class="output">-rw-r--r-- 1 student student 12 Jul  8 10:24 bakup</span></code></pre>
+
+<p>这一次它没有报错。只给一个文件、目标又不带斜杠时，<code>cp</code> 把 <code>bakup</code> 当成新文件名，安安静静地复制了一份。</p>
 
 <p>顺带一提，上面的报错来自 Debian 的 <code>cp</code>；在 macOS 上，BSD 版的 <code>cp</code> 措辞不同，会说 <code>cp: bakup: Not a directory</code>。</p>
 
@@ -244,11 +258,11 @@
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-2 · 拼错一个字母：有时翻脸，有时沉默</p>
-  <p class="lede">同样是把文件复制到拼错的 <code>bakup</code>，结果可能完全不同：文件一多，它当场报错；只有一个文件时，它却一声不响。四步走下来，你会看清命令到底把东西放到了哪里。</p>
+  <p class="lede">同样是把文件复制到拼错的 <code>bakup</code>，结果可能完全不同：文件一多，它当场报错；只有一个文件时，它却一声不响。五步走下来，你会看清命令到底把东西放到了哪里。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 4 步</span>
+        <span data-role="progress" class="progress">第 1 步 / 共 5 步</span>
       </div>
       <p class="step-guide-text" data-role="guide-text">先把 ~/data 里所有 .csv 复制到 backup 目录。</p>
       <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">cp ~/data/*.csv backup/</code></p>
@@ -288,7 +302,7 @@
 
     <div class="done" data-role="done" hidden>
       <div role="status">
-        <p><strong>有时翻脸，有时沉默。</strong>同一个拼错的目标，文件一多它就报错；只给一个文件，它就把那个名字当成新文件名，安安静静地复制一份。命令到底做了什么，答案全在输出里——读懂它，才不会把文件放错地方。</p>
+        <p><strong>有时翻脸，有时沉默。</strong>同一个拼错的目标，文件一多它就报错，去掉斜杠也还是一样；只给一个文件，它就把那个名字当成新文件名，安安静静地复制一份。命令到底做了什么，答案全在输出里——读懂它，才不会把文件放错地方。</p>
       </div>
       <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
     </div>
@@ -300,16 +314,23 @@
       <pre class="sim-out"></pre>
     </li>
     <li class="sim-step" data-cmd="cp ~/data/*.csv bakup/" data-strict>
-      <!-- 报错文案核实：debian:12 coreutils 9.1，实机 od -c 逐字节验证；macOS/BSD 版 cp 措辞不同（cp: bakup: Not a directory） -->
+      <!-- 报错文案核实：debian:12 coreutils 9.1，容器实测（which ls、cp 四种组合） -->
       <p class="sim-guide">同样一条命令，只把 backup 拼成 bakup，看看计算机会怎么回你。</p>
       <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cp ~/data/*.csv bakup/</code>
       <pre class="sim-out">cp: target 'bakup/': No such file or directory</pre>
+      <p class="sim-note">一次给多个文件时，cp 必须把目标当成一个目录去找；bakup/ 这个目录并不存在，所以它当场报错。</p>
+    </li>
+    <li class="sim-step" data-cmd="cp ~/data/*.csv bakup" data-strict>
+      <p class="sim-guide">这次把 bakup 后面的斜杠去掉，再执行一遍。</p>
+      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cp ~/data/*.csv bakup</code>
+      <pre class="sim-out">cp: target 'bakup': No such file or directory</pre>
+      <p class="sim-note">去掉斜杠，报错几乎一样，只少了一个斜杠——一次给多个文件时，cp 无论如何都要一个目录。</p>
     </li>
     <li class="sim-step" data-cmd="cp ~/data/notes.csv bakup" data-strict>
       <p class="sim-guide">这次只复制一个文件，而且目标不带斜杠，再看看它的反应。</p>
       <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cp ~/data/notes.csv bakup</code>
       <pre class="sim-out"></pre>
-      <p class="sim-note">注意：这次它没有报错。cp 把 notes.csv 复制成了一个名叫 bakup 的普通文件。</p>
+      <p class="sim-note">这一次它没有报错：只给一个文件、目标又不带斜杠时，cp 把 bakup 当成新文件名，静默复制成功。</p>
     </li>
     <li class="sim-step" data-cmd="ls -l bakup" data-strict>
       <p class="sim-guide">看看 bakup 到底是什么。</p>
@@ -430,7 +451,7 @@
 
 <p>用户态程序需要内核帮忙时，会提交一张“申请单”，这张单子就叫系统调用（system call）。比如你想打开一个文件，Shell 会代表你发起一个 <code>open</code> 系统调用；你想创建一个新进程运行另一个程序，内核会收到 <code>fork</code>/<code>exec</code> 系统调用；你想通过网络发送数据，内核会处理 <code>send</code> 相关的调用。</p>
 
-<p>在命令行里，你输入的每条命令几乎都会触发一系列系统调用。以 <code>ls</code> 为例：Shell 找到 <code>/bin/ls</code> 后，请求内核把它加载成进程；内核分配内存、读取磁盘上的程序文件、安排 CPU 运行；<code>ls</code> 运行后又要通过系统调用打开目录、读取文件信息，再把结果返回给 Shell。整个过程快得你几乎察觉不到，但内核一直在背后忙碌。</p>
+<p>在命令行里，你输入的每条命令几乎都会触发一系列系统调用。以 <code>ls</code> 为例：Shell 找到 <code>/usr/bin/ls</code> 后，请求内核把它加载成进程；内核分配内存、读取磁盘上的程序文件、安排 CPU 运行；<code>ls</code> 运行后又要通过系统调用打开目录、读取文件信息，再把结果返回给 Shell。整个过程快得你几乎察觉不到，但内核一直在背后忙碌。</p>
 
 <p>为什么初学者需要知道这些？</p>
 
@@ -503,7 +524,7 @@
 <pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">which python3</span>
 <span class="output">/usr/bin/python3</span>
 <span class="prompt">student@debian:~$</span> <span class="command">which ls</span>
-<span class="output">/bin/ls</span></code></pre>
+<span class="output">/usr/bin/ls</span></code></pre>
 
 <p><code>which python3</code> 告诉你，当你输入 <code>python3</code> 时，Shell 实际调用的是 <code>/usr/bin/python3</code>。这就好比你跟服务员说“来份宫保鸡丁”，服务员在菜单里找到对应编号，再告诉后厨。</p>
 
@@ -580,7 +601,7 @@
     <li class="sim-step" data-cmd="which ls">
       <p class="sim-guide">换 ls 再问一次。</p>
       <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">which ls</code>
-      <pre class="sim-out">/bin/ls</pre>
+      <pre class="sim-out">/usr/bin/ls</pre>
     </li>
   </ol>
 </section>
@@ -700,11 +721,10 @@
       <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">echo $MY_VAR</code>
       <pre class="sim-out">hello</pre>
     </li>
-    <li class="sim-step" data-cmd="# 把 ~/.bashrc 里那行删掉">
-      <p class="sim-guide">现在把那行删掉。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd"># 把 ~/.bashrc 里那行删掉</code>
+    <li class="sim-step" data-ack="我已在编辑器里删掉那行">
+      <p class="sim-guide">现在把那行删掉——这一步在编辑器里做，终端里不执行命令。</p>
       <pre class="sim-out"></pre>
-      <p class="sim-note">这一步代表在编辑器里把 <code>~/.bashrc</code> 中那行 <code>export MY_VAR="hello"</code> 删掉，终端里不执行命令。</p>
+      <p class="sim-note">在编辑器里打开 <code>~/.bashrc</code>，删掉 <code>export MY_VAR="hello"</code> 那一行并保存；终端里没有对应的命令。</p>
     </li>
     <li class="sim-step" data-cmd="source ~/.bashrc">
       <p class="sim-guide">再重新读一遍。</p>
@@ -1572,11 +1592,11 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
 
 <section class="exercise" data-mode="steps" data-delay="600" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-8 · find 跨目录找人</p>
-  <p class="lede">当文件散落在多层子目录里，通配符就不够用了。用一条 <code>find</code> 命令扫遍整棵目录树。</p>
+  <p class="lede">当文件散落在多层子目录里，通配符就不够用了。用 <code>find</code> 扫遍整棵目录树，再按修改时间筛掉旧文件。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 1 步</span>
+        <span data-role="progress" class="progress">第 1 步 / 共 2 步</span>
       </div>
       <p class="step-guide-text" data-role="guide-text">在当前目录树里找出所有 .log 文件，不管它藏在哪一层。</p>
       <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">find . -name &quot;*.log&quot;</code></p>
@@ -1629,6 +1649,13 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
       <pre class="sim-out">./ai-materials/logs/result_001.log
 ./ai-materials/logs/result_002.log
 ./experiments/old/train.log</pre>
+    </li>
+    <li class="sim-step" data-cmd='find . -name "*.log" -mtime -7'>
+      <p class="sim-guide">这次只找最近 7 天内改过的 .log 文件。</p>
+      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">find . -name "*.log" -mtime -7</code>
+      <pre class="sim-out">./ai-materials/logs/result_001.log
+./ai-materials/logs/result_002.log</pre>
+      <p class="sim-note"><code>-mtime -7</code> 表示“修改时间在 7 天以内”，所以 ./experiments/old/train.log 因为太久没动，被这次筛选排除了。</p>
     </li>
   </ol>
 </section>

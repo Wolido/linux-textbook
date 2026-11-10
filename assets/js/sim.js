@@ -43,6 +43,8 @@
       var guideEl = q(li, '.sim-guide');
       var step = {
         cmd: String(li.getAttribute('data-cmd') || '').replace(/\s+/g, ' ').trim(),
+        /* data-ack：确认型步骤（终端里没有可敲的命令），值即确认按钮文字 */
+        ack: String(li.getAttribute('data-ack') || '').trim(),
         /* 指导语只认可见的 .sim-guide 元素（无 JS 时也能读到），不读 data-* 属性 */
         guide: guideEl ? guideEl.textContent : '',
         /* 讲解句只认可见的 .sim-note 元素（无 JS 时也能读到），不再读 data-note */
@@ -172,8 +174,14 @@
       var idx = nextIndex();
       var item = steps[idx];
       if (textEl) textEl.textContent = item ? item.guide : '';
-      if (cmdEl) cmdEl.textContent = item ? item.cmd : '';
-      if (cmdLine) cmdLine.hidden = !item;
+      /* 确认型步骤没有命令：不给「本步要敲」留空的或假的命令 */
+      if (item && item.ack) {
+        if (cmdEl) cmdEl.textContent = '';
+        if (cmdLine) cmdLine.hidden = true;
+      } else {
+        if (cmdEl) cmdEl.textContent = item ? item.cmd : '';
+        if (cmdLine) cmdLine.hidden = !item;
+      }
       if (firstEl) firstEl.hidden = idx !== 0;
     }
 
@@ -186,6 +194,45 @@
       var item = steps[nextIndex()];
       var prompt = promptEl();
       if (prompt) prompt.textContent = item ? item.prompt : basePrompt;
+      /* 确认型步骤：收起输入行、「照着敲」和符号行，工具条里露出确认按钮 */
+      var ack = mode !== 'set' && !finished() && !!(item && item.ack);
+      var line = inputLineEl();
+      if (line) line.hidden = ack;
+      if (fillBtn) fillBtn.hidden = ack;
+      var symbols = q(section, '.symbols-row');
+      if (symbols) symbols.hidden = ack;
+      /* 收起确认按钮会把焦点丢回 body：先记下它是否正握着焦点，收走后交回输入框 */
+      var focusOnAck = !!ackBtn && document.activeElement === ackBtn;
+      if (ackBtn) {
+        ackBtn.hidden = !ack;
+        if (ack) ackBtn.textContent = item.ack;
+      }
+      if (ack) {
+        /* 输入行已收起：清掉残留值，别让读者把命令塞进看不见的框里；
+           焦点如果还在这个已隐藏的输入框里，就交给确认按钮（口径同 finish），
+           否则它落在不可渲染元素上，:focus-within 高亮和 Tab 起点都不对 */
+        var inp = inputEl();
+        if (inp) {
+          inp.value = '';
+          if (ackBtn && document.activeElement === inp) {
+            try {
+              ackBtn.focus({ preventScroll: true });
+            } catch (err) {
+              ackBtn.focus();
+            }
+          }
+        }
+      } else if (focusOnAck) {
+        /* 离开 ack 态：确认按钮已收起，焦点交回本练习输入框（口径同 finish） */
+        var back = inputEl();
+        if (back) {
+          try {
+            back.focus({ preventScroll: true });
+          } catch (err) {
+            back.focus();
+          }
+        }
+      }
       renderGuide();
     }
 
@@ -274,6 +321,25 @@
       printLine(msg + '照着提示再试一次就好，敲错了不算数。这个练习里的终端只认这一步写好的写法，以及它标注的等价写法；如果你觉得自己敲的跟预期是一回事，点「照着敲」对照一下。', 'guide');
     }
 
+    /* 确认型步骤的点击：与普通步一样推进进度，但不回显命令、不加「（讲解：…）」
+       前缀——这一行就是 .sim-note 原文 */
+    function acknowledge() {
+      if (mode === 'set') return;
+      var idx = st.step + st.pending;
+      if (idx >= steps.length) return;
+      var item = steps[idx];
+      if (!item || !item.ack) return;
+      printLine(item.out, 'out');
+      printLine(item.note, 'note');
+      st.pending += 1;
+      schedule(function () {
+        st.pending -= 1;
+        st.step += 1;
+        syncProgress();
+        if (st.step >= steps.length) finish();
+      });
+    }
+
     function submitSteps(raw, typed) {
       var idx = st.step + st.pending;
       if (idx >= steps.length) {
@@ -331,7 +397,16 @@
     function submit(value) {
       /* typed 保留读者原文（仅去首尾空白）；raw 再折叠内部空白，用于匹配 */
       var typed = String(value === null || value === undefined ? '' : value).trim();
-      if (!typed || !steps.length) return;
+      if (!steps.length) return;
+      /* 确认型步骤没有可敲的命令：回车不走输入提交路径，只把读者指向确认按钮 */
+      if (mode !== 'set' && !finished() && st.pending === 0) {
+        var cur = steps[nextIndex()];
+        if (cur && cur.ack) {
+          printLine('这一步在终端里没有要敲的命令，点「' + cur.ack + '」继续。', 'guide');
+          return;
+        }
+      }
+      if (!typed) return;
       /* 所有非空提交都入栈（含敲错原文、被 guide() 拒绝的原文），按提交顺序 */
       st.hist.push(typed);
       st.histIdx = st.hist.length;
@@ -344,6 +419,9 @@
     function insertAtCursor(text) {
       var el = inputEl();
       if (!el) return;
+      /* 输入行已收起（ack 步 / 完成态）：别再往看不见的框里灌字，也别抢焦点 */
+      var line = inputLineEl();
+      if (line && line.hidden) return;
       var value = el.value;
       var start = typeof el.selectionStart === 'number' ? el.selectionStart : value.length;
       var end = typeof el.selectionEnd === 'number' ? el.selectionEnd : value.length;
@@ -435,6 +513,22 @@
       });
       input.addEventListener('focus', hideCue);
       input.addEventListener('input', hideCue);
+    }
+
+    /* 确认型步骤的按钮由引擎生成（练习文案只在 data-ack 里）：只在确实有
+       确认型步骤的练习里创建，普通练习不该多出一个确认按钮 */
+    var ackBtn = null;
+    if (mode !== 'set' && steps.some(function (s) { return s.ack; })) {
+      var toolsBox = q(section, '.term-tools');
+      if (toolsBox) {
+        ackBtn = document.createElement('button');
+        ackBtn.type = 'button';
+        ackBtn.className = 'btn';
+        ackBtn.setAttribute('data-action', 'ack');
+        ackBtn.hidden = true;
+        toolsBox.appendChild(ackBtn);
+        ackBtn.addEventListener('click', acknowledge);
+      }
     }
 
     var fillBtn = q(section, '[data-action="fill"]');
