@@ -125,7 +125,7 @@
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-1 · 先跟终端打个招呼</p>
-  <p class="lede">第一个练习只有两条命令，先熟悉一下「输入命令、回车、看结果」这个节奏。敲错了不算数，界面会告诉你这一步该敲什么。</p>
+  <p class="lede">第一个练习只有两条命令，先熟悉一下「输入命令、回车、看结果」这个节奏。敲错了不算数，界面会告诉你这一步该敲什么。这个练习里你在自己的家目录，<code>ls</code> 会看到 <code>Documents</code>、<code>Downloads</code> 和 <code>ai-materials</code>。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -258,7 +258,7 @@
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-2 · 拼错一个字母：有时翻脸，有时沉默</p>
-  <p class="lede">同样是把文件复制到拼错的 <code>bakup</code>，结果可能完全不同：文件一多，它当场报错；只有一个文件时，它却一声不响。五步走下来，你会看清命令到底把东西放到了哪里。</p>
+  <p class="lede">同样是把文件复制到拼错的 <code>bakup</code>，结果可能完全不同：文件一多，它当场报错；只有一个文件时，它却一声不响。五步走下来，你会看清命令到底把东西放到了哪里。这一组假设你在家目录，<code>~/data</code> 里有两个 <code>.csv</code> 和一个 <code>notes.csv</code>，<code>backup</code> 目录已经建好。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -537,7 +537,7 @@
 
 <section class="exercise" data-mode="set" data-delay="0" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-3 · 命令名只是名字，真正跑的是文件</p>
-  <p class="lede">先看自己用的是哪个 Shell，再用同一条 <code>which</code> 问两个不同的命令：它们背后各自对应磁盘上的哪个文件？</p>
+  <p class="lede">先看自己用的是哪个 Shell，再用同一条 <code>which</code> 问两个不同的命令：它们背后各自对应磁盘上的哪个文件？这个练习在家目录里做，不需要任何准备好的文件。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -655,7 +655,7 @@
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-4 · 变量删了，它还在</p>
-  <p class="lede">亲手走一遍 <code>source</code> 的坑：往 <code>~/.bashrc</code> 加一句变量定义，再把它删掉重新加载，看看变量会不会跟着消失。</p>
+  <p class="lede">亲手走一遍 <code>source</code> 的坑：往 <code>~/.bashrc</code> 加一句变量定义，再把它删掉重新加载，看看变量会不会跟着消失。这一组假设你在家目录，<code>~/.bashrc</code> 已经存在；练习会往里加一行，再删掉。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -802,7 +802,7 @@
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-5 · 给长命令起个短名字</p>
-  <p class="lede">定义别名、使用别名、反查别名，最后把一个危险命令变成会先问一句的命令。六步连起来，别名的来龙去脉就清楚了。</p>
+  <p class="lede">定义别名、使用别名、反查别名，最后把一个危险命令变成会先问一句的命令。六步连起来，别名的来龙去脉就清楚了。这一组假设你在家目录，目录里有一个 <code>notes.txt</code>。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -1318,7 +1318,7 @@ epochs = 50</span></code></pre>
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-6 · 位置感：pwd、ls、cd 一起用</p>
-  <p class="lede">连着敲这一串命令，看提示符里的目录一路变化，三种 <code>ls</code> 给出三种信息粒度，<code>cd -</code> 又把你送回原地。</p>
+  <p class="lede">连着敲这一串命令，看提示符里的目录一路变化，三种 <code>ls</code> 给出三种信息粒度，<code>cd -</code> 又把你送回原地。这一组从家目录出发，<code>~/ai-materials</code> 里有 <code>data/</code>、<code>models/</code>、<code>notebooks/</code> 三个目录，还有 <code>README.md</code> 和 <code>train.py</code>。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -1478,7 +1478,7 @@ drwxr-xr-x 2 student student 4.0K Jul  8 10:00 notebooks
 
 <section class="exercise" data-mode="set" data-delay="0" data-prompt="student@debian:~/ai-materials$">
   <p class="exercise-title">练习 2-7 · 三个通配符，三种匹配</p>
-  <p class="lede"><code>*</code>、<code>?</code>、<code>{}</code> 各管一种匹配。四条命令依次敲下来，把它们的差别看个明白。</p>
+  <p class="lede"><code>*</code>、<code>?</code>、<code>{}</code> 各管一种匹配。四条命令依次敲下来，把它们的差别看个明白。这一组假设你已经在 <code>~/ai-materials</code>，目录里有 <code>result_001.log</code> 到 <code>result_010.log</code> 十个日志。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -1592,7 +1592,7 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
 
 <section class="exercise" data-mode="steps" data-delay="600" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-8 · find 跨目录找人</p>
-  <p class="lede">当文件散落在多层子目录里，通配符就不够用了。用 <code>find</code> 扫遍整棵目录树，再按修改时间筛掉旧文件。</p>
+  <p class="lede">当文件散落在多层子目录里，通配符就不够用了。用 <code>find</code> 扫遍整棵目录树，再按修改时间筛掉旧文件。这一组从家目录出发：两个日志在 <code>~/ai-materials/logs/</code>，一个旧日志在 <code>~/experiments/old/</code>。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -1779,7 +1779,7 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~/ai-materials$">
   <p class="exercise-title">练习 2-9 · 一行命令胜过一百次点击</p>
-  <p class="lede">这一组练的是「静默地写文件」：先看有哪些日志，再用一条命令把准确率汇总进一个新文件，最后把文件读出来。注意第二条命令执行成功时不会打印任何东西。</p>
+  <p class="lede">这一组练的是「静默地写文件」：先看有哪些日志，再用一条命令把准确率汇总进一个新文件，最后把文件读出来。注意第二条命令执行成功时不会打印任何东西。这一组假设你已经在 <code>~/ai-materials</code>，目录里从 <code>result_001.log</code> 到 <code>result_100.log</code> 有一百个日志。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -1909,7 +1909,7 @@ result_100.log:Final Accuracy: 0.9177</pre>
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~/ai-materials$">
   <p class="exercise-title">练习 2-10 · 把管道一段段接起来</p>
-  <p class="lede">从「找出收敛次数」走到「按次数排好序的错误清单」，把管道一段段接起来，最后看一眼写进文件的结果。</p>
+  <p class="lede">从「找出收敛次数」走到「按次数排好序的错误清单」，把管道一段段接起来，最后看一眼写进文件的结果。这一组假设你已经在 <code>~/ai-materials</code>，日志里混着几行带 <code>error</code> 的记录。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
@@ -2092,7 +2092,7 @@ result_100.log:Final Accuracy: 0.9177</pre>
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~/ai-materials$">
   <p class="exercise-title">练习 2-11 · 动手前先看清位置</p>
-  <p class="lede">按「先看清位置 → 再看清单 → 再动手 → 再确认」走一遍，把安全操作的习惯固化成肌肉记忆。</p>
+  <p class="lede">按「先看清位置 → 再看清单 → 再动手 → 再确认」走一遍，把安全操作的习惯固化成肌肉记忆。这一组假设你已经在 <code>~/ai-materials</code>，目录里有十个日志，还有一个空的 <code>logs/</code> 目录。</p>
   <div class="interactive card">
     <div class="step-guide" data-role="step-guide">
       <div class="step-guide-head">
