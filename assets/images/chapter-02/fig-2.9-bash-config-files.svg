@@ -1,65 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" style="max-width:100%;height:auto;">
-  <title>Bash 配置文件加载时机</title>
-  <desc>展示登录 Shell 读取 .bash_profile/.profile，交互式 Shell 读取 .bashrc，以及 source 重新加载的时机。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 592" width="960" height="592" style="max-width:100%;height:auto;">
+  <title>Bash 配置文件加载时机：两入口汇合</title>
+  <desc>登录 Shell 依次查找 ~/.bash_profile、~/.bash_login、~/.profile，只使用找到的第一个；Debian 12 默认由 ~/.profile 在交互式 Shell 中 source ~/.bashrc。本地新开的交互式非登录 Shell 直接读取 ~/.bashrc。修改后需 source ~/.bashrc 或重开会话。</desc>
 
-  <rect width="800" height="560" fill="#fafafa"/>
+  <rect width="960" height="592" fill="#fafafa"/>
+  <text x="480" y="60" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="600" fill="#202124">Bash 配置文件加载时机</text>
 
-  <!-- 顶部标题 -->
-  <text x="400" y="44" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="500" fill="#2c3e50">Bash 启动时按场景加载不同配置文件</text>
-
-  <!-- 场景 1：登录时 -->
-  <g transform="translate(140, 80)">
-    <rect x="0" y="0" width="240" height="110" rx="8" fill="#1565c0"/>
-    <text x="120" y="40" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="500" fill="#ffffff">登录时</text>
-    <text x="120" y="66" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">Login Shell</text>
-    <text x="120" y="90" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#ffffff">如 SSH 首次登录</text>
+  <!-- 两个蓝色场景入口；圆角胶囊表示起点 -->
+  <g id="login-entry">
+    <rect x="40" y="96" width="264" height="64" rx="32" fill="#1565c0"/>
+    <text x="172" y="124" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#ffffff">SSH / 桌面登录</text>
+    <text x="172" y="146" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#e3f2fd">登录 Shell</text>
   </g>
 
-  <!-- 场景 2：打开新终端 -->
-  <g transform="translate(420, 80)">
-    <rect x="0" y="0" width="240" height="110" rx="8" fill="#1565c0"/>
-    <text x="120" y="40" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="500" fill="#ffffff">打开新终端</text>
-    <text x="120" y="66" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">Interactive Shell</text>
-    <text x="120" y="90" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#ffffff">如本地新终端窗口</text>
+  <g id="local-entry">
+    <rect x="624" y="96" width="256" height="64" rx="32" fill="#1565c0"/>
+    <text x="752" y="124" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#ffffff">本地新开终端</text>
+    <text x="752" y="146" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#e3f2fd">交互式非登录 Shell</text>
   </g>
 
-  <!-- 节点连线：登录时 → .bash_profile -->
-  <path d="M259.69,189.61 L260.31,190.39 L195.00,242.64 L197.19,245.38 L190,246 L192.19,239.13 L194.38,241.86 Z" fill="#1565c0"/>
-  <text x="252" y="212" text-anchor="start" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#1565c0">读取</text>
-
-  <!-- 节点连线：打开新终端 → .bashrc -->
-  <path d="M539.69,190.39 L540.31,189.61 L605.63,241.86 L607.81,239.13 L610,246 L602.81,245.38 L605.00,242.64 Z" fill="#1565c0"/>
-  <text x="536" y="212" text-anchor="end" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#1565c0">读取</text>
-
-  <!-- 文件卡片（三张卡片拉开间距，为 fallback 标签留出空间） -->
-  <g transform="translate(80, 250)">
-    <rect x="0" y="0" width="180" height="90" rx="8" fill="#ecf0f1" stroke="#1565c0" stroke-width="2"/>
-    <text x="90" y="38" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#2c3e50">.bash_profile</text>
-    <text x="90" y="64" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#2c3e50">登录时优先读取</text>
+  <!-- 登录 Shell 的顺序查找卡；只用第一个存在的文件 -->
+  <g id="login-startup-search">
+    <rect x="40" y="208" width="264" height="96" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+    <text x="172" y="236" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#202124">~/.bash_profile</text>
+    <text x="172" y="262" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#5f6368">再查 ~/.bash_login</text>
+    <text x="172" y="286" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">只用找到的第一个</text>
   </g>
 
-  <g transform="translate(330, 250)">
-    <rect x="0" y="0" width="180" height="90" rx="8" fill="#ecf0f1" stroke="#7f8c8d" stroke-width="2"/>
-    <text x="90" y="38" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#2c3e50">.profile</text>
-    <text x="90" y="64" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#2c3e50">无 .bash_profile 时读</text>
+  <!-- 灰色虚线卡：前两个文件均不存在时的兜底 -->
+  <g id="profile-fallback">
+    <rect x="400" y="208" width="224" height="96" rx="8" fill="#fafafa" stroke="#757575" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="512" y="236" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#202124">~/.profile</text>
+    <text x="512" y="262" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">Debian 默认走这里</text>
+    <text x="512" y="286" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">交互式时继续向下</text>
   </g>
 
-  <g transform="translate(560, 250)">
-    <rect x="0" y="0" width="180" height="90" rx="8" fill="#ecf0f1" stroke="#27ae60" stroke-width="2"/>
-    <text x="90" y="38" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#2c3e50">.bashrc</text>
-    <text x="90" y="64" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#2c3e50">交互式 Shell 读取</text>
+  <!-- ~/.profile 在交互式 Shell 中执行的动作 -->
+  <g id="source-action">
+    <rect x="400" y="344" width="224" height="56" rx="8" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+    <text x="512" y="379" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#b95309">source ~/.bashrc</text>
   </g>
 
-  <!-- .bash_profile → .profile 的 fallback 节点连线（尖端留 4px 间隙指向 .profile 左边缘） -->
-  <line x1="260" y1="295" x2="320" y2="295" stroke="#7f8c8d" stroke-width="2" stroke-dasharray="5 3"/>
-  <path d="M320,291 L320,299 L326,295 L320,291 Z" fill="#7f8c8d"/>
-  <text x="295" y="283" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13" fill="#7f8c8d">fallback</text>
-
-  <!-- 修改后重新加载 -->
-  <g transform="translate(150, 380)">
-    <rect x="0" y="0" width="500" height="120" rx="8" fill="#fff3e0" stroke="#e67e22" stroke-width="2"/>
-    <text x="250" y="40" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="500" fill="#e65100">修改配置文件后，不会立即生效</text>
-    <text x="250" y="68" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#2c3e50">需重新加载，例如：</text>
-    <text x="250" y="100" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" fill="#1565c0">source ~/.bashrc</text>
+  <!-- 两条路径汇合到同一个最终生效文件 -->
+  <g id="bashrc-final">
+    <rect x="368" y="440" width="288" height="64" rx="8" fill="#eaf7ef" stroke="#27ae60" stroke-width="2"/>
+    <text x="512" y="468" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="600" fill="#202124">~/.bashrc</text>
+    <text x="512" y="490" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#237a47">两条路径在此汇合，最终生效</text>
   </g>
+
+  <!-- 角落重载提示；回环箭头指回同一卡的“当前会话” -->
+  <g id="reload-note">
+    <rect x="40" y="352" width="280" height="112" rx="8" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+    <text x="64" y="380" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" font-weight="600" fill="#b95309">当前会话：改完要重载</text>
+    <text x="64" y="406" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">修改后不会自动生效</text>
+    <text x="64" y="436" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#202124">source ~/.bashrc</text>
+    <text x="216" y="436" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">或重开会话</text>
+  </g>
+
+  <!-- A1：登录入口 → 顺序查找卡；尖端 (172,208) 顶目标上边 -->
+  <path d="M171,160 H173 V202 H176 L172,208 L168,202 H171 Z" fill="#1565c0"/>
+
+  <!-- A2：均不存在时走 ~/.profile；虚线末端接到箭头底边 (394,256)，尖端 (400,256) -->
+  <line x1="304" y1="256" x2="394" y2="256" stroke="#757575" stroke-width="2" stroke-dasharray="6 4" stroke-dashoffset="6"/>
+  <path d="M394,252 V260 L400,256 Z" fill="#757575"/>
+  <rect x="320" y="218" width="64" height="24" fill="#fafafa"/>
+  <text x="352" y="235" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#616161">均不存在</text>
+
+  <!-- A3：~/.profile → source 动作；尖端 (512,344) 顶目标上边 -->
+  <path d="M511,304 H513 V338 H516 L512,344 L508,338 H511 Z" fill="#1565c0"/>
+
+  <!-- A4：source 动作 → 共同的 ~/.bashrc；尖端 (512,440) 顶目标上边 -->
+  <path d="M511,400 H513 V434 H516 L512,440 L508,434 H511 Z" fill="#1565c0"/>
+
+  <!-- A5：本地终端一折汇入共同的 ~/.bashrc；尖端 (656,472) 顶目标右边 -->
+  <path d="M752,160 V464 Q752,472 744,472 H662" fill="none" stroke="#1565c0" stroke-width="2"/>
+  <path d="M662,468 V476 L656,472 Z" fill="#1565c0"/>
+
+  <!-- A6：~/.bashrc → 当前会话重载提示；两折，尖端 (320,376) 顶橙卡右边 -->
+  <path d="M368,472 H352 Q344,472 344,464 V384 Q344,376 336,376 H326" fill="none" stroke="#e67e22" stroke-width="2"/>
+  <path d="M326,372 V380 L320,376 Z" fill="#e67e22"/>
+
+  <!-- 底部横向图例：颜色与线型均承担固定语义 -->
+  <line x1="40" y1="520" x2="920" y2="520" stroke="#e0e0e0" stroke-width="1"/>
+  <rect x="104" y="536" width="24" height="16" rx="4" fill="#1565c0"/>
+  <text x="140" y="549" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">场景入口</text>
+  <line x1="280" y1="544" x2="304" y2="544" stroke="#757575" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="316" y="549" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">不存在时兜底</text>
+  <rect x="480" y="536" width="24" height="16" rx="4" fill="#eaf7ef" stroke="#27ae60" stroke-width="2"/>
+  <text x="516" y="549" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">最终生效文件</text>
+  <rect x="696" y="536" width="24" height="16" rx="4" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+  <text x="732" y="549" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">手动操作 / 提示</text>
 </svg>

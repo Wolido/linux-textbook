@@ -647,7 +647,7 @@
 <p>原因很简单：第二次 source 只是执行了 <code>.bashrc</code> 里剩下的内容，没有哪条命令说"把 <code>MY_VAR</code> 删掉"。source 不会替你撤销之前设过的变量。要真正清除它，得手动 <code>unset MY_VAR</code>，或者关掉终端重开一个。</p>
 
 <figure>
-  <img src="assets/images/chapter-02/fig-2.9-bash-config-files.svg" alt="Bash 配置文件加载时机">
+  <img src="assets/images/chapter-02/fig-2.9-bash-config-files.svg" alt="两种入口的加载路径：SSH 或桌面登录先找 ~/.bash_profile，不存在时读 ~/.profile，交互式时继续 source ~/.bashrc；本地新开终端直接读 ~/.bashrc，两条路径最终都落在 ~/.bashrc；改完文件要 source 或重开会话才生效">
   <figcaption>图2.9 Bash 配置文件加载时机</figcaption>
 </figure>
 
