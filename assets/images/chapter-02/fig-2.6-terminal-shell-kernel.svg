@@ -1,68 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 650" width="780">
-  <title>终端 - Shell - 内核 - 硬件层次图</title>
-  <rect width="780" height="650" fill="#fafafa"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 712" width="960" height="712" style="max-width:100%;height:auto;">
+  <title>终端、Shell、内核与硬件：同一条 ls 命令的不同形态</title>
+  <desc>用户在终端输入 ls，终端负责输入输出；Shell 将 ls 解析为运行 /usr/bin/ls；内核执行程序并向磁盘发起读目录请求；CPU、内存和磁盘完成实际操作，目录列表作为结果原路返回终端。</desc>
 
-  <!-- 层 1：用户 / 终端 -->
-  <g>
-    <rect x="60" y="50" width="660" height="76" rx="4" fill="#1565c0"/>
-    <text x="390" y="82" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" fill="#ffffff">用户 / 终端</text>
-    <text x="390" y="108" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">Terminal Emulator</text>
+  <rect width="960" height="712" fill="#fafafa"/>
+  <text x="480" y="48" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="600" fill="#202124">终端、Shell 与内核的关系</text>
+
+  <!-- 节点 1：终端层；用户看到的是命令文本与最终输出 -->
+  <g id="terminal-layer">
+    <rect x="64" y="80" width="832" height="112" rx="8" fill="#ffffff" stroke="#b0bec5" stroke-width="1.5"/>
+    <line x1="264" y1="96" x2="264" y2="176" stroke="#e0e0e0" stroke-width="1"/>
+    <text x="88" y="112" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#1565c0">终端</text>
+    <text x="88" y="144" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">用户输入 · 屏幕输出</text>
+
+    <rect x="296" y="88" width="576" height="96" rx="8" fill="#2d2d2d"/>
+    <path d="M304,88 H864 A8,8 0 0 1 872,96 V112 H296 V96 A8,8 0 0 1 304,88 Z" fill="#3a3a3a"/>
+    <circle cx="312" cy="100" r="4" fill="#ff5f56"/>
+    <circle cx="328" cy="100" r="4" fill="#ffbd2e"/>
+    <circle cx="344" cy="100" r="4" fill="#27c93f"/>
+    <text x="312" y="136" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14">
+      <tspan fill="#27ae60">student@debian:~$</tspan><tspan fill="#ffffff" dx="8">ls</tspan>
+    </text>
+    <text x="312" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#f5f5f5">Documents  Downloads  ai-materials</text>
   </g>
 
-  <!-- 层 2：Shell -->
-  <g>
-    <rect x="60" y="178" width="660" height="76" rx="4" fill="#1565c0"/>
-    <text x="390" y="210" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" fill="#ffffff">Shell</text>
-    <text x="390" y="236" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">命令解释器 · Bash / Zsh</text>
+  <!-- 节点 2：Shell 层；同一条命令被解析成可执行程序路径 -->
+  <g id="shell-layer">
+    <rect x="64" y="256" width="832" height="96" rx="8" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+    <line x1="264" y1="272" x2="264" y2="336" stroke="#e0e0e0" stroke-width="1"/>
+    <text x="88" y="288" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#1565c0">Shell（Bash）</text>
+    <text x="88" y="320" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">解析命令 · 懂人话</text>
+    <text x="296" y="288" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">读到用户输入：<tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#202124">ls</tspan></text>
+    <text x="296" y="320" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">解析结果：运行 <tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600" fill="#27ae60">/usr/bin/ls</tspan></text>
   </g>
 
-  <!-- 层 3：内核 -->
-  <g>
-    <rect x="60" y="306" width="660" height="76" rx="4" fill="#1565c0"/>
-    <text x="390" y="338" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" fill="#ffffff">内核</text>
-    <text x="390" y="364" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">Linux Kernel</text>
+  <!-- 节点 3：内核层；程序执行转化为系统调用与磁盘读目录请求 -->
+  <g id="kernel-layer">
+    <rect x="64" y="416" width="832" height="96" rx="8" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+    <line x1="264" y1="432" x2="264" y2="496" stroke="#ead5c2" stroke-width="1"/>
+    <text x="88" y="448" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#e67e22">内核</text>
+    <text x="88" y="480" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">执行命令 · 懂系统调用</text>
+    <text x="296" y="448" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">执行程序：<tspan font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#202124">/usr/bin/ls</tspan></text>
+    <text x="296" y="480" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">向磁盘发起读目录请求</text>
   </g>
 
-  <!-- 层 4：硬件 -->
-  <g>
-    <rect x="60" y="434" width="660" height="76" rx="4" fill="#1565c0"/>
-    <text x="390" y="466" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" fill="#ffffff">硬件</text>
-    <text x="390" y="492" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#bbdefb">CPU / Memory / Disk</text>
+  <!-- 节点 4：硬件层；三个分区同属硬件节点，不是额外流程节点 -->
+  <g id="hardware-layer">
+    <rect x="64" y="576" width="832" height="96" rx="8" fill="#f1f3f4" stroke="#9aa0a6" stroke-width="1.5"/>
+    <line x1="264" y1="592" x2="264" y2="656" stroke="#d4d7da" stroke-width="1"/>
+    <text x="88" y="608" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="600" fill="#5f6368">硬件</text>
+    <text x="88" y="640" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">实际计算与存储</text>
+
+    <rect x="296" y="592" width="176" height="64" rx="8" fill="#fafafa" stroke="#bdc3c7" stroke-width="1"/>
+    <text x="384" y="616" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#202124">CPU</text>
+    <text x="384" y="640" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">运行 ls 进程</text>
+
+    <rect x="496" y="592" width="176" height="64" rx="8" fill="#fafafa" stroke="#bdc3c7" stroke-width="1"/>
+    <text x="584" y="616" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="600" fill="#202124">内存</text>
+    <text x="584" y="640" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">保存程序与数据</text>
+
+    <rect x="696" y="592" width="176" height="64" rx="8" fill="#fafafa" stroke="#bdc3c7" stroke-width="1"/>
+    <text x="784" y="616" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="600" fill="#202124">磁盘</text>
+    <text x="784" y="640" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">读取目录数据</text>
   </g>
 
-  <!-- 输入命令箭头（蓝色，向下，2px 杆；标签置于箭杆左侧，避免压线） -->
-  <!-- 层 1 → 层 2 -->
-  <line x1="330" y1="126" x2="330" y2="172" stroke="#0d47a1" stroke-width="2"/>
-  <path d="M330,178 L334,172 L326,172 Z" fill="#0d47a1"/>
-  <text x="318" y="160" text-anchor="end" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#0d47a1">输入命令</text>
-  <!-- 层 2 → 层 3 -->
-  <line x1="330" y1="254" x2="330" y2="300" stroke="#0d47a1" stroke-width="2"/>
-  <path d="M330,306 L334,300 L326,300 Z" fill="#0d47a1"/>
-  <text x="318" y="288" text-anchor="end" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#0d47a1">输入命令</text>
-  <!-- 层 3 → 层 4 -->
-  <line x1="330" y1="382" x2="330" y2="428" stroke="#0d47a1" stroke-width="2"/>
-  <path d="M330,434 L334,428 L326,428 Z" fill="#0d47a1"/>
-  <text x="318" y="416" text-anchor="end" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#0d47a1">输入命令</text>
+  <!-- 三组双向箭头：向下为命令，向上为结果；2px 箭杆，尖端顶住目标层边缘 -->
+  <g id="command-result-arrows">
+    <!-- 终端 ↔ Shell；仅本组带标签 -->
+    <rect x="400" y="216" width="64" height="16" fill="#fafafa"/>
+    <text x="432" y="230" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="600" fill="#1565c0">命令</text>
+    <path d="M479,192 L481,192 L481,250 L484,250 L480,256 L476,250 L479,250 Z" fill="#1565c0"/>
 
-  <!-- 返回结果箭头（灰色，向上，2px 杆；标签置于箭杆右侧，避免压线） -->
-  <!-- 层 2 → 层 1 -->
-  <line x1="450" y1="178" x2="450" y2="132" stroke="#757575" stroke-width="2"/>
-  <path d="M450,126 L454,132 L446,132 Z" fill="#757575"/>
-  <text x="462" y="160" text-anchor="start" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#757575">返回结果</text>
-  <!-- 层 3 → 层 2 -->
-  <line x1="450" y1="306" x2="450" y2="260" stroke="#757575" stroke-width="2"/>
-  <path d="M450,254 L454,260 L446,260 Z" fill="#757575"/>
-  <text x="462" y="288" text-anchor="start" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#757575">返回结果</text>
-  <!-- 层 4 → 层 3 -->
-  <line x1="450" y1="434" x2="450" y2="388" stroke="#757575" stroke-width="2"/>
-  <path d="M450,382 L454,388 L446,388 Z" fill="#757575"/>
-  <text x="462" y="416" text-anchor="start" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#757575">返回结果</text>
+    <rect x="576" y="216" width="64" height="16" fill="#fafafa"/>
+    <text x="608" y="230" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="600" fill="#757575">结果</text>
+    <path d="M543,256 L545,256 L545,198 L548,198 L544,192 L540,198 L543,198 Z" fill="#757575"/>
 
-  <!-- 场景示例 -->
-  <g>
-    <rect x="60" y="530" width="660" height="64" rx="4" fill="#f5f5f5" stroke="#e0e0e0" stroke-width="1"/>
-    <rect x="60" y="530" width="4" height="64" rx="2" fill="#ef5350"/>
-    <text x="390" y="556" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#424242">示例：用户输入 ls → Shell 解析 → 内核读取目录</text>
-    <text x="390" y="580" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#424242">→ 返回文件列表 → 终端显示</text>
+    <!-- Shell ↔ 内核 -->
+    <path d="M479,352 L481,352 L481,410 L484,410 L480,416 L476,410 L479,410 Z" fill="#1565c0"/>
+    <path d="M543,416 L545,416 L545,358 L548,358 L544,352 L540,358 L543,358 Z" fill="#757575"/>
+
+    <!-- 内核 ↔ 硬件 -->
+    <path d="M479,512 L481,512 L481,570 L484,570 L480,576 L476,570 L479,570 Z" fill="#1565c0"/>
+    <path d="M543,576 L545,576 L545,518 L548,518 L544,512 L540,518 L543,518 Z" fill="#757575"/>
   </g>
 </svg>
