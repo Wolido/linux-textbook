@@ -1,85 +1,121 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" style="max-width:100%;height:auto;">
-  <title>Linux 目录树示意</title>
-  <desc>从根目录 / 向下分支出 /home、/root、/tmp、/etc、/usr、/var、/bin、/dev 等主要目录，并标注各自用途。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" style="max-width:100%;height:auto;">
+  <title>Linux 目录树：按用途查看一级子目录</title>
+  <desc>根目录右缘通过四条共享水平起点的正交主线连接四个用途色带的左缘。每组卡片在同一行并垂直居中；四个用途分组仅为行背景，不是中间层级。</desc>
+  <style>
+    .sans { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .group-title { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 14px; font-weight: 600; fill: #424242; }
+    .key-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 600; fill: #1565c0; text-anchor: middle; }
+    .key-use { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 14px; fill: #202124; text-anchor: middle; }
+    .other-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; fill: #5f6368; text-anchor: middle; }
+    .connector { fill: none; stroke: #90a4ae; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: round; }
+    .key-card { fill: #e8f1fb; stroke: #1565c0; stroke-width: 2; }
+    .other-card { fill: #ffffff; stroke: #bdbdbd; stroke-width: 1.5; stroke-dasharray: 4 3; }
+  </style>
 
-  <!-- 背景 -->
-  <rect width="800" height="600" fill="#fafafa"/>
+  <rect width="960" height="640" fill="#fafafa"/>
+  <text x="480" y="36" class="sans" text-anchor="middle" font-size="18" font-weight="600" fill="#202124">Linux 目录树：按用途查看一级子目录</text>
 
-  <!-- 连接线 -->
-  <g stroke="#2c3e50" stroke-width="2" fill="none">
-    <!-- 主树干 -->
-    <line x1="400" y1="90" x2="400" y2="130"/>
-    <!-- 第一层横线 -->
-    <line x1="148" y1="130" x2="652" y2="130"/>
-    <!-- 第二层横线 -->
-    <line x1="148" y1="270" x2="652" y2="270"/>
-    <!-- 两层横线之间的竖线 -->
-    <line x1="400" y1="130" x2="400" y2="270"/>
-    <!-- 第一层到目录框 -->
-    <line x1="148" y1="130" x2="148" y2="150"/>
-    <line x1="316" y1="130" x2="316" y2="150"/>
-    <line x1="484" y1="130" x2="484" y2="150"/>
-    <line x1="652" y1="130" x2="652" y2="150"/>
-    <!-- 第二层到目录框 -->
-    <line x1="148" y1="270" x2="148" y2="290"/>
-    <line x1="316" y1="270" x2="316" y2="290"/>
-    <line x1="484" y1="270" x2="484" y2="290"/>
-    <line x1="652" y1="270" x2="652" y2="290"/>
+  <!-- 用途分组只是无边框的行背景，不是目录层级节点 -->
+  <g id="purpose-groups" fill="#f5f5f5">
+    <rect x="240" y="56" width="680" height="96" rx="8"/>
+    <rect x="240" y="160" width="680" height="96" rx="8"/>
+    <rect x="240" y="264" width="680" height="96" rx="8"/>
+    <rect x="240" y="368" width="680" height="96" rx="8"/>
+  </g>
+  <g id="purpose-group-titles">
+    <text x="256" y="76" class="group-title">用户空间</text>
+    <text x="256" y="180" class="group-title">配置与启动</text>
+    <text x="256" y="284" class="group-title">程序与库</text>
+    <text x="256" y="388" class="group-title">运行时数据</text>
   </g>
 
-  <!-- 根目录 -->
-  <g>
-    <rect x="368" y="40" width="64" height="50" rx="6" fill="#1565c0"/>
-    <text x="400" y="73" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="600" fill="#ffffff">/</text>
+  <!-- 四条主线均从根目录右缘 (152,232) 出发，共享水平干线，再分别接入色带左缘 -->
+  <g id="main-connectors" class="connector">
+    <path d="M152,232 H160 Q168,232 168,224 V112 Q168,104 176,104 H240"/>
+    <path d="M152,232 H176 Q184,232 184,224 V216 Q184,208 192,208 H240"/>
+    <path d="M152,232 H208 Q216,232 216,240 V304 Q216,312 224,312 H240"/>
+    <path d="M152,232 H192 Q200,232 200,240 V408 Q200,416 208,416 H240"/>
   </g>
 
-  <!-- 第一层目录 -->
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff" text-anchor="middle">
-    <rect x="100" y="150" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="148" y="178">/home</text>
-
-    <rect x="268" y="150" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="316" y="178">/root</text>
-
-    <rect x="436" y="150" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="484" y="178">/tmp</text>
-
-    <rect x="604" y="150" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="652" y="178">/etc</text>
+  <!-- 唯一根目录 -->
+  <g id="root-directory">
+    <rect x="40" y="168" width="112" height="120" rx="8" fill="#1565c0"/>
+    <text x="96" y="222" class="mono" text-anchor="middle" font-size="24" font-weight="600" fill="#ffffff">/</text>
+    <text x="96" y="258" class="sans" text-anchor="middle" font-size="14" fill="#ffffff">唯一根目录</text>
   </g>
 
-  <!-- 第二层目录 -->
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff" text-anchor="middle">
-    <rect x="100" y="290" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="148" y="318">/usr</text>
-
-    <rect x="268" y="290" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="316" y="318">/var</text>
-
-    <rect x="436" y="290" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="484" y="318">/bin</text>
-
-    <rect x="604" y="290" width="96" height="44" rx="6" fill="#1565c0"/>
-    <text x="652" y="318">/dev</text>
+  <!-- 重点目录：每组内部同一行，卡片在色带中垂直居中 -->
+  <g id="user-space-directories">
+    <rect x="384" y="84" width="192" height="40" rx="6" class="key-card"/>
+    <text x="480" y="101" class="key-name">/home</text>
+    <text x="480" y="118" class="key-use">用户家目录</text>
+    <rect x="592" y="84" width="192" height="40" rx="6" class="key-card"/>
+    <text x="688" y="101" class="key-name">/root</text>
+    <text x="688" y="118" class="key-use">root 家目录</text>
+  </g>
+  <g id="configuration-directory">
+    <rect x="488" y="188" width="192" height="40" rx="6" class="key-card"/>
+    <text x="584" y="205" class="key-name">/etc</text>
+    <text x="584" y="222" class="key-use">系统级配置</text>
+  </g>
+  <g id="program-directories">
+    <rect x="384" y="292" width="192" height="40" rx="6" class="key-card"/>
+    <text x="480" y="309" class="key-name">/usr</text>
+    <text x="480" y="326" class="key-use">用户程序与程序库</text>
+    <rect x="592" y="292" width="192" height="40" rx="6" class="key-card"/>
+    <text x="688" y="309" class="key-name">/bin</text>
+    <text x="688" y="326" class="key-use">最常用的命令</text>
+  </g>
+  <g id="runtime-directories">
+    <rect x="280" y="396" width="192" height="40" rx="6" class="key-card"/>
+    <text x="376" y="413" class="key-name">/var</text>
+    <text x="376" y="430" class="key-use">日志与经常变化的数据</text>
+    <rect x="488" y="396" width="192" height="40" rx="6" class="key-card"/>
+    <text x="584" y="413" class="key-name">/tmp</text>
+    <text x="584" y="430" class="key-use">临时文件（重启常清空）</text>
+    <rect x="696" y="396" width="192" height="40" rx="6" class="key-card"/>
+    <text x="792" y="413" class="key-name">/dev</text>
+    <text x="792" y="430" class="key-use">设备文件</text>
   </g>
 
-  <!-- 用途标签 -->
-  <g font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#2c3e50" text-anchor="middle">
-    <text x="148" y="226">用户家目录</text>
-    <text x="316" y="226">root 家目录</text>
-    <text x="484" y="226">临时文件</text>
-    <text x="652" y="226">配置文件</text>
-
-    <text x="148" y="366">用户程序</text>
-    <text x="316" y="366">可变数据</text>
-    <text x="484" y="366">基本命令</text>
-    <text x="652" y="366">设备文件</text>
+  <!-- 其余目录：同级但弱化；统一白底、灰色虚线描边 -->
+  <text x="480" y="492" class="sans" text-anchor="middle" font-size="14" fill="#5f6368">其余目录 · 同为 <tspan class="mono">/</tspan> 的直接子目录 · 以后用到再认</text>
+  <g id="other-directories">
+    <rect x="88" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="120" y="521" class="other-name">/boot</text>
+    <rect x="160" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="192" y="521" class="other-name">/lib</text>
+    <rect x="232" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="264" y="521" class="other-name">/lib64</text>
+    <rect x="304" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="336" y="521" class="other-name">/media</text>
+    <rect x="376" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="408" y="521" class="other-name">/mnt</text>
+    <rect x="448" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="480" y="521" class="other-name">/opt</text>
+    <rect x="520" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="552" y="521" class="other-name">/proc</text>
+    <rect x="592" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="624" y="521" class="other-name">/run</text>
+    <rect x="664" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="696" y="521" class="other-name">/sbin</text>
+    <rect x="736" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="768" y="521" class="other-name">/srv</text>
+    <rect x="808" y="500" width="64" height="32" rx="6" class="other-card"/>
+    <text x="840" y="521" class="other-name">/sys</text>
   </g>
 
-  <!-- 底部说明 -->
-  <g transform="translate(400, 460)">
-    <rect x="-320" y="-30" width="640" height="60" rx="8" fill="#ecf0f1"/>
-    <text x="0" y="-4" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#2c3e50">Linux 的所有文件和目录都从唯一的根目录 / 开始</text>
-    <text x="0" y="22" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#2c3e50">像一棵倒置的树，层层向下生长</text>
+  <text x="480" y="552" class="sans" text-anchor="middle" font-size="14" fill="#5f6368">分组只是按用途归类，四组之间没有层级；它们都是 <tspan class="mono">/</tspan> 的直接子目录</text>
+
+  <!-- 底部水平图例条带 -->
+  <line x1="40" y1="568" x2="920" y2="568" stroke="#e0e0e0" stroke-width="1"/>
+  <g id="legend" class="sans" font-size="14" fill="#5f6368">
+    <rect x="120" y="580" width="32" height="20" rx="4" fill="#1565c0"/>
+    <text x="160" y="595">唯一根目录</text>
+    <rect x="320" y="580" width="32" height="20" rx="4" class="key-card"/>
+    <text x="360" y="595">重点目录：浅蓝底、实线</text>
+    <rect x="608" y="580" width="32" height="20" rx="4" class="other-card"/>
+    <text x="648" y="595">其余目录：白底、灰色虚线</text>
   </g>
 </svg>

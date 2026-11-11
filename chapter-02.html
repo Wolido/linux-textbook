@@ -1082,7 +1082,7 @@ Host gpu
 <p>不同发行版的目录名字可能略有差异，但有几个是你每天都会打交道的：<code>/home</code> 住着普通用户的家目录；<code>/root</code> 是 root 用户自己的家；<code>/tmp</code> 放临时文件，重启后常被清空；<code>/etc</code> 存系统级配置文件；<code>/var</code> 存日志和经常变化的数据；<code>/usr</code> 放用户程序与程序库；<code>/bin</code> 放最常用的命令；<code>/dev</code> 则把硬件设备也当成文件来访问。这里的“一句话解释”只是为了让你遇到它们时不陌生，至于文件系统层级标准（FHS）的详细规范，暂时不必深究。</p>
 
 <figure>
-  <img src="assets/images/chapter-02/fig-2.14-linux-directory-tree.svg" alt="Linux 目录树示意">
+  <img src="assets/images/chapter-02/fig-2.14-linux-directory-tree.svg" alt="按用途分组的一级目录：用户空间 /home 用户家目录、/root root 家目录；配置与启动 /etc 系统级配置；程序与库 /usr 用户程序与程序库、/bin 最常用的命令；运行时数据 /var 日志与经常变化的数据、/tmp 临时文件、/dev 设备文件；其余 11 个目录（/boot /lib /lib64 /media /mnt /opt /proc /run /sbin /srv /sys）同为根目录 / 的直接子目录">
   <figcaption>图2.14 Linux 目录树示意</figcaption>
 </figure>
 
