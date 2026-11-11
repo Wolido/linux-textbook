@@ -1,51 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 660" width="800" style="max-width:100%;height:auto;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" style="max-width:100%;height:auto;">
   <title>长命令 vs 简短别名</title>
-  <desc>展示通过 ~/.ssh/config 配置文件，把一长串 ssh 命令简化为 ssh gpu 别名。</desc>
+  <desc>横向对比每次输入的 50 字符 SSH 长命令、~/.ssh/config 配置卡，以及配置后只需输入的 7 字符命令 ssh gpu。相同颜色的命令片段与配置行相互对应，ServerAliveInterval 仅用于保活。</desc>
 
-  <rect width="800" height="660" fill="#fafafa"/>
+  <rect width="960" height="520" fill="#fafafa"/>
+  <text x="480" y="52" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="600" fill="#202124">长命令 vs 简短别名</text>
 
-  <!-- 左侧：长命令 -->
-  <g transform="translate(80, 80)">
-    <rect x="0" y="0" width="640" height="64" rx="8" fill="#ffebee" stroke="#e74c3c" stroke-width="2"/>
-    <text x="20" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#2c3e50">ssh -p 2222 -i ~/.ssh/id_ed25519 student@gpu-lab01</text>
+  <!-- 左：每次都要输入的长命令；视觉换行不改变命令内容 -->
+  <g id="long-command">
+    <rect x="40" y="144" width="320" height="208" rx="8" fill="#ffffff" stroke="#5f6368" stroke-width="2"/>
+    <text x="200" y="184" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#202124">每次都要打</text>
+    <text x="64" y="240" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" xml:space="preserve"><tspan fill="#202124">ssh </tspan><tspan fill="#e74c3c" font-weight="600">-p 2222</tspan><tspan fill="#202124"> -i </tspan><tspan fill="#1565c0" font-weight="600">~/.ssh/id_ed25519 </tspan><tspan x="80" dy="32" fill="#27ae60" font-weight="600">student@gpu-lab01</tspan></text>
+    <g id="command-number-labels" font-family="system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle">
+      <circle cx="128" cy="208" r="10" fill="#ffffff" stroke="#e74c3c" stroke-width="1.5"/>
+      <text x="128" y="213" fill="#e74c3c">1</text>
+      <circle cx="264" cy="208" r="10" fill="#ffffff" stroke="#1565c0" stroke-width="1.5"/>
+      <text x="264" y="213" fill="#1565c0">2</text>
+      <circle cx="152" cy="304" r="10" fill="#ffffff" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="152" y="309" fill="#27ae60">3</text>
+    </g>
+    <text x="200" y="336" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">50 个字符</text>
   </g>
 
-  <!-- 向下箭头：长命令 → config（尖端顶住 config 框顶边 y=200） -->
-  <line x1="400" y1="144" x2="400" y2="194" stroke="#1565c0" stroke-width="2"/>
-  <path d="M399,194 L401,194 L404,194 L400,200 L396,194 Z" fill="#1565c0"/>
+  <!-- 中：唯一的 config 代码块；颜色与左侧参数一一配对 -->
+  <g id="ssh-config">
+    <rect x="384" y="88" width="360" height="304" rx="8" fill="#ffffff" stroke="#5f6368" stroke-width="2"/>
+    <path d="M392,88 H736 A8,8 0 0 1 744,96 V136 H384 V96 A8,8 0 0 1 392,88 Z" fill="#f1f3f4"/>
+    <text x="564" y="118" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#202124">~/.ssh/config</text>
 
-  <!-- 中间：config 文件 -->
-  <g transform="translate(240, 200)">
-    <rect x="0" y="0" width="320" height="130" rx="10" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
-    <path d="M10,0 L310,0 A10,10 0 0 1 320,10 L320,36 L0,36 L0,10 A10,10 0 0 1 10,0 Z" fill="#e3f2fd"/>
-    <circle cx="18" cy="18" r="5" fill="#ff5f56"/>
-    <circle cx="36" cy="18" r="5" fill="#ffbd2e"/>
-    <circle cx="54" cy="18" r="5" fill="#27c93f"/>
-    <text x="160" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#2c3e50">~/.ssh/config</text>
-
-    <text x="20" y="66" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#1565c0">Host gpu</text>
-    <text x="20" y="92" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#2c3e50">  HostName gpu-lab01.example.com</text>
-    <text x="20" y="114" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#2c3e50">  User student</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" xml:space="preserve">
+      <text x="440" y="160" fill="#202124" font-weight="600">Host gpu</text>
+      <text x="440" y="192" fill="#27ae60" font-weight="600">    Hostname gpu-lab01</text>
+      <text x="440" y="224" fill="#27ae60" font-weight="600">    User student</text>
+      <text x="440" y="256" fill="#e74c3c" font-weight="600">    Port 2222</text>
+      <text x="440" y="288" fill="#1565c0" font-weight="600">    IdentityFile ~/.ssh/id_ed25519</text>
+      <text x="440" y="320" fill="#5f6368">    ServerAliveInterval 60</text>
+    </g>
+    <g id="config-gutter" font-family="system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle">
+      <circle cx="408" cy="192" r="10" fill="#ffffff" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="408" y="197" fill="#27ae60">3</text>
+      <circle cx="408" cy="224" r="10" fill="#ffffff" stroke="#27ae60" stroke-width="1.5"/>
+      <text x="408" y="229" fill="#27ae60">3</text>
+      <circle cx="408" cy="256" r="10" fill="#ffffff" stroke="#e74c3c" stroke-width="1.5"/>
+      <text x="408" y="261" fill="#e74c3c">1</text>
+      <circle cx="408" cy="288" r="10" fill="#ffffff" stroke="#1565c0" stroke-width="1.5"/>
+      <text x="408" y="293" fill="#1565c0">2</text>
+    </g>
+    <text x="564" y="360" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">ServerAliveInterval 60：仅保活，不参与别名</text>
   </g>
 
-  <!-- 右侧：短命令 -->
-  <g transform="translate(280, 360)">
-    <rect x="0" y="0" width="240" height="64" rx="8" fill="#e8f5e9" stroke="#27ae60" stroke-width="2"/>
-    <text x="20" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#2c3e50">ssh gpu</text>
+  <!-- 右：配置后的简短别名 -->
+  <g id="short-command">
+    <rect x="768" y="144" width="152" height="208" rx="8" fill="#ffffff" stroke="#5f6368" stroke-width="2"/>
+    <text x="844" y="184" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="600" fill="#202124">配好之后</text>
+    <text x="844" y="256" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24" xml:space="preserve"><tspan fill="#202124">ssh </tspan><tspan fill="#202124" font-weight="600">gpu</tspan></text>
+    <text x="844" y="336" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#5f6368">7 个字符</text>
   </g>
 
-  <!-- 箭头：config → 短命令（尖端顶住短命令框顶边 y=360） -->
-  <line x1="400" y1="330" x2="400" y2="354" stroke="#27ae60" stroke-width="2"/>
-  <path d="M399,354 L401,354 L404,354 L400,360 L396,354 Z" fill="#27ae60"/>
+  <!-- 主流程：2px 箭杆；尖端分别顶住 config 左边缘与短命令块左边缘 -->
+  <path d="M360,239 H378 V236 L384,240 L378,244 V241 H360 Z" fill="#5f6368"/>
+  <path d="M744,239 H762 V236 L768,240 L762,244 V241 H744 Z" fill="#5f6368"/>
 
-  <!-- 底部：完整 config 片段 -->
-  <g transform="translate(80, 460)">
-    <rect x="0" y="0" width="640" height="175" rx="10" fill="#2d2d2d"/>
-    <text x="20" y="30" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#4caf50"># ~/.ssh/config</text>
-    <text x="20" y="54" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">Host gpu</text>
-    <text x="20" y="78" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">  HostName gpu-lab01.example.com</text>
-    <text x="20" y="102" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">  User student</text>
-    <text x="20" y="126" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">  Port 2222</text>
-    <text x="20" y="150" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">  IdentityFile ~/.ssh/id_ed25519</text>
-  </g>
+  <text x="480" y="472" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="15" xml:space="preserve" fill="#5f6368"><tspan>每次少打</tspan><tspan fill="#202124" font-weight="600"> 43 个字符</tspan><tspan>（50 → 7，按字符数计）</tspan></text>
 </svg>

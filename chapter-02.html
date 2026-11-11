@@ -1028,7 +1028,7 @@ Host gpu
 <p>SSH 远远不止登录这么简单，它还能传文件、执行远程命令、做端口转发。本章聚焦最基础的三件事——远程登录、密钥配置和文件传输，后面用到更多功能时，你会更容易理解它们。</p>
 
 <figure>
-  <img src="assets/images/chapter-02/fig-2.13-ssh-config-alias.svg" alt="长命令 vs 简短别名">
+  <img src="assets/images/chapter-02/fig-2.13-ssh-config-alias.svg" alt="长命令的每一段如何变成 ~/.ssh/config 里的一行：-p 2222 对应 Port 2222，-i ~/.ssh/id_ed25519 对应 IdentityFile，student@gpu-lab01 同时对应 Hostname 与 User；配好之后登录简化为 ssh gpu，命令从 50 个字符降到 7 个">
   <figcaption>图2.13 长命令 vs 简短别名</figcaption>
 </figure>
 
