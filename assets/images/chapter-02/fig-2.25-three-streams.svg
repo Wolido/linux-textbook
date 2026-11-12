@@ -1,54 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" width="800" style="max-width:100%;height:auto;">
-  <title>标准输入、输出与错误</title>
-  <desc>展示 stdin、stdout、stderr 三条数据流，以及它们如何通过编号 0、1、2 被重定向。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" style="max-width:100%;height:auto;">
+  <title>标准输入、标准输出与标准错误：默认终端与文件重定向</title>
+  <desc>默认态命令 python train.py 的三条标准流。实线表示不加任何重定向时默认连接终端，虚线表示加上对应重定向之后改去文件。stdin 编号 0，对应小于号或 0 小于号；stdout 编号 1，对应大于号或 1 大于号；stderr 编号 2，对应 2 大于号。</desc>
 
-  <!-- 背景 -->
-  <rect width="800" height="380" fill="#fafafa"/>
+  <rect width="960" height="560" fill="#fafafa"/>
+  <text x="480" y="56" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="600" fill="#202124">标准输入、标准输出与标准错误</text>
 
-  <!-- 标题 -->
-  <text x="400" y="42" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" fill="#2c3e50">图2.23 标准输入、输出与错误</text>
+  <!-- 连线层：蓝色实线为不加任何重定向的默认态，橙色虚线为加上对应重定向之后的去向 -->
+  <g id="flows" fill="none" stroke-linejoin="miter" stroke-linecap="butt">
+    <!-- stdin：默认从终端输入 -->
+    <path class="flow" d="M192,256 H378" stroke="#1565c0" stroke-width="2"/>
+    <path class="arrowhead" d="M378,252 L384,256 L378,260 Z" fill="#1565c0" stroke="none"/>
 
-  <!-- 输入文件 input.txt -->
-  <g transform="translate(160, 180)">
-    <rect x="-55" y="-22" width="110" height="44" rx="6" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
-    <text x="0" y="7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#1565c0">input.txt</text>
+    <!-- stdin：从 input.txt 改道 -->
+    <path class="flow" d="M192,56 H280 V224 H378" stroke="#e67e22" stroke-width="2" stroke-dasharray="8 6"/>
+    <path class="flow" d="M370,224 H378" stroke="#e67e22" stroke-width="2"/>
+    <path class="arrowhead" d="M378,220 L384,224 L378,228 Z" fill="#e67e22" stroke="none"/>
+
+    <!-- stdout：默认到终端 -->
+    <path class="flow" d="M576,232 H656 V160 H674" stroke="#1565c0" stroke-width="2"/>
+    <path class="arrowhead" d="M674,156 L680,160 L674,164 Z" fill="#1565c0" stroke="none"/>
+
+    <!-- stdout：改道到 out.log -->
+    <path class="flow" d="M800,112 V86" stroke="#e67e22" stroke-width="2" stroke-dasharray="8 6"/>
+    <path class="flow" d="M800,94 V86" stroke="#e67e22" stroke-width="2"/>
+    <path class="arrowhead" d="M796,86 L800,80 L804,86 Z" fill="#e67e22" stroke="none"/>
+
+    <!-- stderr：默认到终端 -->
+    <path class="flow" d="M576,280 H656 V352 H674" stroke="#1565c0" stroke-width="2"/>
+    <path class="arrowhead" d="M674,348 L680,352 L674,356 Z" fill="#1565c0" stroke="none"/>
+
+    <!-- stderr：改道到 err.log -->
+    <path class="flow" d="M800,400 V418" stroke="#e67e22" stroke-width="2" stroke-dasharray="8 6"/>
+    <path class="flow" d="M800,410 V418" stroke="#e67e22" stroke-width="2"/>
+    <path class="arrowhead" d="M796,418 L800,424 L804,418 Z" fill="#e67e22" stroke="none"/>
   </g>
-  <text x="160" y="135" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#1565c0">stdin 0</text>
 
-  <!-- 命令方块 python train.py -->
-  <g transform="translate(400, 180)">
-    <rect x="-80" y="-35" width="160" height="70" rx="8" fill="#0d47a1"/>
-    <text x="0" y="6" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="600" fill="#ffffff">python train.py</text>
+  <!-- 虚线支路标签：衬底与线外缘均留 7px -->
+  <g id="branch-labels">
+    <rect x="288" y="136" width="112" height="24" fill="#fafafa"/>
+    <text x="344" y="152" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#a85412">&lt; input.txt</text>
+    <rect x="696" y="88" width="96" height="24" fill="#fafafa"/>
+    <text x="744" y="104" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#a85412">&gt; out.log</text>
+    <rect x="696" y="400" width="96" height="24" fill="#fafafa"/>
+    <text x="744" y="416" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#a85412">2&gt; err.log</text>
   </g>
 
-  <!-- 输出文件 out.log -->
-  <g transform="translate(640, 130)">
-    <rect x="-55" y="-22" width="110" height="44" rx="6" fill="#ffffff" stroke="#27ae60" stroke-width="2"/>
-    <text x="0" y="7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#27ae60">out.log</text>
+  <!-- 节点 1：输入文件 -->
+  <g class="node" id="input-file">
+    <rect x="40" y="32" width="152" height="48" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+    <text x="116" y="60" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#7a3e0e">input.txt</text>
   </g>
-  <text x="640" y="85" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#27ae60">stdout 1</text>
 
-  <!-- 错误文件 err.log -->
-  <g transform="translate(640, 230)">
-    <rect x="-55" y="-22" width="110" height="44" rx="6" fill="#ffffff" stroke="#e74c3c" stroke-width="2"/>
-    <text x="0" y="7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#e74c3c">err.log</text>
+  <!-- 节点 2：默认输入终端 -->
+  <g class="node" id="input-terminal">
+    <rect x="40" y="192" width="152" height="128" fill="#2d2d2d"/>
+    <rect x="40" y="192" width="152" height="32" fill="#3a3a3a"/>
+    <circle cx="56" cy="208" r="3" fill="#a0a0a0"/>
+    <circle cx="68" cy="208" r="3" fill="#858585"/>
+    <circle cx="80" cy="208" r="3" fill="#686868"/>
+    <text x="124" y="214" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#f5f5f5">终端</text>
+    <text x="116" y="248" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#f5f5f5">默认输入</text>
+    <text x="116" y="276" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">0 stdin</text>
+    <text x="116" y="300" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#f5f5f5">&lt; 或 0&lt;</text>
   </g>
-  <text x="640" y="185" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#e74c3c">stderr 2</text>
 
-  <!-- stdin 箭头：input.txt → 命令（蓝色） -->
-  <path d="M215,178.5 L215,181.5 L312,181.5 L312,186 L320,180 L312,174 L312,178.5 Z" fill="#1565c0"/>
-
-  <!-- stdout 箭头：命令 → out.log（绿色） -->
-  <polyline points="480,160 540,160 540,130" fill="none" stroke="#27ae60" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M540,128.5 L540,131.5 L577,131.5 L577,136 L585,130 L577,124 L577,128.5 Z" fill="#27ae60"/>
-
-  <!-- stderr 箭头：命令 → err.log（红色） -->
-  <polyline points="480,200 540,200 540,230" fill="none" stroke="#e74c3c" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M540,228.5 L540,231.5 L577,231.5 L577,236 L585,230 L577,224 L577,228.5 Z" fill="#e74c3c"/>
-
-  <!-- 底部示例命令 -->
-  <g transform="translate(400, 330)">
-    <rect x="-320" y="-24" width="640" height="52" rx="8" fill="#ecf0f1"/>
-    <text x="0" y="8" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#2c3e50">python train.py &gt; out.log 2&gt; err.log &lt; input.txt</text>
+  <!-- 节点 3：命令 -->
+  <g class="node" id="command">
+    <rect x="384" y="216" width="192" height="80" fill="#eaf1fb" stroke="#1565c0" stroke-width="2"/>
+    <text x="480" y="260" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="600" fill="#0d47a1">python train.py</text>
   </g>
+
+  <!-- 节点 4：默认输出终端，stdout 与 stderr 都落到屏幕 -->
+  <g class="node" id="output-terminal">
+    <rect x="680" y="112" width="240" height="288" fill="#2d2d2d"/>
+    <rect x="680" y="112" width="240" height="32" fill="#3a3a3a"/>
+    <circle cx="696" cy="128" r="3" fill="#a0a0a0"/>
+    <circle cx="708" cy="128" r="3" fill="#858585"/>
+    <circle cx="720" cy="128" r="3" fill="#686868"/>
+    <text x="812" y="134" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#f5f5f5">终端（默认）</text>
+    <line x1="680" y1="256" x2="920" y2="256" stroke="#555555" stroke-width="1"/>
+    <text x="800" y="176" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#f5f5f5">标准输出到屏幕</text>
+    <text x="800" y="204" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">1 stdout</text>
+    <text x="800" y="228" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#f5f5f5">&gt; 或 1&gt;</text>
+    <text x="800" y="288" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#f5f5f5">标准错误到屏幕</text>
+    <text x="800" y="320" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">2 stderr</text>
+    <text x="800" y="344" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#ffffff">2&gt;</text>
+  </g>
+
+  <!-- 节点 5、6：重定向文件 -->
+  <g class="node" id="output-file">
+    <rect x="680" y="32" width="240" height="48" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+    <text x="800" y="60" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#7a3e0e">out.log</text>
+  </g>
+  <g class="node" id="error-file">
+    <rect x="680" y="424" width="240" height="48" fill="#fdf2e9" stroke="#e67e22" stroke-width="2"/>
+    <text x="800" y="452" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" fill="#7a3e0e">err.log</text>
+  </g>
+
+  <!-- 底部图例 -->
+  <line x1="40" y1="496" x2="920" y2="496" stroke="#d7d7d7" stroke-width="1"/>
+  <line x1="80" y1="520" x2="120" y2="520" stroke="#1565c0" stroke-width="2"/>
+  <text x="132" y="524" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#3c4043">实线 = 不加任何重定向，默认连到终端</text>
+  <line x1="512" y1="520" x2="552" y2="520" stroke="#e67e22" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="564" y="524" font-family="'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="14" fill="#3c4043">虚线 = 加上对应重定向之后，改去文件</text>
 </svg>

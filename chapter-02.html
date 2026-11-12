@@ -1874,7 +1874,7 @@ result_100.log:Final Accuracy: 0.9177</pre>
 <p>三个水管的编号 0、1、2 在写复杂命令时会用到，初学者先记住对应关系即可：<code>0&lt;</code> 或 <code>&lt;</code> 改输入，<code>1&gt;</code> 或 <code>&gt;</code> 改正常输出，<code>2&gt;</code> 改错误输出。等你需要把错误也合并进正常日志时，自然会用到 <code>2&gt;&amp;1</code> 这样的写法，但那是进阶话题，本节点到为止。</p>
 
 <figure>
-  <img src="assets/images/chapter-02/fig-2.25-three-streams.svg" alt="标准输入、输出与错误">
+  <img src="assets/images/chapter-02/fig-2.25-three-streams.svg" alt="三条标准流：0 标准输入默认来自键盘（&lt; 或 0&lt;），1 标准输出与 2 标准错误默认都打到屏幕；加上 &lt; input.txt、&gt; out.log、2&gt; err.log 之后，对应的流改去文件">
   <figcaption>图2.25 标准输入、输出与错误</figcaption>
 </figure>
 
