@@ -1586,7 +1586,7 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
 <p><code>-mtime +7</code> 表示“修改时间在 7 天之前”。先只运行 <code>find</code> 不加删除动作，确认列表无误后，再考虑后续处理。很多初学者会直接搜“如何用 find 删除文件”然后复制一条带 <code>-delete</code> 或 <code>-exec rm</code> 的命令，这正是事故高发区。先定位、再确认、最后动手，永远是更稳妥的节奏。</p>
 
 <figure>
-  <img src="assets/images/chapter-02/fig-2.21-find-recursive.svg" alt="find 递归搜索示意">
+  <img src="assets/images/chapter-02/fig-2.21-find-recursive.svg" alt="左右对照：左栏 ls *.log 只在当前目录匹配、没有输出；右栏 find . -name &quot;*.log&quot; 递归进入每个子目录，在 logs/ 里命中 result_001.log 与 result_002.log">
   <figcaption>图2.21 <code>find</code> 递归搜索示意</figcaption>
 </figure>
 
