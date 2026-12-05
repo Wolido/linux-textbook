@@ -126,6 +126,15 @@
       <figcaption>图8.1 HTTP 请求与响应结构</figcaption>
     </figure>
 
+    <p>上面的输出来自一个虚构的域名。想在自己眼前看一遍真实的往返，就打开这一节的实验终端：点进去之后，沙箱里会有一个只监听 <code>127.0.0.1:8080</code> 的本地服务，<code>curl -i http://127.0.0.1:8080/</code> 会把状态行、响应头和页面正文一起打出来。比 <code>-v</code> 干净，适合先看响应长什么样。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里做这一节</p>
+      <p class="sandbox-cta-desc">打开入口后，沙箱里会起一个 perl 写的小服务，除了本机谁都不听。敲 <code>curl -i http://127.0.0.1:8080/</code>，200、响应头、正文都是真的。</p>
+      <p><a class="btn" href="sandbox.html?case=c8-http&amp;cmd=curl%20-i%20http://127.0.0.1:8080/" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
     <h2 id="请求方法请求头与请求体">请求方法、请求头与请求体</h2>
 
     <p>HTTP 请求不是千篇一律的“取东西”。它用不同的“方法”表达不同的意图，用请求头补充细节，用请求体携带数据。</p>
@@ -168,6 +177,15 @@
 </code></pre>
 
     <p>千万别把真实的 API Key 写进公开的代码仓库，否则就像把实验室门禁卡贴在公告栏上。</p>
+
+    <p>想看看本机发出去的请求行和请求头到底长什么样，不用去找外网接口：这一节的实验终端里会起一个本地服务，<code>curl -v http://127.0.0.1:8080/</code> 会把以 <code>&gt;</code> 开头的几行打给你，<code>Host</code>、<code>User-Agent</code>、<code>Accept</code> 都在里面，而这整段流量没出本机。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里做这一节</p>
+      <p class="sandbox-cta-desc">用 <code>curl -v http://127.0.0.1:8080/</code> 看一眼自己发出去的请求行和请求头。只走回环地址，不需要网络，也不泄任何凭证。</p>
+      <p><a class="btn" href="sandbox.html?case=c8-http&amp;cmd=curl%20-v%20http://127.0.0.1:8080/" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h3 id="请求体与常见格式">请求体与常见格式</h3>
 
@@ -217,6 +235,15 @@
         </tr>
       </tbody>
     </table>
+
+    <p>沙箱里可以自己量一次（打开这一节的终端，服务由入口起好）：服务端对不存在的路径回 404，用 <code>curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/missing</code> 只打出那三位数字。<code>-o /dev/null</code> 把响应体丢掉，<code>-w</code> 决定输出的格式，脚本里判断成败用的就是这个数。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里做这一节</p>
+      <p class="sandbox-cta-desc">打开入口后，同一个本地服务对 <code>/missing</code> 老老实实回 404。把上一条命令粘贴进去，屏幕上只有一个 <code>404</code>——以后写脚本就用它判断成败。</p>
+      <p><a class="btn" href="sandbox.html?case=c8-status&amp;cmd=curl%20-s%20-o%20/dev/null%20-w%20%27%25%7Bhttp_code%7D%27%20http://127.0.0.1:8080/missing" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h3 id="科研场景里常见的几个码">科研场景里常见的几个码</h3>
 
@@ -322,6 +349,8 @@
 
     <p>端口转发很实用，但也有风险。不要把敏感服务监听在 <code>0.0.0.0</code> 上，尽量只绑定 <code>127.0.0.1</code>，并通过 SSH 隧道访问。把服务贸然暴露在公网上会出什么问题，延伸阅读<a href="cases/case-server-security.html">服务器上的防线</a>里讲了几件事。</p>
 
+    <p>这一节的做法要两台机器配合，沙箱里没有 SSH 服务端、也没有第二台机器，所以这里不做演示，也不给你一段假输出。真要练，就在实验室服务器或自己电脑上照上面的语法试。</p>
+
     <h2 id="mcp模型上下文协议">MCP：模型上下文协议</h2>
 
     <p>前面说的 HTTP 和 API，都是“人写好代码，代码再调用服务”。但 AI 时代出现了一种新需求：让 AI 应用自己能发现和使用外部工具。2024 年，Anthropic 提出了 MCP（Model Context Protocol，模型上下文协议），试图为这种需求提供一套标准化接口。</p>
@@ -350,6 +379,8 @@
     <p>对初学者来说，MCP 最大的意义不是立刻去写 server，而是理解 AI 工具链的“接口”思维。未来的科研软件可能不再只是给人用的网页或命令行，而是同时暴露给 AI 调用的接口。学会设计清晰的函数、文档和参数格式，让你的代码容易被 AI 理解和调用，本身就是一项重要的工程能力。</p>
 
     <p>网络协议一直在演化，从 HTTP 到 HTTPS，从 REST API 到 MCP，背后的主线始终是：让不同的机器和程序能够安全、标准地对话。掌握这条主线，你就不会被层出不穷的新名词带着跑。</p>
+
+    <p>MCP 要连的是真实的外部工具和公网 API，沙箱里既没有这些服务，也没有可用的客户端配置，所以这一节只讲概念，不摆一段假调用给你看。想动手的话，最省事的做法是在自己电脑上装一个 MCP 客户端，先接本地文件系统那个 server。</p>
 
     <footer class="page-footer">
       <div class="prev">

@@ -311,6 +311,8 @@ f3a8b2c1d4e5   ubuntu:22.04   "bash"    2 minutes ago    Exited (0) 1 minute ago
       </tbody>
     </table>
 
+    <p>这些命令都没法在本书的浏览器沙箱里跑。Docker 需要一台真的 Linux 主机：容器靠内核的 namespace 和 cgroup 做隔离，而浏览器里的沙箱本身已经是受限环境，跑不了嵌套的容器，也装不下 Docker 本体。想练手，请在自己电脑或服务器上装一份 Docker Engine，或者用一台闲置的云主机——那里敲 <code>docker ps</code> 才看得到真东西。所以这一章只讲原理和命令长什么样，不给你一段假装跑通的输出。</p>
+
     <h3 id="日志与清理">日志与清理</h3>
 
     <p>容器运行久了，日志和临时文件会占满磁盘。查看容器日志用 <code>docker logs</code>：</p>

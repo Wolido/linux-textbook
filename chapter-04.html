@@ -344,6 +344,8 @@ alias ll='eza -l'</code></pre>
 
 <p>有一件事绝对不能做：不要把 <code>alias rm='trash-put'</code>。 这个 alias 看起来很聪明——给 <code>rm</code> 加个安全带嘛——但实际上很危险。你会养成“<code>rm</code> 可以恢复”的肌肉记忆。等你 SSH 到一台没配这个 alias 的服务器上，或者写脚本时用 <code>rm</code>，它就会按默认行为直接删除，而你脑子里还以为有回收站兜底。trash-cli 是手动保险，不是自动驾驶——你要有意识地选择在什么时候用它。</p>
 
+<p>顺带说一句：eza、bat、fd、ripgrep、trash-cli 这几个都不在教材沙箱的默认镜像里，所以这里不给你演示假输出。想跟着敲，可以先在沙箱里装两个体积小的：<code>sudo apt-get install -y fd-find ripgrep</code>（需要网络，装包要等几十秒到几分钟，刷新沙箱后就没了）。</p>
+
 <h2 id="终端美化与文件管理">终端美化与文件管理</h2>
 
 <p>前两节讲了 Shell 和文件命令——都是关于“做什么”和“怎么做”。但终端还有一个容易被忽略的维度：它长什么样、好不好看、好不好找东西。</p>
@@ -502,6 +504,13 @@ format = "via [🐍 $version](bold green) "</code></pre>
 <p>典型场景：一个 pane 跑着 <code>python train.py</code>，另一个 pane 里 <code>watch -n 1 nvidia-smi</code> 监控 GPU 使用率。一个屏幕，两个视角，不用开两个 SSH 窗口。</p>
 
 <p>有一点特别值得强调：tmux 也保护你免受“不小心关了终端窗口”的伤害。即使你就在本机跑任务，没连 SSH（比如用笔记本做数据处理，终端不小心点了个 ×），tmux 里的程序也不会受影响。重新打开终端，<code>tmux attach</code> 就回来了。从这个角度说，即使不连远程服务器，tmux 也值得装一个。</p>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">在真终端里走一遍会话的生死</p>
+  <p>沙箱镜像里已经装好了 tmux，默认就落在 <code>~/sandbox-lab/tmux</code> 这个练习目录里。先敲一条 <code>which tmux</code> 确认它在，然后自己起会话：<code>tmux new -s demo</code> 进去，随便跑个命令；按 <code>Ctrl-b</code> 松开、再按 <code>d</code> 脱离出来；接着 <code>tmux attach -t demo</code> 就回到刚才那个会话里——SSH 断了再回来，走的就是这一步。</p>
+  <p><a class="btn" href="sandbox.html?case=c4-tmux&amp;cmd=which%20tmux" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。沙箱刷新即恢复初始状态，会话不会跨刷新保留，脱离和接回当场演示一遍就够。</p>
+</div>
 
 <h3 id="bgfgjobs">bg、fg、jobs：前台后台切换</h3>
 
@@ -858,6 +867,13 @@ project/README.md</span></code></pre>
 <span class="prompt">student@debian:~$</span> <span class="command">tar -czf model_checkpoints.tar.gz ~/project/checkpoints/</span></code></pre>
 
 <p>tar 命令有一个流传很广的笑话：没有人能不看手册就记住 tar 的选项顺序。所以不用背。记住两个组合就够了——<code>tar -czf</code>（创建）和 <code>tar -xzf</code>（解压）。其他的，到时候 <code>man tar</code>。</p>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">在真终端里把三份数据打成包</p>
+  <p>沙箱里已经替你放好 <code>~/sandbox-lab/tar/data/</code>，里面是三份材料测试数据（<code>sample-a.csv</code>、<code>sample-b.csv</code>、<code>sample-c.csv</code>）。终端一打开就按顺序跑两条：<code>tar czf data.tar.gz data</code> 先把整个目录打成压缩包，<code>tar tzf data.tar.gz</code> 再把包里的东西列出来——你在上面正文里看到的 <code>-c</code>、<code>-z</code>、<code>-f</code>、<code>-t</code>，这一次是自己敲出来的结果，不是印在纸上的。</p>
+  <p><a class="btn" href="sandbox.html?case=c4-tar&amp;cmd=tar%20czf%20data.tar.gz%20data&amp;cmd=tar%20tzf%20data.tar.gz" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，<code>data/</code> 会重新生成，<code>data.tar.gz</code> 也会消失。</p>
+</div>
 
     <footer class="page-footer">
       <div class="prev">

@@ -200,6 +200,13 @@
       <figcaption>图6.2 Vim 启动、编辑、保存、退出流程：从 vim filename 启动，经过模式切换、文本编辑、保存，到 :q 或 :wq 退出的完整流程</figcaption>
     </figure>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里把这一圈走完</p>
+      <p><code>~/sandbox-lab/vim</code> 里放着两个文件：<code>notes.txt</code>（三条实验记录）和 <code>README.txt</code>。终端先替你跑一条 <code>ls -l notes.txt</code>，看清它在、多大；然后把 <code>vim notes.txt</code> 自己敲进去：按 <code>i</code> 进入插入模式改两行，按 <code>Esc</code> 回到正常模式，再按 <code>:wq</code> 保存退出；想扔掉改动就走，按 <code>:q!</code>。</p>
+      <p><a class="btn" href="sandbox.html?case=c6-vim&amp;cmd=ls%20-l%20notes.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，改过的 <code>notes.txt</code> 会退回原来的三行。</p>
+    </div>
+
     <h2 id="移动光标与基础编辑">移动光标与基础编辑</h2>
 
     <p>学会了打开和保存，下一步是在文件里自由移动。Vim 的正常模式把最常用的移动键放在了主键区，目的是让你的手指不用离开打字位置。</p>
@@ -287,6 +294,13 @@
 </code></pre>
 
     <p>这个 <code>c</code> 选项在处理大段文字时特别有用。比如你只想替换部分匹配项，Vim 会停在每一处问你 <code>replace with lr (y/n/a/q/l/^E/^Y)?</code>，按 <code>y</code> 确认、<code>n</code> 跳过、<code>q</code> 退出。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里改一张主机表</p>
+      <p><code>~/sandbox-lab/vim/hosts.txt</code> 是实验室的内网主机表，五行，其中三行的地址还停在旧网段 <code>192.168.1.x</code>。终端先 <code>cat hosts.txt</code> 让你看一眼原样，然后自己敲 <code>vim hosts.txt</code>，在正常模式里输 <code>:%s/192.168.1./192.168.10./g</code> 回车，三行一起挪到新网段，最后 <code>:wq</code> 存下来。</p>
+      <p><a class="btn" href="sandbox.html?case=c6-sub&amp;cmd=cat%20hosts.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，替换过的地址会退回旧网段。</p>
+    </div>
 
     <h2 id="多文件与分屏">多文件与分屏</h2>
 
@@ -376,6 +390,13 @@
     </figure>
 
     <p>这里要提醒一句：不要从网上复制一大段看不懂的 .vimrc。很多配置会改变默认行为，比如改快捷键、加插件管理器，出了问题你连怎么恢复都不知道。先理解上面这几行，等遇到具体需求再慢慢加。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里看看 .vimrc 落在哪儿</p>
+      <p>沙箱的家目录里已经放好上面这份 <code>~/.vimrc</code>，八条配置都配着注释。终端先 <code>cat ~/.vimrc</code> 把它打出来对一遍，再自己敲 <code>vim ~/.vimrc</code>，试着改一行、删一行；退出还是 <code>:wq</code> 或 <code>:q!</code>。</p>
+      <p><a class="btn" href="sandbox.html?case=c6-vimrc&amp;cmd=cat%20~/.vimrc" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，改坏的配置不会留下来。</p>
+    </div>
 
     <h2 id="替代方案">替代方案</h2>
 

@@ -297,7 +297,7 @@
 
     <p>科研实验室常见的配置是 <code>/24</code> 子网，能容纳 254 台主机，足够一个课题组使用。如果机器特别多，也可能用 <code>/23</code> 或更大的网段。</p>
 
-    <p>终端里查看本机 IP 和子网掩码，可以用 <code>ip addr</code>：</p>
+    <p>终端里查看本机 IP 和子网掩码，可以用 <code>ip addr</code>。它默认把每块网卡展开成好几行；想一行一个地址、方便 <code>grep</code> 或截屏，就加 <code>-o</code>，写成 <code>ip -o addr</code>：</p>
 
 <pre><code class="terminal"><span class="prompt">student@lab-workstation:~$</span> <span class="command">ip addr show eth0</span>
 <span class="output">2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500 qdisc fq_codel state UP group default qlen 1000
@@ -334,6 +334,13 @@
     <p>当你在工作站 <code>192.168.42.10</code> 上访问 Hugging Face 或下载数据集时，数据包先走到路由器，路由器把源地址改成 <code>203.0.113.45</code>，再发送到互联网。对远程服务器来说，它只看到来自 <code>203.0.113.45</code> 的请求。</p>
 
     <p>这也意味着，如果你想从宿舍直接 SSH 连到实验室某台机器，通常不能只写它的私网地址 <code>192.168.42.20</code>，因为宿舍网络看不到那个私网。你需要先登录到一台有公网 IP 的“跳板机”，或者配置端口转发、VPN。第二章讲过 SSH 密钥登录，现在你知道为什么它通常要配合跳板机或 VPN 使用了。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里做这一节</p>
+      <p class="sandbox-cta-desc">沙箱默认就带两块接口：回环 <code>lo</code> 和 <code>eth0 10.0.2.15/24</code>，<code>ip route</code> 会给出 <code>default via 10.0.2.2 dev eth0</code>——这正好是本章 NAT 那张图的实例：<code>10.0.2.15</code> 是私网地址，网关把它 NAT 出去。地址没有 <code>dynamic</code> 标记，不是 DHCP 租的。你能验证的是“怎么看接口与路由”；想看只有 <code>lo</code> 的离线对照，地址栏加上 <code>&amp;net=0</code> 再打开。</p>
+      <p><a class="btn" href="sandbox.html?case=c7-ip&amp;cmd=ip%20-o%20addr" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h2 id="路由表数据包怎么知道往哪走">路由表：数据包怎么知道往哪走</h2>
 
@@ -424,6 +431,26 @@
 </code></pre>
 
     <p>不过要注意，<code>/etc/hosts</code> 里的条目优先级通常高于 DNS。如果这里的映射写错了，比如把数据集域名指向了一个不存在的 IP，你就会遇到下一节说的那种奇怪错误。</p>
+
+    <p>在沙箱里可以现场加一条试试。这里有个容易踩的坑：<code>/etc/hosts</code> 属于 <code>root</code>，终端登录的是普通用户，直接往里写会被拒绝，必须先加 <code>sudo</code>：</p>
+
+<pre><code class="terminal"><span class="comment"># /etc/hosts 是 root 的，普通用户写不动；先 sudo 追加，再立刻查回来</span>
+<span class="command">sudo sh -c 'grep -q lab.local /etc/hosts || echo "10.0.2.99 lab.local" >> /etc/hosts'; getent hosts lab.local</span>
+<span class="output">10.0.2.99       lab.local</span>
+</code></pre>
+
+    <p>这一行把两件事串在一起做了：前面的 <code>sudo sh -c</code> 真正往文件里追加，<code>grep -q … || …</code> 保证重复执行也只加一次；分号后面的 <code>getent hosts lab.local</code> 立刻把它查出来，直接回一个 <code>10.0.2.99</code>，中间根本没问 DNS。</p>
+
+    <p>那接下来能不能连上？试一下 <code>curl -s -m 3 http://10.0.2.99/</code>：名字已经在 <code>/etc/hosts</code> 里，<code>getent</code> 也查得到，但连接立刻失败，退出码 7（Could not connect）。这里要分清两件事：这个镜像里没装 <code>ping</code>，敲了只会 <code>command not found</code>；而且沙箱也没有 ICMP 通路，就算装了也通不了。所以这一节不用 <code>ping</code> 做验证，用 <code>curl</code> 的退出码更干脆。</p>
+
+    <p>这正好是排障里最容易混淆的一步：能解析 ≠ 连得上。<code>getent hosts</code> 只回答“这个名字对应哪个 IP”，它一个数据包都不发；<code>ping</code>、<code>ssh</code>、<code>curl</code> 才是真的发出去，对端不响应、端口没开、半路被拦，任何一种都会失败——而名字解析明明是好的。所以遇到“连不上”，先分清是哪一层：解析这一步就没结果，去查 DNS 和 <code>/etc/hosts</code>；解析成功但连不上，去查路由、端口和防火墙。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里做这一节</p>
+      <p class="sandbox-cta-desc">这一节会现场用 <code>sudo</code> 往 <code>/etc/hosts</code> 追加一条 <code>10.0.2.99 lab.local</code>，紧接着用 <code>getent hosts lab.local</code> 把它查出来——沙箱里改 hosts 必须 sudo，普通用户写不动。再敲 <code>curl -s -m 3 http://10.0.2.99/</code>：名字查得到，连接立刻失败、退出码 7，“能解析 ≠ 连得上”就这么看。</p>
+      <p><a class="btn" href="sandbox.html?case=c7-hosts&amp;cmd=sudo%20sh%20-c%20%27grep%20-q%20lab.local%20/etc/hosts%20%7C%7C%20echo%20%2210.0.2.99%20lab.local%22%20%3E%3E%20/etc/hosts%27%3B%20getent%20hosts%20lab.local" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h3 id="科研场景数据集域名解析失败">科研场景：数据集域名解析失败</h3>
 
@@ -558,6 +585,20 @@ LISTEN  0       128     127.0.0.1:8080      0.0.0.0:*          users:(("python",
 </code></pre>
 
     <p>这里提醒一句：改 SSH 端口或防火墙前，最好先保留一个已经登录的会话，免得把自己锁在门外。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里做这一节</p>
+      <p class="sandbox-cta-desc">沙箱刚起来时 <code>ss -tlnp</code> 只有表头：确实没有任何服务在监听。空表本身就是有效信息——“这台机器现在没人开门”。<code>~/sandbox-lab/net/port-notes.txt</code> 里是常见端口对照表，留给真实服务器用；想看有服务时的输出，紧接着的第二张卡。</p>
+      <p><a class="btn" href="sandbox.html?case=c7-port&amp;cmd=ss%20-tlnp" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">看看有服务在监听时长什么样</p>
+      <p class="sandbox-cta-desc">这一条借用第八章的本地服务：一台 perl 起的小服务器已经在 <code>127.0.0.1:8080</code> 上等连接，再敲一次 <code>ss -tlnp</code>，输出里就多出一行 <code>127.0.0.1:8080</code>，后面跟着进程名和 pid。</p>
+      <p><a class="btn" href="sandbox.html?case=c8-http&amp;cmd=ss%20-tlnp" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h2 id="排障速查表">排障速查表</h2>
 

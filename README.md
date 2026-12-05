@@ -87,6 +87,31 @@ python3 tools/serve.py             # 默认 http://127.0.0.1:8766/sandbox.html
 
 页面支持几个可选参数：`?case=<id>` 准备某一节的实验素材，`?cmd=<命令>` 在 shell 就绪后按顺序执行命令，`?distro=debian-tools|debian|alpine|<相对路径>` 指定镜像，`?net=0` 关闭联网，`?cpus=4` 调整核数（默认 2，最多 4）。
 
+### 书里的入口在哪
+
+各章正文里标着「**在真终端里做这一节**」的卡片，就是入口。点开会在新标签页里打开沙箱，并且已经按那一节的需要把现场布置好（造好文件、设好权限、起好本地服务），学生进去就能照着正文敲。
+
+| 章 | 入口 | 章 | 入口 |
+| --- | ---: | --- | ---: |
+| 第 2 章（含章末自由练习） | 4 | 第 7 章 | 4 |
+| 第 3 章 | 3 | 第 8 章 | 3 |
+| 第 4 章 | 2 | 第 9 章（Docker） | 0（正文说明原因） |
+| 第 5 章 | 2 | 第 10 章 | 2 |
+| 第 6 章 | 3 | 第 11 章（DuckDB） | 0（正文说明原因） |
+
+第 2 章原有的 11 个「引导式练习」保持原样（那是逐步判定的教学终端），章末的自由练习入口给想自己乱敲的人。
+
+实验现场写在 `assets/sandbox/cases-chNN.js` 里，每条由若干条 setup 命令组成，刷新即恢复。写新入口的规范在 `AUTHORING.md`（放在 `linux-textbook-work/sandbox/`，不随书分发）。
+
+### 分发给学生
+
+镜像不在 git 里，所以有两种发法：
+
+1. **打包发**：把整个仓库连同 `assets/sandbox/distros/*.erofs` 一起压缩（U 盘、群文件都行）。学生解压后双击启动脚本，全程离线。
+2. **走 Release**：把 `debian-tools.erofs` 上传到本仓库 Release（tag `sandbox-v1`，单附件上限 2 GiB），学生的 `tools/fetch-image.sh` 会带 sha256 校验下载。
+
+> ⚠️ 若第 2 种没做（Release 里没有这个资产），默认下载会 404，页面自动回落到 unkernel 官方 Debian 镜像——能用，但没有 vim / git / python3 / sqlite3 / ip，第 5、6、10 章要现场 `apt-get install`。
+
 ### 镜像从哪来
 
 系统镜像不放进 git（体积大、更新频繁），而是由 `tools/fetch-image.sh` 下载并校验 sha256。默认使用本教材维护的 `debian-tools.erofs`（约 98 MB），它基于 unkernel 官方 Debian 13 镜像，在 chroot 里补装 vim、git、python3、sqlite3、iproute2、procps、less、tree、file、nano 后用 zstd 重新打包：

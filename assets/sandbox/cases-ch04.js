@@ -36,6 +36,50 @@
         writeFile("docs/notes.md", ["# 实验记录", "", "- grep 找日志里的错误", "- find 找所有 .c 文件", "- awk 统计 CSV 分数"]),
         "find . -type f | sort"
       ]
+    },
+    {
+      id: "c4-tmux",
+      title: "第四章：tmux 会话现场（起会话、脱离、再接回来）",
+      setup: [
+        'cd "$HOME"',
+        "mkdir -p sandbox-lab/tmux",
+        "cd sandbox-lab/tmux",
+        "pwd"
+      ]
+    },
+    {
+      id: "c4-tar",
+      title: "第四章：tar 打包现场（data/ 下三份材料测试数据）",
+      setup: [
+        'cd "$HOME"',
+        "mkdir -p sandbox-lab/tar",
+        "cd sandbox-lab/tar",
+        "rm -f data.tar.gz",
+        "rm -rf data",
+        "mkdir -p data",
+        writeFile("data/sample-a.csv", [
+          "sample_id,phase,li_ratio,ni_ratio,mn_ratio,voltage_mv,capacity_mah",
+          "A-01,layered,0.512,0.301,0.187,3850,162.4",
+          "A-02,layered,0.498,0.312,0.190,3820,158.7",
+          "A-03,spinel,0.455,0.355,0.190,3790,151.2",
+          "A-04,spinel,0.441,0.368,0.191,3760,147.9"
+        ]),
+        writeFile("data/sample-b.csv", [
+          "sample_id,phase,li_ratio,ni_ratio,mn_ratio,voltage_mv,capacity_mah",
+          "B-01,olivine,0.610,0.205,0.185,3410,142.5",
+          "B-02,olivine,0.604,0.211,0.185,3400,140.8",
+          "B-03,olivine,0.597,0.218,0.185,3385,138.1",
+          "B-04,olivine,0.588,0.227,0.185,3370,135.6"
+        ]),
+        writeFile("data/sample-c.csv", [
+          "sample_id,phase,li_ratio,ni_ratio,mn_ratio,voltage_mv,capacity_mah",
+          "C-01,rocksalt,0.302,0.512,0.186,3620,121.3",
+          "C-02,rocksalt,0.295,0.519,0.186,3605,119.4",
+          "C-03,rocksalt,0.288,0.526,0.186,3590,117.2",
+          "C-04,rocksalt,0.281,0.533,0.186,3575,115.0"
+        ]),
+        "ls -l data"
+      ]
     }
   ];
 })();

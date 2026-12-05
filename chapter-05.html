@@ -332,6 +332,13 @@ no changes added to commit (use "git add" and/or "git commit -a")</span>
 
     <p>注意 <code>.gitignore</code> 本身要被 Git 跟踪，不然别人克隆你的仓库时拿不到忽略规则。这是一个常见的初学者错误：写了 <code>.gitignore</code> 却忘了提交它。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里建第一个仓库</p>
+      <p>沙箱里给你摆好了一个 <code>~/project</code>：<code>train.py</code>、<code>config.yaml</code> 和 <code>README.md</code>，还没被 Git 管起来。进去敲 <code>git init</code>，再用 <code>git status --short</code> 看看那三个 <code>??</code> 开头的文件。</p>
+      <p><a class="btn" href="sandbox.html?case=c5-init&amp;cmd=git%20init&amp;cmd=git%20status%20--short" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新就回到刚布置好的样子，<code>.git</code> 不会留下。</p>
+    </div>
+
     <h2 id="查看历史与回退">查看历史与回退</h2>
 
     <p>提交几次之后，仓库里就有了一段历史。Git 提供了好几个命令来查看和回溯这段历史。</p>
@@ -436,9 +443,18 @@ index 3a4b5c6..7d8e9f0 100644
 
     <p>如果你确定要放弃最近几次提交，永久地回到某个旧版本，可以用 <code>git reset</code>。但这个操作会改写历史，在已经 push 到远程仓库的分支上要特别小心。初学者建议先不急着用 <code>git reset --hard</code>，用 <code>git switch --detach</code> 看看就好。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里翻一遍历史</p>
+      <p>沙箱里备了一个已经提交过三次的仓库 <code>~/sandbox-lab/git-log</code>，终端一打开就停在里面。敲 <code>git log --oneline</code> 看这三条记录，再敲 <code>git diff HEAD~1 --stat</code>，看看最近一次提交动了哪个文件、加了几行。</p>
+      <p><a class="btn" href="sandbox.html?case=c5-log&amp;cmd=git%20log%20--oneline&amp;cmd=git%20diff%20HEAD~1%20--stat" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新就恢复成这三次提交的原样，你在里面新建的提交不会留下。</p>
+    </div>
+
     <h2 id="远程仓库与github">远程仓库与 GitHub</h2>
 
     <p>本地仓库只能你自己用。如果要和导师、同学协作，或者只是给自己做个异地备份，就需要远程仓库。</p>
+
+    <p>这一节往下的 <code>git push</code>、<code>git fetch</code>、<code>git pull</code> 都要连到一台真实的远程机器和你自己的账号：沙箱里网络走的是受限代理，也没有你的 GitHub 密钥和仓库权限，做不了。与其给你一段假输出，不如留给你在自己机器上照着敲。</p>
 
     <h3 id="远程仓库是什么">远程仓库是什么</h3>
 
@@ -597,6 +613,8 @@ Fast-forward
     <h2 id="协作fork与pullrequest">协作：Fork 与 Pull Request</h2>
 
     <p>分支适合小团队内部协作。但如果想和外部项目合作，或者你是课题组新人，没有直接修改主仓库的权限，GitHub 提供了另一套 workflow：Fork 与 Pull Request。</p>
+
+    <p>Fork 按钮在 GitHub 网页上，PR 也要真实的账号和仓库才发得出去，沙箱里同样做不了；下面的命令等你 fork 了仓库、在自己机器上再敲。</p>
 
     <h3 id="fork把别人的仓库复制到自己名下">Fork：把别人的仓库复制到自己名下</h3>
 

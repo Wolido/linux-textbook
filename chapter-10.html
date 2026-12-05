@@ -185,7 +185,7 @@
 
     <p>装好后，用 <code>sqlite3</code> 加上文件名就能进入交互命令行。如果文件不存在，SQLite 会自动创建它：</p>
 
-<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 lab_samples.db</span>
+<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 lab.db</span>
 <span class="output">SQLite version 3.45.0 2024-01-15 17:01:13
 Enter ".help" for usage hints.</span>
 <span class="prompt">sqlite&gt;</span>
@@ -208,6 +208,19 @@ Enter ".help" for usage hints.</span>
 
     <p>这里每一列都声明了类型。<code>INTEGER</code> 是整数，<code>TEXT</code> 是文本。<code>PRIMARY KEY AUTOINCREMENT</code> 表示 <code>sample_id</code> 会自动递增，不用我们手动指定。<code>NOT NULL</code> 表示 <code>name</code> 不能为空。SQLite 的类型比较宽松，但养成声明类型的习惯，以后迁移到 PostgreSQL 会更顺利。</p>
 
+    <p>不想进交互界面的话，可以在 shell 里直接执行一条命令看看库里有哪些表（<code>.tables</code> 是 <code>sqlite3</code> 自己的元命令，不是 SQL）：</p>
+
+<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 lab.db '.tables'</span>
+<span class="output">samples</span>
+</code></pre>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里把这张表建起来</p>
+      <p class="sandbox-cta-desc">浏览器里的 Debian 13 已经装好 <code>sqlite3</code>，<code>lab.db</code> 也按上面的结构建好了。<code>.tables</code> 会告诉你库里现在有什么；接着自己敲 <code>.schema samples</code> 看列定义。刷新就恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c10-sqlite&amp;cmd=sqlite3%20lab.db%20%27.tables%27" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
     <h3 id="插入与查询样品信息">插入与查询样品信息</h3>
 
     <p>往表里插几条虚构的样品数据：</p>
@@ -218,6 +231,10 @@ Enter ".help" for usage hints.</span>
 <span class="command">  VALUES ('S002', 'Ti-Al 合金', '2024-03-15', '李芳');</span>
 <span class="prompt">sqlite&gt;</span> <span class="command">INSERT INTO samples (name, composition_type, synthesis_date, researcher)</span>
 <span class="command">  VALUES ('S003', 'Ni-Fe 合金', '2024-04-02', '王磊');</span>
+<span class="prompt">sqlite&gt;</span> <span class="command">INSERT INTO samples (name, composition_type, synthesis_date, researcher)</span>
+<span class="command">  VALUES ('S004', 'Ti-Al 合金', '2024-04-18', '张敏');</span>
+<span class="prompt">sqlite&gt;</span> <span class="command">INSERT INTO samples (name, composition_type, synthesis_date, researcher)</span>
+<span class="command">  VALUES ('S005', 'Cu-Zn 合金', '2024-05-06', '李芳');</span>
 </code></pre>
 
     <p>查一下全部数据：</p>
@@ -225,7 +242,9 @@ Enter ".help" for usage hints.</span>
 <pre><code class="terminal"><span class="prompt">sqlite&gt;</span> <span class="command">SELECT * FROM samples;</span>
 <span class="output">1|S001|Ni-Fe 合金|2024-03-12|王磊
 2|S002|Ti-Al 合金|2024-03-15|李芳
-3|S003|Ni-Fe 合金|2024-04-02|王磊</span>
+3|S003|Ni-Fe 合金|2024-04-02|王磊
+4|S004|Ti-Al 合金|2024-04-18|张敏
+5|S005|Cu-Zn 合金|2024-05-06|李芳</span>
 </code></pre>
 
     <p>这里的 <code>*</code> 表示“所有列”。如果只想看名字和负责人，可以指定列：</p>
@@ -234,7 +253,9 @@ Enter ".help" for usage hints.</span>
 <span class="output">name|researcher
 S001|王磊
 S002|李芳
-S003|王磊</span>
+S003|王磊
+S004|张敏
+S005|李芳</span>
 </code></pre>
 
     <h3 id="修改和删除要小心">修改和删除要小心</h3>
@@ -245,7 +266,7 @@ S003|王磊</span>
 <span class="prompt">sqlite&gt;</span> <span class="command">DELETE FROM samples WHERE sample_id = 3;</span>
 </code></pre>
 
-    <p>上面的命令分别把 <code>sample_id</code> 为 2 的样品负责人改成“张敏”，并删除 <code>sample_id</code> 为 3 的样品。如果漏掉 <code>WHERE sample_id = ...</code>，整张表的负责人都会被改掉，或者所有样品都会被删掉。所以在生产环境里执行 <code>UPDATE</code> 和 <code>DELETE</code> 之前，最好先用同样的 <code>WHERE</code> 条件做一次 <code>SELECT</code>，确认影响范围。</p>
+    <p>上面的命令分别把 <code>sample_id</code> 为 2 的样品负责人改成“张敏”（S004 的负责人本来就是张敏，所以改完有两位张敏负责的样品），并删除 <code>sample_id</code> 为 3 的样品（S003）。如果漏掉 <code>WHERE sample_id = ...</code>，整张表的负责人都会被改掉，或者所有样品都会被删掉。所以在生产环境里执行 <code>UPDATE</code> 和 <code>DELETE</code> 之前，最好先用同样的 <code>WHERE</code> 条件做一次 <code>SELECT</code>，确认影响范围。</p>
 
     <h2 id="sql基础增删改查">SQL 基础：增删改查</h2>
 
@@ -259,6 +280,25 @@ S003|王磊</span>
 </code></pre>
 
     <p>这里的 <code>AS</code> 给列起了一个别名，输出结果的表头会显示“样品编号”和“负责人”，而不是原来的英文名。</p>
+
+    <p>也可以把查询直接写在命令行参数里，加上 <code>-header</code> 显示表头、<code>-column</code> 对齐成列，一次看完前五行：</p>
+
+<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 -header -column lab.db 'SELECT * FROM samples LIMIT 5;'</span>
+<span class="output">sample_id  name  composition_type  synthesis_date  researcher
+---------  ----  ----------------  --------------  ----------
+        1  S001  Ni-Fe 合金        2024-03-12      王磊
+        2  S002  Ti-Al 合金        2024-03-15      李芳
+        3  S003  Ni-Fe 合金        2024-04-02      王磊
+        4  S004  Ti-Al 合金        2024-04-18      张敏
+        5  S005  Cu-Zn 合金        2024-05-06      李芳</span>
+</code></pre>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">还是刚才那个库，换你自己查</p>
+      <p class="sandbox-cta-desc">同一个 <code>lab.db</code> 里有五条样品记录。这里先用 <code>-header -column</code> 把表头和对齐打开，看一眼全部字段；之后把命令里的 <code>SELECT</code> 换成上面讲的写法试。刷新即恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c10-sqlite&amp;cmd=sqlite3%20-header%20-column%20lab.db%20%27SELECT%20*%20FROM%20samples%20LIMIT%205%3B%27" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h3 id="where加条件">WHERE：加条件</h3>
 
@@ -402,6 +442,8 @@ S003|王磊</span>
 <span class="prompt">student@workstation:~$</span> <span class="command">sudo apt install postgresql postgresql-contrib</span>
 </code></pre>
 
+    <p>这一步请在服务器或自己的电脑上做。本书的浏览器沙箱可写层只有约 240 MB，装不下 PostgreSQL 服务端：实测 <code>apt-get install --no-install-recommends postgresql</code> 会因为 libz3-4、libllvm19 等依赖把空间写满而失败，所以这里没有可点的入口，也不给你看假装的安装输出。</p>
+
     <p>安装完成后，PostgreSQL 会自动创建一个名为 <code>postgres</code> 的系统用户，以及一个同名的数据库超级用户。日常管理数据库，我们通常通过这个超级用户登录。</p>
 
     <h3 id="切换到postgres用户">切换到 postgres 用户</h3>
@@ -506,7 +548,7 @@ Type "help" for help.</span>
 
 <pre><code class="terminal">import sqlite3
 
-conn = sqlite3.connect("lab_samples.db")
+conn = sqlite3.connect("lab.db")
 cur = conn.cursor()
 
 # 插入一行新样品
@@ -571,7 +613,7 @@ conn.close()
 <pre><code class="terminal">import pandas as pd
 import sqlite3
 
-conn = sqlite3.connect("lab_samples.db")
+conn = sqlite3.connect("lab.db")
 df = pd.read_sql("SELECT * FROM samples", conn)
 print(df.head())
 conn.close()
@@ -609,7 +651,7 @@ S008,Ti-Al 合金,2024-06-05,陈静</code></pre>
 <pre><code class="terminal">import csv
 import sqlite3
 
-conn = sqlite3.connect("lab_samples.db")
+conn = sqlite3.connect("lab.db")
 cur = conn.cursor()
 
 with open("samples_2024.csv", newline="", encoding="utf-8") as f:
@@ -639,12 +681,12 @@ conn.close()
 
     <p>因为 SQLite 只有一个文件，最简单的备份就是复制这个文件。但直接复制时，如果正好有程序在写入，可能会得到一份不一致的备份。SQLite 提供了 <code>.backup</code> 命令，能在不锁死数据库的情况下生成一致性副本：</p>
 
-<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 lab_samples.db ".backup lab_samples_2024-07-12.db"</span>
+<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 lab.db ".backup lab_2024-07-12.db"</span>
 </code></pre>
 
     <p>也可以用 <code>.dump</code> 导出成 SQL 脚本，方便迁移到其他数据库：</p>
 
-<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 lab_samples.db ".dump" &gt; lab_samples.sql</span>
+<pre><code class="terminal"><span class="prompt">student@workstation:~$</span> <span class="command">sqlite3 lab.db ".dump" &gt; lab.sql</span>
 </code></pre>
 
     <h3 id="postgresql备份pgdump">PostgreSQL 备份：pg_dump</h3>
