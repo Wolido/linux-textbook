@@ -113,7 +113,7 @@
     },
     {
       id: "c8-http",
-      title: "第八章：perl 起本地 HTTP 服务（perl mini-httpd.pl site 8080 & 后 curl）",
+      title: "第八章：perl 本地 HTTP 服务已启动，试 curl http://127.0.0.1:8080/",
       setup: [
         'cd "$HOME"',
         "mkdir -p sandbox-lab/web/site",
@@ -171,10 +171,6 @@
         "sleep 1",
         "curl -fsS http://127.0.0.1:8080/ >/dev/null",
         "ls -l mini-httpd.pl site/ server.pid"
-      ],
-      demo: [
-        "cat server.log",
-        "curl -s http://127.0.0.1:8080/"
       ]
     }
   ];

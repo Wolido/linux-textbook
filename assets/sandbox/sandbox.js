@@ -24,6 +24,7 @@ const state = {
 let term = null;
 let fit = null;
 let shell = null;
+let kernel = null;
 let shellAlive = false;
 let shellExitShown = false;
 let setupRun = null;
@@ -149,42 +150,51 @@ function writeShell(text) {
 
 const STOP_TIMEOUT_MS = 60000;
 
+function shellQuote(text) {
+  return "'" + String(text).replace(/'/g, "'\\''") + "'";
+}
+
+function commandToken() {
+  const bytes = new Uint8Array(8);
+  if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function escapeRegExpChar(ch) {
+  return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function wrapperPattern(wrapper) {
+  // shell/readline 会把长命令行按终端宽度折行，并且可能重绘一次；允许任意换行插入，最后吞掉行尾。
+  return new RegExp(Array.from(wrapper, escapeRegExpChar).join("[\\r\\n]*") + "(?:\\r?\\n)?", "g");
+}
+
+function flushCommandBuffer(wait) {
+  if (!wait) return;
+  wait.pending = wait.pending.replace(wait.wrapperRe, "");
+  if (wait.pending) {
+    term.write(wait.pending);
+    wait.pending = "";
+  }
+}
+
 function handleLiveText(text) {
   if (!commandWait) {
     term.write(text);
     return;
   }
   const wait = commandWait;
-  wait.tail += text;
-  for (;;) {
-    const nl = wait.tail.indexOf("\n");
-    if (nl === -1) break;
-    let line = wait.tail.slice(0, nl);
-    wait.tail = wait.tail.slice(nl + 1);
-    if (line.endsWith("\r")) line = line.slice(0, -1);
-    // 隐藏我们自己插入的哨兵命令回显。
-    if (line.includes("printf '__SANDBOX_CMD_DONE__")) continue;
-    const markerAt = line.indexOf("__SANDBOX_CMD_DONE__");
-    if (markerAt !== -1) {
-      const prefix = line.slice(0, markerAt);
-      const match = line.slice(markerAt).match(/__SANDBOX_CMD_DONE__(\d+)/);
-      if (prefix) term.write(prefix + "\r\n");
-      const code = match ? Number(match[1]) : 0;
-      commandWait = null;
-      clearTimeout(wait.timer);
-      const rest = wait.tail;
-      wait.tail = "";
-      wait.resolve({ code });
-      if (rest) handleLiveText(rest);
-      return;
-    }
-    term.write(line + "\r\n");
-  }
-  // 没有换行的进度输出也要及时显示，同时保留一小段用于跨块识别哨兵。
-  if (wait.tail.length > 240) {
-    const flush = wait.tail.slice(0, -120);
-    term.write(flush);
-    wait.tail = wait.tail.slice(-120);
+  wait.pending += text;
+  wait.pending = wait.pending.replace(wait.wrapperRe, "");
+  // 只为识别可能还没收完的包装命令回显而保留一小段尾部，其余输出立即显示。
+  if (wait.pending.length > wait.hold) {
+    const cut = wait.pending.length - wait.hold;
+    term.write(wait.pending.slice(0, cut));
+    wait.pending = wait.pending.slice(cut);
   }
 }
 
@@ -193,31 +203,87 @@ function clearCommandWait(code, timeout) {
   if (!wait) return;
   commandWait = null;
   clearTimeout(wait.timer);
+  flushCommandBuffer(wait);
   wait.resolve({ code, timeout: Boolean(timeout) });
+}
+
+function cleanupStatus(path) {
+  if (!kernel) return;
+  try {
+    kernel.exec("rm", ["-f", path], { timeout: 3000 }).catch(() => {});
+  } catch (err) {
+    /* 清理失败不影响终端 */
+  }
+}
+
+async function pollCommandStatus(wait) {
+  while (commandWait === wait) {
+    let result = null;
+    try {
+      result = await kernel.exec("sh", ["-c", "cat " + wait.statusPath + " 2>/dev/null"], { timeout: 5000 });
+    } catch (err) {
+      result = null;
+    }
+    if (commandWait !== wait) return;
+    const text = result && result.stdout !== undefined && result.stdout !== null ? String(result.stdout).trim() : "";
+    if (/^\d+$/.test(text)) {
+      // 等输出流安静下来，确保第二次回显/重绘也已经到达并被过滤。
+      let lastLength = wait.pending.length;
+      let lastChange = performance.now();
+      const deadline = performance.now() + 2000;
+      while (performance.now() < deadline) {
+        await sleep(50);
+        if (wait.pending.length !== lastLength) {
+          lastLength = wait.pending.length;
+          lastChange = performance.now();
+        } else if (performance.now() - lastChange > 300) {
+          break;
+        }
+      }
+      commandWait = null;
+      clearTimeout(wait.timer);
+      flushCommandBuffer(wait);
+      cleanupStatus(wait.statusPath);
+      wait.resolve({ code: Number(text) });
+      return;
+    }
+    await sleep(150);
+  }
 }
 
 function runVisibleCommand(cmd, timeoutMs) {
   const limit = timeoutMs || STOP_TIMEOUT_MS;
   return new Promise((resolve) => {
-    if (!shell || !shellAlive) {
+    if (!shell || !shellAlive || !kernel) {
       resolve({ code: "exit" });
       return;
     }
-    const wait = { tail: "", timer: null, resolve };
+    const token = commandToken();
+    const statusPath = "/tmp/.sandbox_status_" + token;
+    // eval 让 cd 等 builtin 继续作用在当前 shell；</dev/null 让 cat/sort/grep 这类读 stdin 的命令立刻结束。
+    const statusVar = "__sb_" + token;
+    const wrapper = "eval " + shellQuote(cmd) + " </dev/null; " + statusVar + "=$?; stty echo >/dev/null 2>&1; printf '%s\\n' \"$" + statusVar + "\" > " + statusPath;
+    const wait = {
+      statusPath,
+      wrapperRe: wrapperPattern(wrapper),
+      hold: wrapper.length * 2 + 200,
+      pending: "",
+      timer: null,
+      resolve
+    };
     commandWait = wait;
-    writeShell(cmd + "\n").catch(() => {});
-    writeShell("printf '__SANDBOX_CMD_DONE__%s\\n' \"$?\"\n").catch(() => {});
+    writeShell(wrapper + "\n").catch(() => {});
     wait.timer = setTimeout(() => {
       if (commandWait !== wait) return;
       commandWait = null;
-      if (wait.tail) {
-        term.write(wait.tail);
-        wait.tail = "";
-      }
+      clearTimeout(wait.timer);
+      flushCommandBuffer(wait);
       term.write("\r\n[沙箱] 这条命令超过 " + Math.round(limit / 1000) + " 秒还没有结束，已把控制权交还。按 Ctrl+C 可以中断它。\r\n");
       writeShell("\u0003").catch(() => {});
+      cleanupStatus(statusPath);
       resolve({ code: "timeout", timeout: true });
     }, limit);
+    pollCommandStatus(wait);
   });
 }
 
@@ -669,6 +735,7 @@ async function boot() {
     }
   }
 
+  kernel = vm;
   state.bootMs = Math.round(performance.now() - started);
   state.transport = vm.transport || null;
   syncState();
@@ -719,20 +786,12 @@ async function boot() {
     }
   }
 
-  if (caseDef && Array.isArray(caseDef.demo) && shellAlive) {
-    for (const cmd of caseDef.demo) {
-      if (!cmd) continue;
-      setStage("booting", "准备案例 · 演示");
-      const result = await runVisibleCommand(cmd, 30000);
-      if (result.code === "timeout" || result.code === "exit") break;
-    }
-  }
-
   const commands = params.getAll("cmd");
   for (let i = 0; i < commands.length; i += 1) {
     const cmd = commands[i];
     if (!cmd) continue;
     if (!shellAlive) break;
+    if (i > 0) term.write("\r\n");
     setStage("booting", "执行命令 " + (i + 1) + "/" + commands.length);
     const result = await runVisibleCommand(cmd, STOP_TIMEOUT_MS);
     if (result.code === "timeout" || result.code === "exit") break;
