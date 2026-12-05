@@ -464,7 +464,7 @@ async function resolveDistro(raw) {
       info,
       ok: probe.ok,
       explicit: true,
-      tried: [{ name: info.name, url: info.url, ok: probe.ok, status: probe.status }]
+      tried: [{ name: info.name, url: info.url, ok: probe.ok, status: probe.status, reason: probe.reason, method: probe.method }]
     };
   }
 
@@ -472,7 +472,7 @@ async function resolveDistro(raw) {
   for (const key of DEFAULT_DISTRO_CHAIN) {
     const info = distroInfo(key);
     const probe = await probeImage(info.url);
-    tried.push({ name: info.name, url: info.url, ok: probe.ok, status: probe.status });
+    tried.push({ name: info.name, url: info.url, ok: probe.ok, status: probe.status, reason: probe.reason, method: probe.method });
     if (probe.ok) {
       return { info, ok: true, explicit: false, tried };
     }
@@ -545,7 +545,15 @@ function showImageCard(distro, tried, explicit) {
     body.push("默认会依次尝试 debian-tools.erofs、debian.erofs、alpine.erofs，但本地一个可用镜像都没有找到。");
     body.push("探测结果：");
     body.push({
-      pre: (tried || []).map((item) => (item.ok ? "OK   " : "缺失 ") + item.url).join("\n")
+      pre: (tried || []).map((item) => {
+        if (item.ok) return "OK       " + item.url;
+        let why = "失败";
+        if (item.reason === "timeout") why = "探测超时";
+        else if (item.reason === "get-timeout") why = "GET 探测超时";
+        else if (item.reason === "network") why = "网络异常";
+        else if (item.status) why = "HTTP " + item.status;
+        return "缺失     " + item.url + "（" + why + "）";
+      }).join("\n")
     });
   }
   body.push("在仓库根目录运行：");
@@ -799,16 +807,61 @@ function checkWisp(timeoutMs) {
   });
 }
 
+function probeTimeoutError(err) {
+  return Boolean(err) && (err.name === "TimeoutError" || err.name === "AbortError");
+}
+
 async function probeImage(url) {
+  const timeoutMs = 3000;
+
+  // 只有明确的 200/206 才算存在。HEAD 超时直接判失败，避免慢服务器再拖一次 GET。
   try {
-    const response = await fetch(url, { method: "HEAD", cache: "no-store" });
-    if (response.status === 404 || response.status === 403 || response.status === 410 || response.status >= 500) {
-      return { ok: false, status: response.status };
+    const response = await fetch(url, {
+      method: "HEAD",
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (response.status === 200 || response.status === 206) {
+      return { ok: true, status: response.status, method: "HEAD", reason: null };
     }
   } catch (err) {
-    // 有些静态服务器不支持 HEAD；让 SDK 自己发 Range 请求再判断。
+    if (probeTimeoutError(err)) {
+      return { ok: false, status: null, method: "HEAD", reason: "timeout" };
+    }
+    // 网络异常也走下面的轻量 GET。
   }
-  return { ok: true };
+
+  // 405、404、其它非 2xx 或 HEAD 网络异常：用 Range GET 再确认一次。
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { Range: "bytes=0-0" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    const status = response.status;
+    const ok = status === 200 || status === 206;
+    if (response.body) {
+      try {
+        await response.body.cancel();
+      } catch (err) {
+        /* 取消响应体失败不影响探测结果 */
+      }
+    }
+    return {
+      ok,
+      status,
+      method: "GET",
+      reason: ok ? null : (status === 404 || status === 403 || status === 410 || status === 405 ? "missing" : "status")
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: null,
+      method: "GET",
+      reason: probeTimeoutError(err) ? "get-timeout" : "network"
+    };
+  }
 }
 
 async function boot() {
