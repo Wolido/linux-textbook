@@ -432,6 +432,39 @@ function markReady(offline) {
   if (term) term.focus();
 }
 
+function checkWisp(timeoutMs) {
+  return new Promise((resolve) => {
+    if (typeof WebSocket !== "function") {
+      resolve(false);
+      return;
+    }
+    let settled = false;
+    let socket = null;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (socket) {
+        try {
+          socket.close();
+        } catch (err) {
+          /* 忽略关闭失败 */
+        }
+      }
+      resolve(ok);
+    };
+    const timer = setTimeout(() => done(false), timeoutMs || 4000);
+    try {
+      socket = new WebSocket("wss://wisp.unkernel.dev:6680/");
+      socket.onopen = () => done(true);
+      socket.onerror = () => done(false);
+      socket.onclose = () => done(false);
+    } catch (err) {
+      done(false);
+    }
+  });
+}
+
 async function probeImage(url) {
   try {
     const response = await fetch(url, { method: "HEAD", cache: "no-store" });
@@ -471,6 +504,19 @@ async function boot() {
     return;
   }
 
+  let offline = !netOn;
+  let netAvailable = false;
+  if (netOn) {
+    setStage("booting", "检查网络");
+    netAvailable = await checkWisp(4000);
+    if (!netAvailable) {
+      offline = true;
+      setStage("booting", "离线启动");
+    } else {
+      setStage("booting", "启动中");
+    }
+  }
+
   const options = {
     distro: distro.url,
     memoryMiB: 512,
@@ -479,20 +525,18 @@ async function boot() {
   if (state.coi) {
     options.cpus = cpus;
   }
-  if (netOn) {
+  if (netAvailable) {
     options.net = {
       kind: "net",
       backend: { kind: "wisp", servers: "wss://wisp.unkernel.dev:6680/" }
     };
   }
-
-  let offline = !netOn;
   let vm = null;
   const started = performance.now();
   try {
     vm = await createKernel(options);
   } catch (err) {
-    if (netOn) {
+    if (netAvailable) {
       const fallback = Object.assign({}, options);
       delete fallback.net;
       try {
