@@ -52,7 +52,7 @@ linux-textbook/
 │   ├── css/style.css        # 全局样式
 │   ├── js/nav.js            # 导航与高亮脚本
 │   ├── images/              # 图片资源
-│   └── sandbox/             # 沙箱页面、SDK、xterm 与案例
+│   └── sandbox/             # 沙箱页面、SDK、xterm 与分章案例
 ├── tools/                   # 本地服务器、启动脚本、镜像下载脚本
 └── README.md
 ```
@@ -65,7 +65,7 @@ linux-textbook/
 
 ## 实验沙箱（真 Linux 终端）
 
-`sandbox.html` 在浏览器里跑一个真正的 Debian 13（由 [unkernel](https://github.com/pithings/unkernel) 提供），可以在线敲 `ls`、`grep`、`chmod`、`curl` 等命令，不用安装虚拟机或 Docker。终端页与教材正文互不影响：正文仍然可以 `file://` 离线阅读。
+`sandbox.html` 在浏览器里跑一个真正的 Debian 13（由 [unkernel](https://github.com/pithings/unkernel) 提供），默认镜像已经装好 vim、git、python3、sqlite3、iproute2 等工具，可以在线敲 `ls`、`grep`、`chmod`、`curl`、`git`、`sqlite3` 等命令，不用安装虚拟机或 Docker。终端页与教材正文互不影响：正文仍然可以 `file://` 离线阅读。
 
 ### 怎么启动
 
@@ -79,36 +79,46 @@ linux-textbook/
 也可以手动启动：
 
 ```sh
-bash tools/fetch-image.sh          # 首次运行，下载并校验 Debian 镜像（约 78 MB）
+bash tools/fetch-image.sh          # 首次运行，默认下载 debian-tools（约 98 MB）
 python3 tools/serve.py             # 默认 http://127.0.0.1:8766/sandbox.html
 ```
 
 服务器需要发送 COOP/COEP 响应头并支持 Range 请求，`python3 -m http.server` 做不到，所以必须用 `tools/serve.py`。端口 8766 被占用时会自动顺延，终端里会打印实际地址。
 
-页面支持几个可选参数：`?case=<id>` 准备某一节的实验素材，`?cmd=<命令>` 在 shell 就绪后按顺序执行命令，`?distro=alpine` 换小镜像，`?net=0` 关闭联网，`?cpus=4` 调整核数（默认 2，最多 4）。
+页面支持几个可选参数：`?case=<id>` 准备某一节的实验素材，`?cmd=<命令>` 在 shell 就绪后按顺序执行命令，`?distro=debian-tools|debian|alpine|<相对路径>` 指定镜像，`?net=0` 关闭联网，`?cpus=4` 调整核数（默认 2，最多 4）。
 
 ### 镜像从哪来
 
-系统镜像不放进 git（体积大、更新频繁），而是由 `tools/fetch-image.sh` 从 unkernel 官方 release 下载，版本钉死在 `0.3.0-261202-b033dc7`，并校验 sha256：
+系统镜像不放进 git（体积大、更新频繁），而是由 `tools/fetch-image.sh` 下载并校验 sha256。默认使用本教材维护的 `debian-tools.erofs`（约 98 MB），它基于 unkernel 官方 Debian 13 镜像，在 chroot 里补装 vim、git、python3、sqlite3、iproute2、procps、less、tree、file、nano 后用 zstd 重新打包：
 
 | 镜像 | 大小 | 说明 |
 | --- | ---: | --- |
-| `debian.erofs` | 77,791,232 字节 | 默认，Debian 13 用户空间 |
+| `debian-tools.erofs` | 103,170,048 字节 | **默认**，Debian 13 + vim/git/python3/sqlite3/iproute2 等 |
+| `debian.erofs` | 77,791,232 字节 | unkernel 官方 Debian 13；没有上述工具 |
 | `alpine.erofs` | 4,046,848 字节 | 小镜像，功能受限，适合先确认环境 |
 
+页面在没有 `?distro=` 时按 `debian-tools → debian → alpine` 顺序探测，选第一个存在的；显式 `?distro=debian` 仍然指官方镜像，不会自动换成 debian-tools。
+
 ```sh
-bash tools/fetch-image.sh            # debian
-bash tools/fetch-image.sh alpine     # alpine
-UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh  # 国内换源
+bash tools/fetch-image.sh              # debian-tools；源不可用时回落官方 debian
+bash tools/fetch-image.sh debian-tools # 只下载带工具的镜像
+bash tools/fetch-image.sh debian       # 官方 debian
+bash tools/fetch-image.sh alpine       # alpine
+bash tools/fetch-image.sh all          # 三种都尝试
+
+# 只影响 debian-tools 源
+SANDBOX_IMAGE_BASE=https://your-mirror.example/sandbox/ bash tools/fetch-image.sh
+# 只影响官方 debian/alpine 源
+UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh debian
 ```
 
-镜像放在 `assets/sandbox/distros/`（该目录下的镜像被 `.gitignore` 忽略，但 `README.md` 会保留）。版本、sha256 与许可说明见该目录的 `README.md`。
+镜像放在 `assets/sandbox/distros/`（该目录下的镜像被 `.gitignore` 忽略，但 `README.md` 会保留）。版本、sha256、来源与许可说明见该目录的 `README.md`。
 
 ### 限制
 
 - **刷新即恢复初始状态**：v1 不做持久化，关掉页面或刷新后，自己创建的文件都会消失。这也能保证每次实验从干净状态开始。
 - **Docker 跑不了**：第九章 Docker 仍然是纯演示，沙箱里没有 Docker daemon。
-- **镜像里的软件有限**：官方 Debian 镜像没有 vim、git、python3、sqlite3 等；需要时可以联网后 `sudo apt-get install -y <包名>`，`sudo` 免密码。
+- **镜像里的软件**：默认 `debian-tools` 已装好 vim、git、python3、sqlite3、iproute2 等，不需要再 `apt-get install`。只有在用官方 `debian.erofs` 或 Alpine 时，才需要联网后 `sudo apt-get install -y <包名>`（`sudo` 免密码）。
 - **联网依赖官方 Wisp**：连不上 `wss://wisp.unkernel.dev` 时会自动离线启动，终端仍可用，但装包、访问外网会失败。页面会明确标出「离线」。
 - **需要新版浏览器**：内核依赖 JSPI，建议 Chrome/Edge 137+、Firefox 153+、Safari 27+。浏览器不满足时页面会给出说明，不会白屏。
 

@@ -10,7 +10,7 @@
 <body>
   <header class="sandbox-header">
     <div class="sandbox-heading">
-      <h1 id="sandbox-title">Linux 实验沙箱 · Debian 13</h1>
+      <h1 id="sandbox-title">Linux 实验沙箱</h1>
       <span id="sandbox-status" class="sandbox-status" data-stage="boot" aria-live="polite">准备中</span>
     </div>
     <nav class="sandbox-actions" aria-label="沙箱操作">
@@ -32,16 +32,27 @@
     <span>粘贴用 ⌘V / Ctrl+Shift+V</span>
     <span><code>sudo</code> 免密码</span>
     <span>刷新即恢复初始状态</span>
-    <span>命令在真 Linux（Debian 13）里执行</span>
+    <span id="sandbox-runtime-hint">命令在真 Linux 里执行</span>
+    <span id="sandbox-tools-hint">正在确认镜像里已装的工具</span>
   </div>
 
   <footer class="sandbox-footer">
-    <p>教材内容采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 许可。本页沙箱聚合 <a href="https://github.com/pithings/unkernel" target="_blank" rel="noopener">unkernel</a> <span class="mono">0.3.0-261202-b033dc7</span>（MIT AND GPL-2.0-only）与 Debian 13 用户空间（含 GPL 组件）。镜像不随书分发，由 <code>tools/fetch-image.sh</code> 从官方 release 下载。</p>
+    <p>教材内容采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 许可。本页沙箱聚合 <a href="https://github.com/pithings/unkernel" target="_blank" rel="noopener">unkernel</a> <span class="mono">0.3.0-261202-b033dc7</span>（MIT AND GPL-2.0-only）与 <span id="sandbox-license-distro">Linux 用户空间（含 GPL 组件）</span>。镜像不随书分发，由 <code>tools/fetch-image.sh</code> 下载并校验。</p>
   </footer>
 
   <script src="assets/sandbox/xterm.js"></script>
   <script src="assets/sandbox/addon-fit.js"></script>
   <script src="assets/sandbox/cases.js"></script>
+  <script src="assets/sandbox/cases-ch02.js"></script>
+  <script src="assets/sandbox/cases-ch03.js"></script>
+  <script src="assets/sandbox/cases-ch04.js"></script>
+  <script src="assets/sandbox/cases-ch05.js"></script>
+  <script src="assets/sandbox/cases-ch06.js"></script>
+  <script src="assets/sandbox/cases-ch07.js"></script>
+  <script src="assets/sandbox/cases-ch08.js"></script>
+  <script src="assets/sandbox/cases-ch09.js"></script>
+  <script src="assets/sandbox/cases-ch10.js"></script>
+  <script src="assets/sandbox/cases-ch11.js"></script>
   <script src="assets/sandbox/sandbox.js" defer></script>
 </body>
 </html>

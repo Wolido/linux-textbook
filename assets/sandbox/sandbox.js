@@ -10,6 +10,9 @@ const CARD_BODY = document.getElementById("sandbox-card-body");
 const CARD_ACTIONS = document.getElementById("sandbox-card-actions");
 const TERMINAL_EL = document.getElementById("terminal");
 const TITLE_EL = document.getElementById("sandbox-title");
+const RUNTIME_HINT = document.getElementById("sandbox-runtime-hint");
+const TOOLS_HINT = document.getElementById("sandbox-tools-hint");
+const LICENSE_DISTRO = document.getElementById("sandbox-license-distro");
 const RESTART_BTN = document.getElementById("sandbox-restart");
 
 const state = {
@@ -49,6 +52,34 @@ const sandbox = {
   }
 };
 window.__sandbox = sandbox;
+
+function mergeChapterCases() {
+  const chapterNames = [
+    "SANDBOX_CASES_CH02",
+    "SANDBOX_CASES_CH03",
+    "SANDBOX_CASES_CH04",
+    "SANDBOX_CASES_CH05",
+    "SANDBOX_CASES_CH06",
+    "SANDBOX_CASES_CH07",
+    "SANDBOX_CASES_CH08",
+    "SANDBOX_CASES_CH09",
+    "SANDBOX_CASES_CH10",
+    "SANDBOX_CASES_CH11"
+  ];
+  const merged = [];
+  for (const name of chapterNames) {
+    const list = window[name];
+    if (Array.isArray(list)) merged.push(...list);
+  }
+  const map = Object.create(null);
+  for (const item of merged) {
+    if (item && item.id) map[item.id] = item;
+  }
+  window.SANDBOX_CASES = merged;
+  window.SANDBOX_CASE_MAP = map;
+}
+
+mergeChapterCases();
 
 function syncState() {
   sandbox.stage = state.stage;
@@ -373,27 +404,96 @@ function handleShellEnd(result) {
   });
 }
 
+const DEFAULT_DISTRO_CHAIN = ["debian-tools", "debian", "alpine"];
+
 function distroInfo(raw) {
-  const value = raw || "debian";
+  const value = raw || "debian-tools";
+  if (value === "debian-tools") {
+    return {
+      key: "debian-tools",
+      url: "assets/sandbox/distros/debian-tools.erofs",
+      name: "Debian 13 · 含常用工具",
+      title: "Linux 实验沙箱 · Debian 13（含常用工具）",
+      runtimeHint: "命令在真 Linux（Debian 13 · 含 vim/git/python3/sqlite3）里执行",
+      toolsHint: "默认镜像已装好 vim、git、python3、sqlite3、iproute2 等工具，不需要再 apt-get install",
+      license: "Debian 13 用户空间（含 vim/git/python3/sqlite3 等工具，含 GPL 组件）",
+      hasTools: true
+    };
+  }
   if (value === "debian") {
     return {
+      key: "debian",
       url: "assets/sandbox/distros/debian.erofs",
-      name: "Debian 13",
-      title: "Linux 实验沙箱 · Debian 13"
+      name: "Debian 13 · 官方镜像",
+      title: "Linux 实验沙箱 · Debian 13（官方镜像）",
+      runtimeHint: "命令在真 Linux（Debian 13 · 官方镜像）里执行",
+      toolsHint: "官方镜像没有 vim/git/python3/sqlite3；需要时联网后 sudo apt-get install -y 对应软件",
+      license: "Debian 13 官方用户空间（含 GPL 组件）",
+      hasTools: false
     };
   }
   if (value === "alpine") {
     return {
+      key: "alpine",
       url: "assets/sandbox/distros/alpine.erofs",
-      name: "Alpine Linux",
-      title: "Linux 实验沙箱 · Alpine Linux"
+      name: "Alpine · 精简镜像",
+      title: "Linux 实验沙箱 · Alpine Linux",
+      runtimeHint: "命令在真 Alpine Linux（精简镜像）里执行",
+      toolsHint: "Alpine 只带少量命令，部分实验需要先安装软件",
+      license: "Alpine 用户空间（精简，含 GPL 组件）",
+      hasTools: false
     };
   }
   return {
+    key: "custom",
     url: value,
     name: "自定义镜像",
-    title: "Linux 实验沙箱 · 自定义镜像"
+    title: "Linux 实验沙箱 · 自定义镜像",
+    runtimeHint: "命令在自定义镜像里执行",
+    toolsHint: "是否装有 vim/git/python3/sqlite3 取决于镜像内容",
+    license: "自定义用户空间",
+    hasTools: null
   };
+}
+
+async function resolveDistro(raw) {
+  if (raw) {
+    const info = distroInfo(raw);
+    const probe = await probeImage(info.url);
+    return {
+      info,
+      ok: probe.ok,
+      explicit: true,
+      tried: [{ name: info.name, url: info.url, ok: probe.ok, status: probe.status }]
+    };
+  }
+
+  const tried = [];
+  for (const key of DEFAULT_DISTRO_CHAIN) {
+    const info = distroInfo(key);
+    const probe = await probeImage(info.url);
+    tried.push({ name: info.name, url: info.url, ok: probe.ok, status: probe.status });
+    if (probe.ok) {
+      return { info, ok: true, explicit: false, tried };
+    }
+  }
+  return { info: distroInfo("debian-tools"), ok: false, explicit: false, tried };
+}
+
+function updateDistroUi(distro) {
+  TITLE_EL.textContent = distro.title;
+  document.title = distro.title + " - Linux操作系统与数据库教材";
+  if (RUNTIME_HINT) RUNTIME_HINT.textContent = distro.runtimeHint;
+  if (TOOLS_HINT) TOOLS_HINT.textContent = distro.toolsHint;
+  if (LICENSE_DISTRO) LICENSE_DISTRO.textContent = distro.license;
+}
+
+function updateMissingDistroUi() {
+  TITLE_EL.textContent = "Linux 实验沙箱 · 需要下载镜像";
+  document.title = "Linux 实验沙箱 · 需要下载镜像 - Linux操作系统与数据库教材";
+  if (RUNTIME_HINT) RUNTIME_HINT.textContent = "尚未启动 Linux：缺少系统镜像";
+  if (TOOLS_HINT) TOOLS_HINT.textContent = "运行 tools/fetch-image.sh 下载默认镜像";
+  if (LICENSE_DISTRO) LICENSE_DISTRO.textContent = "镜像尚未下载";
 }
 
 function showFileCard() {
@@ -436,20 +536,29 @@ function showJspiCard() {
   });
 }
 
-function showImageCard(distro) {
+function showImageCard(distro, tried, explicit) {
   setStage("blocked", "需要处理");
+  const body = [];
+  if (explicit) {
+    body.push("你指定的镜像 " + distro.url + " 不可用，内核无法启动。");
+  } else {
+    body.push("默认会依次尝试 debian-tools.erofs、debian.erofs、alpine.erofs，但本地一个可用镜像都没有找到。");
+    body.push("探测结果：");
+    body.push({
+      pre: (tried || []).map((item) => (item.ok ? "OK   " : "缺失 ") + item.url).join("\n")
+    });
+  }
+  body.push("在仓库根目录运行：");
+  body.push({ pre: "bash tools/fetch-image.sh" });
+  body.push("默认会下载 debian-tools.erofs（约 98 MB，含 vim/git/python3/sqlite3 等工具）；如果该源不可用，会自动回落到官方 debian.erofs（约 78 MB）。两个镜像都会做 sha256 校验。");
+  body.push("国内网络可以换源：SANDBOX_IMAGE_BASE 只作用于 debian-tools，UNKERNEL_MIRROR 只作用于官方 debian。");
+  body.push("想先用小镜像确认环境：bash tools/fetch-image.sh alpine（约 4 MB），然后在地址后加 ?distro=alpine。Alpine 功能较少，只适合先跑通终端。");
+  body.push({ muted: "第 5/6/7/10 章（Git / Vim / 网络 / 数据库）建议使用 debian-tools；官方 debian 镜像需要联网后 apt-get install 对应软件。也可以直接双击 tools/启动沙箱.command 或 tools/启动沙箱.bat。" });
   showCard({
     reason: "image",
-    title: "本地还没有下载系统镜像（" + distro.name + "）",
+    title: "本地还没有可用的系统镜像",
     blocking: true,
-    body: [
-      "浏览器请求 " + distro.url + " 时没有拿到系统镜像，内核无法启动。镜像体积较大，所以不放在 git 仓库里，需要用脚本单独下载。",
-      "在仓库根目录运行：",
-      { pre: "bash tools/fetch-image.sh" },
-      "脚本会从 unkernel 官方 release 下载 debian.erofs（约 78 MB），并用 sha256 校验。国内网络可以先设置 UNKERNEL_MIRROR 指向镜像站。",
-      "想先用小镜像确认环境：bash tools/fetch-image.sh alpine（约 4 MB），然后在地址后加 ?distro=alpine。Alpine 功能较少，只适合先跑通终端。",
-      { muted: "也可以直接双击 tools/启动沙箱.command 或 tools/启动沙箱.bat，脚本会自动检查并下载镜像。" }
-    ],
+    body,
     actions: [
       { label: "已下载，重新加载", onClick: reload, primary: true },
       { label: "返回教材目录", href: "index.html" }
@@ -704,18 +813,20 @@ async function probeImage(url) {
 
 async function boot() {
   const params = new URLSearchParams(location.search);
-  const distro = distroInfo(params.get("distro"));
+  const picked = await resolveDistro(params.get("distro"));
+  const distro = picked.info;
   const cpus = Math.max(1, Math.min(4, Number.parseInt(params.get("cpus") || "2", 10) || 2));
   const netOn = params.get("net") !== "0";
-  TITLE_EL.textContent = distro.title;
-  document.title = distro.title + " - Linux操作系统与数据库教材";
 
-  setStage("booting", "启动中");
-  const probe = await probeImage(distro.url);
-  if (!probe.ok) {
-    showImageCard(distro);
+  if (picked.ok) {
+    updateDistroUi(distro);
+  } else {
+    updateMissingDistroUi();
+    showImageCard(distro, picked.tried, picked.explicit);
     return;
   }
+
+  setStage("booting", "启动中");
 
   initTerminal();
   setStage("booting", "启动中");

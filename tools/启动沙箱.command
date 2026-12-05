@@ -1,33 +1,65 @@
 #!/bin/bash
-# macOS 双击入口：检查镜像 → 缺则下载 → 启动本地服务器 → 打开沙箱页。
+# macOS 双击入口：检查本地镜像 → 缺则下载 → 启动本地服务器 → 打开沙箱页。
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT" || exit 1
 
-DISTRO="debian"
+TOOLS="$ROOT/assets/sandbox/distros/debian-tools.erofs"
 DEBIAN="$ROOT/assets/sandbox/distros/debian.erofs"
 ALPINE="$ROOT/assets/sandbox/distros/alpine.erofs"
+
+pick_distro() {
+  if [ -s "$TOOLS" ]; then
+    echo "debian-tools"
+  elif [ -s "$DEBIAN" ]; then
+    echo "debian"
+  elif [ -s "$ALPINE" ]; then
+    echo "alpine"
+  fi
+}
 
 echo "Linux 实验沙箱"
 echo "仓库目录：$ROOT"
 echo ""
 
-echo "==> 检查 Debian 镜像（首次需要下载约 78 MB，请耐心等待）"
-if ! bash "$ROOT/tools/fetch-image.sh" debian; then
+DISTRO="$(pick_distro)"
+if [ -z "$DISTRO" ]; then
+  echo "==> 本地没有镜像，下载默认镜像（debian-tools；源不可用时回落官方 debian）"
+  if ! bash "$ROOT/tools/fetch-image.sh"; then
+    echo ""
+    echo "默认镜像没有下载成功，稍后尝试 4 MB 的 Alpine 镜像。"
+  fi
+  DISTRO="$(pick_distro)"
+fi
+
+if [ -z "$DISTRO" ]; then
   echo ""
-  echo "Debian 镜像没有准备好，改用 4 MB 的 Alpine 镜像继续。"
-  echo "Alpine 只带少量命令，部分实验会受限；网络恢复后重新双击本脚本即可补齐 Debian。"
-  if ! bash "$ROOT/tools/fetch-image.sh" alpine; then
+  echo "==> 尝试下载 4 MB 的 Alpine 镜像"
+  if bash "$ROOT/tools/fetch-image.sh" alpine; then
+    DISTRO="alpine"
+    echo "Alpine 只带少量命令，部分实验会受限；网络恢复后重新双击本脚本即可补齐 debian-tools。"
+  else
     echo ""
     echo "Alpine 镜像也没有下载成功。请检查网络后重试，"
-    echo "或手动运行：bash tools/fetch-image.sh debian"
+    echo "或手动运行：bash tools/fetch-image.sh debian-tools"
     echo ""
     read -r -p "按回车键关闭窗口…" _
     exit 1
   fi
-  DISTRO="alpine"
 fi
+
+case "$DISTRO" in
+  debian-tools)
+    echo "==> 使用 debian-tools：vim / git / python3 / sqlite3 / iproute2 等已装好"
+    ;;
+  debian)
+    echo "==> 使用官方 Debian 镜像：第 5/6/7/10 章需要联网后 sudo apt-get install vim git python3 sqlite3 iproute2"
+    ;;
+  alpine)
+    echo "==> 使用 Alpine 精简镜像：功能受限，部分章节需要先安装软件"
+    ;;
+esac
 
 PYTHON=""
 if command -v python3 >/dev/null 2>&1; then
