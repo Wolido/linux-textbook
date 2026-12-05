@@ -11,18 +11,45 @@
   window.SANDBOX_CASES_CH03 = [
     {
       id: "c3-perm",
-      title: "第三章：文件权限与可执行位（hello.sh 故意设成 644）",
+      title: "第三章：脚本权限实战（hello.sh 644 / run.sh 755 / private.key 不可读）",
       setup: [
         'cd "$HOME"',
-        "mkdir -p sandbox-lab/perm",
+        "rm -rf sandbox-lab/perm",
+        "mkdir -p sandbox-lab/perm/data",
         "cd sandbox-lab/perm",
-        writeFile("hello.sh", ["#!/bin/sh", 'echo "hello from hello.sh"']),
+        writeFile("hello.sh", [
+          "#!/bin/bash",
+          'echo "hello from hello.sh"'
+        ]),
         "chmod 644 hello.sh",
-        writeFile("runme.sh", ["#!/bin/sh", 'echo "runme.sh 可以直接运行"']),
-        "chmod 755 runme.sh",
-        writeFile("private.txt", ["only owner can read this"]),
-        "chmod 600 private.txt",
-        "ls -l"
+        writeFile("run.sh", [
+          "#!/bin/bash",
+          'echo "run.sh: 权限 755，可以直接运行"'
+        ]),
+        "chmod 755 run.sh",
+        writeFile("data/private.key", [
+          "-----BEGIN PRIVATE KEY-----",
+          "MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7",
+          "-----END PRIVATE KEY-----"
+        ]),
+        "chmod 000 data/private.key",
+        "ls -l hello.sh run.sh data/private.key"
+      ]
+    },
+    {
+      id: "c3-path",
+      title: "第三章：把自定义程序加入 PATH（~/bin/hello 已就位）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf bin",
+        "mkdir -p bin",
+        writeFile("bin/hello", [
+          "#!/bin/bash",
+          'echo "hello from $0"',
+          'echo "user: $(whoami), date: $(date +%F)"'
+        ]),
+        "chmod +x bin/hello",
+        "ls -l bin/hello"
       ]
     }
   ];

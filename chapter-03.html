@@ -535,6 +535,24 @@ alice:x:1001:1001:Alice,,,:/home/alice:/bin/bash</span></code></pre>
       <figcaption>图3.11 脚本权限检查与修改流程</figcaption>
     </figure>
 
+    <p>把脚本名换短一点，再看一遍同样的两步。假设 <code>hello.sh</code> 的权限是 <code>-rw-r--r--</code>，旁边的 <code>run.sh</code> 已经是 <code>-rwxr-xr-x</code>：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">ls -l hello.sh</span>
+<span class="output">-rw-r--r-- 1 student student 43 Jul 10 11:45 hello.sh</span>
+<span class="prompt">student@debian:~$</span> <span class="command">./hello.sh</span>
+<span class="output">bash: ./hello.sh: Permission denied</span>
+<span class="prompt">student@debian:~$</span> <span class="command">ls -l run.sh</span>
+<span class="output">-rwxr-xr-x 1 student student 52 Jul 10 11:46 run.sh</span></code></pre>
+
+    <p>还有一类文件，连读都不让读：比如 <code>data/private.key</code> 被设成 <code>----------</code>，<code>cat data/private.key</code> 会直接报 <code>Permission denied</code>。读权限和执行权限是两回事，排查时先分清缺的是哪一种。</p>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">在真终端里把权限问题走一遍</p>
+  <p class="sandbox-cta-desc">现场有 644 的 <code>hello.sh</code>、755 的 <code>run.sh</code>，还有一个权限 000 的 <code>data/private.key</code>。先 <code>ls -l</code> 看权限位，再敲一次 <code>./hello.sh</code> 撞上 Permission denied；想看看「不可读」是什么样，就敲 <code>cat data/private.key</code>。</p>
+  <p><a class="btn" href="sandbox.html?case=c3-perm&amp;cmd=ls%20-l%20hello.sh&amp;cmd=./hello.sh" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
+
     <h2 id="安装软件">安装软件</h2>
 
     <p>前几节我们把用户、权限这些基础打好了。从这一节开始，我们把话题转向另一个日常操作——往系统里装软件。初学者在 Linux 上安装软件，最常见的困惑是：为什么不像 Windows 那样下载一个 <code>.exe</code> 双击就行？答案跟 Linux 的设计哲学有关——它倾向于把软件的各个部分分散放在系统约定的位置，由统一的工具来管理。</p>
@@ -593,6 +611,29 @@ alice:x:1001:1001:Alice,,,:/home/alice:/bin/bash</span></code></pre>
     <p>注意，这些命令大多需要 <code>sudo</code>，因为包管理器要往系统目录写文件。只有在查看信息时，比如 <code>apt search</code> 或 <code>apt show</code>，才通常不需要 <code>sudo</code>。</p>
 
     <p>还有一个容易踩的坑：<code>apt upgrade</code> 和 <code>apt install</code> 默认会进入交互模式，执行到一半停下来问你“是否继续？[Y/n]”，等你敲个 <code>Y</code> 再回车。在终端里手动操作当然没问题，但如果把这条命令写进 shell 脚本或 Dockerfile 里，脚本就会卡在那里干等输入——没人按回车，CI/CD 流水线就一直挂着直到超时，Docker 构建也会直接失败。解决办法是在非交互场景下加上 <code>-y</code> 参数，比如 <code>sudo apt install -y htop</code>，它会自动确认所有提示，一口气跑到底。顺便说一句，<code>dnf</code> 也有同样的参数，写成 <code>sudo dnf install -y htop</code> 就行。</p>
+
+    <p>安装之前，通常先查一下仓库里有没有、装的是哪个版本，用 <code>apt-cache policy</code>；想看看系统里已经装了什么，用 <code>apt list --installed</code>，输出很长，接一个 <code>head</code> 只看前几行：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">apt-cache policy sqlite3</span>
+<span class="output">sqlite3:</span>
+<span class="output">  Installed: 3.46.1-7+deb13u2</span>
+<span class="output">  Candidate: 3.46.1-7+deb13u2</span>
+<span class="output">  Version table:</span>
+<span class="output"> *** 3.46.1-7+deb13u2 100</span>
+<span class="output">        100 /var/lib/dpkg/status</span>
+<span class="prompt">student@debian:~$</span> <span class="command">apt list --installed 2&gt;/dev/null | head -5</span>
+<span class="output">Listing...</span>
+<span class="output">apt/now 3.0.4 arm64 [installed,local]</span>
+<span class="output">base-files/now 13.8+deb13u7 arm64 [installed,local]</span>
+<span class="output">base-passwd/now 3.6.7 arm64 [installed,local]</span>
+<span class="output">bash/now 5.2.37-2+b10 arm64 [installed,local]</span></code></pre>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">看看这台机器上装了什么</p>
+  <p class="sandbox-cta-desc">查询不需要联网，也不会改动系统。先看 <code>sqlite3</code> 在仓库里的版本，再把已安装的包列前几行；真正装包（<code>sudo apt install</code>）要从仓库下载，需要网络，就留给你在自己的机器上做。</p>
+  <p><a class="btn" href="sandbox.html?cmd=apt-cache%20policy%20sqlite3&amp;cmd=apt%20list%20--installed%202%3E/dev/null%20%7C%20head%20-5" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
     <h3 id="rhelfedora系dnf与yum">RHEL/Fedora 系：<code>dnf</code> 与 <code>yum</code></h3>
 
@@ -852,6 +893,13 @@ alice:x:1001:1001:Alice,,,:/home/alice:/bin/bash</span></code></pre>
     <p>用 <code>which myapp</code> 确认一下，如果输出的是你期望的路径，说明 <code>PATH</code> 已经配置成功。如果还是找不到，检查拼写、检查 <code>source</code> 是否执行过、检查配置文件是不是保存到了正确位置。</p>
 
     <p>一个小建议：不要把所有软件的 bin 目录都塞进 <code>PATH</code>。放太多路径会让命令搜索变慢，也增加冲突的概率。只放你真正常用的、自己管理的目录即可。</p>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">把一个自己写的程序放进 PATH</p>
+  <p class="sandbox-cta-desc">现场已经在 <code>~/bin/hello</code> 放好了一个可执行脚本。先 <code>echo $PATH</code> 确认默认路径里没有 <code>~/bin</code>；再照正文把 <code>export PATH=$HOME/bin:$PATH</code> 敲一遍，然后直接敲 <code>hello</code>，它就能跑起来了。</p>
+  <p><a class="btn" href="sandbox.html?case=c3-path&amp;cmd=echo%20$PATH" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
     <h3 id="环境变量的常见用途">环境变量的常见用途</h3>
 

@@ -1316,6 +1316,24 @@ epochs = 50</span></code></pre>
 
 <p>最后是一个安全提醒：<code>cat</code> 对大文件不友好。它不会分页，文件多长就一股脑输出多长。一份几万行的训练日志，终端会瞬间刷屏，等你看到屏幕停下来，第一屏的内容早就翻过去了。所以，小文件随便 <code>cat</code>，大文件请改用 <code>less</code>——它能让你一屏一屏慢慢翻，还能上下回看。判断标准很简单：不确定文件多大时，先 <code>ls -lh</code> 看一眼大小，再决定用哪个。</p>
 
+<p>项目里的数据和日志往往分在几个子目录。想一眼看全（包括以点开头的隐藏文件），用 <code>ls -a</code>；想找出所有 csv 数据文件，用 <code>find</code> 从当前目录往下扫——<code>find</code> 后面会细讲，这里先看它怎么跨目录找人：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls -a</span>
+<span class="output">.  ..  .env  .gitignore  README.md  data  logs  models  notebooks  train.py</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">find . -name '*.csv'</span>
+<span class="output">./data/bandgap.csv</span>
+<span class="output">./data/samples.csv</span>
+<span class="output">./data/tensile.csv</span>
+<span class="output">./data/xrd_peaks.csv</span>
+<span class="output">./notebooks/figures.csv</span></code></pre>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">在真终端里翻一遍项目目录</p>
+  <p class="sandbox-cta-desc">这里给你布置了一个 <code>~/ai-materials</code>：<code>data/</code> 里是材料成分和拉伸数据，<code>logs/</code> 里是一次训练日志，还有两个以点开头的隐藏文件。先 <code>ls -a</code> 看全貌，再用 <code>find</code> 把散在各层的 csv 找出来。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-tools&amp;cmd=ls%20-a&amp;cmd=find%20.%20-name%20%27*.csv%27" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
+
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-6 · 位置感：pwd、ls、cd 一起用</p>
   <p class="lede">连着敲这一串命令，看提示符里的目录一路变化，三种 <code>ls</code> 给出三种信息粒度，<code>cd -</code> 又把你送回原地。这一组从家目录出发，<code>~/ai-materials</code> 里有 <code>data/</code>、<code>models/</code>、<code>notebooks/</code> 三个目录，还有 <code>README.md</code> 和 <code>train.py</code>。</p>
@@ -1590,6 +1608,13 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
   <figcaption>图2.21 <code>find</code> 递归搜索示意</figcaption>
 </figure>
 
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">把通配符和 find 在真终端里跑一遍</p>
+  <p class="sandbox-cta-desc">现场放着 <code>result_001.log</code> 到 <code>result_010.log</code>、三份周报和两个归档子目录。用 <code>ls result_00?.log</code> 看问号只匹配一位，再用 <code>find . -name "*.log"</code> 让 <code>find</code> 自己走进每一层。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-glob&amp;cmd=ls%20result_00%3F.log&amp;cmd=find%20.%20-name%20%22*.log%22" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
+
 <section class="exercise" data-mode="steps" data-delay="600" data-prompt="student@debian:~$">
   <p class="exercise-title">练习 2-8 · find 跨目录找人</p>
   <p class="lede">当文件散落在多层子目录里，通配符就不够用了。用 <code>find</code> 扫遍整棵目录树，再按修改时间筛掉旧文件。这一组从家目录出发：两个日志在 <code>~/ai-materials/logs/</code>，一个旧日志在 <code>~/experiments/old/</code>。</p>
@@ -1742,6 +1767,18 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
 <pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep "Convergence reached" *.log | wc -l</span></code></pre>
 
 <p>这里 <code>grep</code> 先把含有关键字的行挑出来，<code>wc -l</code> 再数一数有多少行。没有管道，你得先把 <code>grep</code> 的结果写进临时文件，再用 <code>wc</code> 去读那个文件。管道让数据直接在命令之间流动，省掉了中间文件，也减少了出错机会。</p>
+
+<p>再看一眼更接近日常的日志。假设服务器留了一份 200 行的 <code>access.log</code>，里面混着几条 <code>ERROR</code>，你想先知道到底有多少条：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep -c ERROR access.log</span>
+<span class="output">11</span></code></pre>
+
+<p><code>-c</code> 让 <code>grep</code> 只报数，不打印匹配到的行。管道也能用在很短的数据上，比如只想看 <code>1</code> 到 <code>10</code> 的最后三个数：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">seq 1 10 | tail -3</span>
+<span class="output">8</span>
+<span class="output">9</span>
+<span class="output">10</span></code></pre>
 
 <figure>
   <img src="assets/images/chapter-02/fig-2.23-pipe.svg" alt="管道连接示意">
@@ -1906,6 +1943,13 @@ result_100.log:Final Accuracy: 0.9177</pre>
 <p>拆开之后，每一小段都不难。建议你在自己操作时，先让每一小段单独跑通，看到中间结果，再一根一根地接上管道。比如先运行 <code>grep "error" *.log</code>，确认筛选范围正确；再加 <code>| sort | uniq -c</code> 看统计；最后才接上重定向。这种“增量构建”的方式，比一次性写一条长命令再排查错误要轻松得多。</p>
 
 <p>管道和重定向让命令行从一个“一个命令一个动作”的工具，变成了一条可以自由拼装的生产线。下一节，我们会回到更基础的问题：当你忘了命令、遇到报错、不敢下手时，该怎么办？</p>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">在真终端里把这一节的两段流水线接起来</p>
+  <p class="sandbox-cta-desc">现场放了一份 200 行的 <code>access.log</code> 和十个 <code>result_00*.log</code>。先数一数日志里有几条 <code>ERROR</code>，再把 <code>1</code> 到 <code>10</code> 的最后三个数用管道接出来；接着可以照正文继续试 <code>&gt;</code> 和 <code>&gt;&gt;</code> 写文件。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-pipe&amp;cmd=grep%20-c%20ERROR%20access.log&amp;cmd=seq%201%2010%20%7C%20tail%20-3" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
 <section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~/ai-materials$">
   <p class="exercise-title">练习 2-10 · 把管道一段段接起来</p>
@@ -2209,6 +2253,18 @@ result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</
 </ul>
 
 <p>这些习惯不会让你变成命令行高手，但会保护你不变成“凭一条命令删掉整月数据”的反面教材。命令行是一个需要慢慢建立信心的环境：每一次先确认再执行，每一次认真阅读报错，每一次自己查帮助解决问题，都会让你更熟悉它。</p>
+
+<p>最后留一点自由练习。打开一个干净的真终端，把这两条命令敲一遍，看看这台机器和你自己的家目录：</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">uname -a</span>
+<span class="prompt">student@debian:~$</span> <span class="command">ls -la ~</span></code></pre>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">自由练习：自己找几条命令试试</p>
+  <p class="sandbox-cta-desc">这里没有预设文件，只有一台干净的 Debian。开场先替你敲 <code>uname -a</code> 和 <code>ls -la ~</code>，之后就在同一个标签页里继续：创建目录、写文件、接管道，想看什么就敲什么。</p>
+  <p><a class="btn" href="sandbox.html?cmd=uname%20-a&amp;cmd=ls%20-la%20~" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
 <p>到这里，第二章就结束了。你已经学会了命令行的基本操作、远程登录、文件传输、文件系统导航、常用命令、管道与重定向，也建立了一些基本的安全习惯。下一章，我们会进入 Linux 的用户、权限与软件安装——也就是“谁能在系统里做什么”以及“怎么装自己需要的软件”。</p>
 
