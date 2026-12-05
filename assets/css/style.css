@@ -604,3 +604,134 @@ hr {
     color: #0d47a1;
   }
 }
+
+/* Sandbox entry card (chapter content stage) */
+.sandbox-cta {
+  display: block;
+  margin: 1.5rem 0;
+  padding: 1rem 1.15rem;
+  background: var(--quote-bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 0.5rem 0.5rem 0;
+  box-shadow: 0 2px 8px var(--shadow);
+  text-align: left;
+}
+
+.main-content .sandbox-cta {
+  margin: 1.5rem 0;
+  text-align: left;
+}
+
+.sandbox-cta-title,
+.sandbox-cta strong {
+  display: block;
+  margin: 0 0 0.3rem;
+  color: var(--fg);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.sandbox-cta-title::before {
+  content: "▸ ";
+  color: #4caf50;
+  font-family: var(--font-mono);
+}
+
+.sandbox-cta-desc {
+  margin: 0 0 0.75rem;
+  color: var(--fg);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.main-content .sandbox-cta-desc {
+  margin: 0 0 0.75rem;
+}
+
+.sandbox-cta .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  color: #e0e0e0;
+  background: #1e1e1e;
+  border: 1px solid #444;
+  border-radius: 0.375rem;
+  box-shadow: 0 1px 3px var(--shadow);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.05s;
+}
+
+.sandbox-cta .btn:hover {
+  color: #fff;
+  background: #2a2a2a;
+  border-color: #4caf50;
+  box-shadow: 0 2px 6px var(--shadow);
+}
+
+.sandbox-cta .btn:active {
+  background: #151515;
+  transform: translateY(1px);
+}
+
+.sandbox-cta .btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.sandbox-cta-note {
+  display: block;
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+  .sandbox-cta {
+    padding: 0.85rem 0.9rem;
+  }
+
+  .sandbox-cta .btn {
+    display: flex;
+    width: 100%;
+  }
+}
+
+@media print {
+  .sandbox-cta,
+  .main-content .sandbox-cta {
+    display: block !important;
+    margin: 0.6rem 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #000 !important;
+    text-align: left !important;
+    font-size: 0.9rem !important;
+    line-height: 1.5 !important;
+  }
+
+  .sandbox-cta .sandbox-cta-title,
+  .sandbox-cta .sandbox-cta-desc,
+  .sandbox-cta .btn,
+  .sandbox-cta .sandbox-cta-note {
+    display: none !important;
+  }
+
+  .sandbox-cta::after {
+    content: "真终端实验入口（请在浏览器中打开 sandbox.html 使用）";
+    display: inline !important;
+    color: #000 !important;
+  }
+}
