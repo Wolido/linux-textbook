@@ -2,18 +2,9 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <script>
-    /* 先亮 JS 形态防首屏闪烁；load 时若引擎没起来（SimDemo 不存在）就摘掉 js 类，
-       退回无 JS 形态：静态转录可见、交互卡隐藏。 */
-    document.documentElement.classList.add('js');
-    window.addEventListener('load', function () {
-      if (!window.SimDemo) document.documentElement.classList.remove('js');
-    });
-  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>第二章 Shell 与命令行 - Linux操作系统与数据库教材</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/sim.css">
 </head>
 <body>
   <input type="checkbox" id="nav-toggle" hidden>
@@ -123,70 +114,18 @@
   <figcaption>图2.1 命令行 vs 图形界面</figcaption>
 </figure>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
-  <p class="exercise-title">练习 2-1 · 先跟终端打个招呼</p>
-  <p class="lede">第一个练习只有两条命令，先熟悉一下「输入命令、回车、看结果」这个节奏。敲错了不算数，界面会告诉你这一步该敲什么。这个练习里你在自己的家目录，<code>ls</code> 会看到 <code>Documents</code>、<code>Downloads</code> 和 <code>ai-materials</code>。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 2 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">pwd 会打印出你现在所在的目录——先看一眼自己在哪。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">pwd</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~$</span>
-        <label for="input-1" class="sr-only">练习 2-1 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-1" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">pwd</span>
+<span class="output">/home/student</span>
+<span class="prompt">student@debian:~$</span> <span class="command">ls</span>
+<span class="output">Documents  Downloads  ai-materials</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-1 · 先跟终端打个招呼</p>
+  <p class="sandbox-cta-desc">第一个练习只有两条命令，先熟悉一下「输入命令、回车、看结果」这个节奏。现场已经准备好了你自己的家目录：里面放着 <code>Documents</code>、<code>Downloads</code> 和 <code>ai-materials</code>，点开就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-home&amp;cmd=pwd&amp;cmd=ls" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
-
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>两条命令都跑通了。</strong>你刚刚走完的是命令行最基本的节奏：输入一条命令，回车，终端把结果打印给你。后面所有命令，都是在这个节奏上换不同的词。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="pwd">
-      <p class="sim-guide">pwd 会打印出你现在所在的目录——先看一眼自己在哪。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">pwd</code>
-      <pre class="sim-out">/home/student</pre>
-    </li>
-    <li class="sim-step" data-cmd="ls">
-      <p class="sim-guide">ls 会列出当前目录里有哪些文件和文件夹——再看看这里有什么。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">ls</code>
-      <pre class="sim-out">Documents  Downloads  ai-materials</pre>
-    </li>
-  </ol>
-</section>
 
 <h3 id="远程服务器没有图形界面的主战场">远程服务器：没有图形界面的主战场</h3>
 
@@ -256,90 +195,24 @@
 
 <p>反过来，如果命令执行成功，Shell 不会弹窗告诉你“操作完成”，而是直接回到提示符，等你下一条命令。这不是偷懒，而是 Linux（以及它之前的 Unix）从诞生起就遵循的一条设计哲学：没有消息就是好消息（No news is good news）。命令行的沉默本身就是一种确认——它告诉你刚才的意图被准确理解、顺利执行了。把屏幕空间留给真正需要你关注的事（比如报错），而不是在每次成功后都喊一声“好耶”。</p>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
-  <p class="exercise-title">练习 2-2 · 拼错一个字母：有时翻脸，有时沉默</p>
-  <p class="lede">同样是把文件复制到拼错的 <code>bakup</code>，结果可能完全不同：文件一多，它当场报错；只有一个文件时，它却一声不响。五步走下来，你会看清命令到底把东西放到了哪里。这一组假设你在家目录，<code>~/data</code> 里有两个 <code>.csv</code> 和一个 <code>notes.csv</code>，<code>backup</code> 目录已经建好。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 5 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">先把 ~/data 里所有 .csv 复制到 backup 目录。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">cp ~/data/*.csv backup/</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~$</span>
-        <label for="input-2" class="sr-only">练习 2-2 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-2" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">cp ~/data/*.csv backup/</span>
+<span class="prompt">student@debian:~$</span> <span class="command">cp ~/data/*.csv bakup/</span>
+<span class="error">cp: target 'bakup/': No such file or directory</span>
+<span class="prompt">student@debian:~$</span> <span class="command">cp ~/data/*.csv bakup</span>
+<span class="error">cp: target 'bakup': No such file or directory</span>
+<span class="prompt">student@debian:~$</span> <span class="command">cp ~/data/notes.csv bakup</span>
+<span class="prompt">student@debian:~$</span> <span class="command">ls -l bakup</span>
+<span class="output">-rw-r--r-- 1 student student 12 Jul  8 10:24 bakup</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<p>一次给多个文件时，<code>cp</code> 必须把目标当成一个目录去找，所以 <code>bakup/</code> 和 <code>bakup</code> 都当场报错；只给一个文件、目标又不带斜杠时，它却把 <code>bakup</code> 当成新文件名，安安静静复制了一份。开头是 <code>-</code>，说明它是一个普通文件，不是目录（目录会以 <code>d</code> 开头）。</p>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-2 · 拼错一个字母：有时翻脸，有时沉默</p>
+  <p class="sandbox-cta-desc">同样是把文件复制到拼错的 <code>bakup</code>，结果可能完全不同：文件一多，它当场报错；只有一个文件时，它却一声不响。现场已经准备好了 <code>~/data</code>（两个 <code>.csv</code> 加一个 <code>notes.csv</code>）和建好的 <code>~/backup</code>，点开就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-copy&amp;cmd=cp%20~/data/%2A.csv%20backup/&amp;cmd=cp%20~/data/%2A.csv%20bakup/&amp;cmd=cp%20~/data/%2A.csv%20bakup" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>有时翻脸，有时沉默。</strong>同一个拼错的目标，文件一多它就报错，去掉斜杠也还是一样；只给一个文件，它就把那个名字当成新文件名，安安静静地复制一份。命令到底做了什么，答案全在输出里——读懂它，才不会把文件放错地方。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="cp ~/data/*.csv backup/" data-also="cp ~/data/*.csv backup" data-also-note="backup 后面带不带斜杠，在这里是一回事。">
-      <p class="sim-guide">先把 ~/data 里所有 .csv 复制到 backup 目录。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cp ~/data/*.csv backup/</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="cp ~/data/*.csv bakup/" data-strict>
-      <!-- 报错文案核实：debian:12 coreutils 9.1，容器实测（which ls、cp 四种组合） -->
-      <p class="sim-guide">同样一条命令，只把 backup 拼成 bakup，看看计算机会怎么回你。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cp ~/data/*.csv bakup/</code>
-      <pre class="sim-out">cp: target 'bakup/': No such file or directory</pre>
-      <p class="sim-note">一次给多个文件时，cp 必须把目标当成一个目录去找；bakup/ 这个目录并不存在，所以它当场报错。</p>
-    </li>
-    <li class="sim-step" data-cmd="cp ~/data/*.csv bakup" data-strict>
-      <p class="sim-guide">这次把 bakup 后面的斜杠去掉，再执行一遍。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cp ~/data/*.csv bakup</code>
-      <pre class="sim-out">cp: target 'bakup': No such file or directory</pre>
-      <p class="sim-note">去掉斜杠，报错几乎一样，只少了一个斜杠——一次给多个文件时，cp 无论如何都要一个目录。</p>
-    </li>
-    <li class="sim-step" data-cmd="cp ~/data/notes.csv bakup" data-strict>
-      <p class="sim-guide">这次只复制一个文件，而且目标不带斜杠，再看看它的反应。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cp ~/data/notes.csv bakup</code>
-      <pre class="sim-out"></pre>
-      <p class="sim-note">这一次它没有报错：只给一个文件、目标又不带斜杠时，cp 把 bakup 当成新文件名，静默复制成功。</p>
-    </li>
-    <li class="sim-step" data-cmd="ls -l bakup" data-strict>
-      <p class="sim-guide">看看 bakup 到底是什么。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">ls -l bakup</code>
-      <pre class="sim-out">-rw-r--r-- 1 student student 12 Jul  8 10:24 bakup</pre>
-      <p class="sim-note">开头是 <code>-</code>，说明它是一个普通文件，不是目录（目录会以 <code>d</code> 开头）。</p>
-    </li>
-  </ol>
-</section>
 
 <h3 id="ai与命令行人与机器的通用语">AI 与命令行：人与机器的通用语</h3>
 
@@ -535,76 +408,20 @@
 
 <p>这个流程本身不需要背下来，但你要知道：命令不是魔法。它不过是一连串明确的步骤，而 Shell 就是负责把这些步骤串起来的调度员。</p>
 
-<section class="exercise" data-mode="set" data-delay="0" data-prompt="student@debian:~$">
-  <p class="exercise-title">练习 2-3 · 命令名只是名字，真正跑的是文件</p>
-  <p class="lede">先看自己用的是哪个 Shell，再用同一条 <code>which</code> 问两个不同的命令：它们背后各自对应磁盘上的哪个文件？这个练习在家目录里做，不需要任何准备好的文件。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">已尝试 0 / 3</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">看看你现在登录用的默认 Shell 是哪一个。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">echo $SHELL</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~$</span>
-        <label for="input-3" class="sr-only">练习 2-3 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-3" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">echo $SHELL</span>
+<span class="output">/bin/bash</span>
+<span class="prompt">student@debian:~$</span> <span class="command">which python3</span>
+<span class="output">/usr/bin/python3</span>
+<span class="prompt">student@debian:~$</span> <span class="command">which ls</span>
+<span class="output">/usr/bin/ls</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-3 · 命令名只是名字，真正跑的是文件</p>
+  <p class="sandbox-cta-desc">先看自己用的是哪个 Shell，再用同一条 <code>which</code> 问两个不同的命令：它们背后各自对应磁盘上的哪个文件？现场就是一台干净的 Debian 加一个家目录，不需要额外准备文件，点开就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-home&amp;cmd=echo%20%24SHELL&amp;cmd=which%20python3&amp;cmd=which%20ls" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
-
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>答案都在磁盘上。</strong><code>echo $SHELL</code> 告诉你登录用的 Shell，<code>which</code> 则把命令名翻译成文件路径——命令名只是名字，真正被运行的是那些文件。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="echo $SHELL">
-      <p class="sim-guide">看看你现在登录用的默认 Shell 是哪一个。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">echo $SHELL</code>
-      <pre class="sim-out">/bin/bash</pre>
-    </li>
-    <li class="sim-step" data-cmd="which python3">
-      <p class="sim-guide">问 Shell：我敲 python3 时，它实际运行的是哪个文件？</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">which python3</code>
-      <pre class="sim-out">/usr/bin/python3</pre>
-    </li>
-    <li class="sim-step" data-cmd="which ls">
-      <p class="sim-guide">换 ls 再问一次。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">which ls</code>
-      <pre class="sim-out">/usr/bin/ls</pre>
-    </li>
-  </ol>
-</section>
 
 <h3 id="bash配置文件bashrcbash_profileprofile">Bash 配置文件：<code>.bashrc</code>、<code>.bash_profile</code>、<code>.profile</code></h3>
 
@@ -653,91 +470,24 @@
 
 <p>刚开始时，建议不要随意改动这些文件，尤其是从网上复制粘贴配置之前，先搞清楚每一行在做什么。一旦改错，最直接的后果就是新打开的终端报一堆错，或者命令行为变得奇怪。改动前备份一份，总是个好主意。</p>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
-  <p class="exercise-title">练习 2-4 · 变量删了，它还在</p>
-  <p class="lede">亲手走一遍 <code>source</code> 的坑：往 <code>~/.bashrc</code> 加一句变量定义，再把它删掉重新加载，看看变量会不会跟着消失。这一组假设你在家目录，<code>~/.bashrc</code> 已经存在；练习会往里加一行，再删掉。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 6 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">往配置文件末尾加一句变量定义。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">echo &#x27;export MY_VAR=&quot;hello&quot;&#x27; &gt;&gt; ~/.bashrc</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~$</span>
-        <label for="input-4" class="sr-only">练习 2-4 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-4" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">echo 'export MY_VAR="hello"' &gt;&gt; ~/.bashrc</span>
+<span class="prompt">student@debian:~$</span> <span class="command">source ~/.bashrc</span>
+<span class="prompt">student@debian:~$</span> <span class="command">echo $MY_VAR</span>
+<span class="output">hello</span>
+<span class="comment"># 在编辑器里删掉那一行，保存退出</span>
+<span class="prompt">student@debian:~$</span> <span class="command">source ~/.bashrc</span>
+<span class="prompt">student@debian:~$</span> <span class="command">echo $MY_VAR</span>
+<span class="output">hello</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<p><code>source</code> 只负责“加”，不负责“减”：第二次 source 只是把剩下的内容又执行了一遍，没有哪一行命令说「删掉 MY_VAR」。要真正清掉它，得手动 <code>unset MY_VAR</code>，或者关掉终端重开一个。</p>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-4 · 变量删了，它还在</p>
+  <p class="sandbox-cta-desc">亲手走一遍 <code>source</code> 的坑：往 <code>~/.bashrc</code> 加一句变量定义，再把它删掉重新加载，看看变量会不会跟着消失。现场已经准备好了 <code>~/.bashrc</code>（正常内容，不含 <code>MY_VAR</code>），点开就能照着敲；删那一行要在终端里自己敲 <code>vim ~/.bashrc</code> 或 <code>nano ~/.bashrc</code> 动手。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-bashrc&amp;cmd=echo%20%27export%20MY_VAR%3D%22hello%22%27%20%3E%3E%20~/.bashrc&amp;cmd=source%20~/.bashrc&amp;cmd=echo%20%24MY_VAR" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>删掉定义，变量还在。</strong>第二次 <code>source</code> 只执行了剩下内容，没有哪一行命令说「删掉 MY_VAR」。要真正清掉它，得手动 <code>unset MY_VAR</code>，或者关掉终端重开一个。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd='echo &#39;export MY_VAR="hello"&#39; &gt;&gt; ~/.bashrc'>
-      <p class="sim-guide">往配置文件末尾加一句变量定义。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">echo 'export MY_VAR="hello"' &gt;&gt; ~/.bashrc</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="source ~/.bashrc">
-      <p class="sim-guide">让 Shell 重新读一遍配置文件。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">source ~/.bashrc</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="echo $MY_VAR">
-      <p class="sim-guide">看看变量生效了没有。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">echo $MY_VAR</code>
-      <pre class="sim-out">hello</pre>
-    </li>
-    <li class="sim-step" data-ack="我已在编辑器里删掉那行">
-      <p class="sim-guide">现在把那行删掉——这一步在编辑器里做，终端里不执行命令。</p>
-      <pre class="sim-out"></pre>
-      <p class="sim-note">在编辑器里打开 <code>~/.bashrc</code>，删掉 <code>export MY_VAR="hello"</code> 那一行并保存；终端里没有对应的命令。</p>
-    </li>
-    <li class="sim-step" data-cmd="source ~/.bashrc">
-      <p class="sim-guide">再重新读一遍。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">source ~/.bashrc</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="echo $MY_VAR">
-      <p class="sim-guide">变量还在吗？</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">echo $MY_VAR</code>
-      <pre class="sim-out">hello</pre>
-    </li>
-  </ol>
-</section>
 
 <h4 id="bashrc写坏了怎么救">如果远程服务器的 .bashrc 写坏了怎么办</h4>
 
@@ -800,95 +550,30 @@
 
 <p>到这里，你已经认识了命令行背后的三个核心角色：终端负责接话，Shell 负责翻译和调度，Bash 是我们最常用的那一种 Shell。下一节，我们会离开本地桌面，去看看如何通过 SSH 登录到实验室的远程服务器。</p>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
-  <p class="exercise-title">练习 2-5 · 给长命令起个短名字</p>
-  <p class="lede">定义别名、使用别名、反查别名，最后把一个危险命令变成会先问一句的命令。六步连起来，别名的来龙去脉就清楚了。这一组假设你在家目录，目录里有一个 <code>notes.txt</code>。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 6 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">给 ls -la 起个名字，叫 ll。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">alias ll=&#x27;ls -la&#x27;</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~$</span>
-        <label for="input-5" class="sr-only">练习 2-5 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-5" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">alias ll='ls -la'</span>
+<span class="prompt">student@debian:~$</span> <span class="command">ll</span>
+<span class="output">drwxr-xr-x 5 student student 4096 Jul  8 10:20 .</span>
+<span class="output">drwxr-xr-x 3 student student 4096 Jul  8 09:15 ..</span>
+<span class="output">-rw-r--r-- 1 student student  220 Jul  8 09:10 .bash_logout</span>
+<span class="output">-rw-r--r-- 1 student student 3771 Jul  8 09:10 .bashrc</span>
+<span class="output">-rw-r--r-- 1 student student  807 Jul  8 09:10 .profile</span>
+<span class="prompt">student@debian:~$</span> <span class="command">alias ll</span>
+<span class="output">alias ll='ls -la'</span>
+<span class="prompt">student@debian:~$</span> <span class="command">type ll</span>
+<span class="output">ll is aliased to `ls -la'</span>
+<span class="prompt">student@debian:~$</span> <span class="command">alias rm='rm -i'</span>
+<span class="prompt">student@debian:~$</span> <span class="command">rm notes.txt</span>
+<span class="output">rm: remove regular file 'notes.txt'?</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<p>别名先定义、再生效、再被查出来；<code>rm -i</code> 则把一个静默的删除变成一次询问。最后那一步是交互问答，没法预置——你在终端里自己敲 <code>rm notes.txt</code>，再回答 <code>y</code> 或 <code>n</code> 试试。别名只对当前 Shell 有效，关掉终端就消失。</p>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-5 · 给长命令起个短名字</p>
+  <p class="sandbox-cta-desc">定义别名、使用别名、反查别名，最后把一个危险命令变成会先问一句的命令。现场家目录里已经放好 <code>notes.txt</code> 和 <code>.bashrc</code>，点开就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-alias&amp;cmd=alias%20ll%3D%27ls%20-la%27&amp;cmd=ll&amp;cmd=alias%20ll" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>短名字是给 Shell 的快捷方式。</strong>别名先定义、再生效、再被查出来；<code>rm -i</code> 则把一个静默的删除变成一次询问。注意它只对当前 Shell 有效，关掉终端就消失。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="alias ll='ls -la'">
-      <p class="sim-guide">给 ls -la 起个名字，叫 ll。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">alias ll='ls -la'</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="ll">
-      <p class="sim-guide">用这个短名字列一次文件。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">ll</code>
-      <pre class="sim-out">drwxr-xr-x 5 student student 4096 Jul  8 10:20 .
-drwxr-xr-x 3 student student 4096 Jul  8 09:15 ..
--rw-r--r-- 1 student student  220 Jul  8 09:10 .bash_logout
--rw-r--r-- 1 student student 3771 Jul  8 09:10 .bashrc
--rw-r--r-- 1 student student  807 Jul  8 09:10 .profile</pre>
-    </li>
-    <li class="sim-step" data-cmd="alias ll">
-      <p class="sim-guide">反查这个名字指向什么命令。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">alias ll</code>
-      <pre class="sim-out">alias ll='ls -la'</pre>
-    </li>
-    <li class="sim-step" data-cmd="type ll">
-      <p class="sim-guide">换 type 再查一次，看看它给出的信息有什么不同。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">type ll</code>
-      <pre class="sim-out">ll is aliased to `ls -la'</pre>
-    </li>
-    <li class="sim-step" data-cmd="alias rm='rm -i'">
-      <p class="sim-guide">把 rm 改成删除前先问一句。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">alias rm='rm -i'</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="rm notes.txt" data-strict>
-      <p class="sim-guide">删一个文件试试，看它会不会拦住你。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">rm notes.txt</code>
-      <pre class="sim-out">rm: remove regular file 'notes.txt'?</pre>
-    </li>
-  </ol>
-</section>
 
 <h2 id="远程连接ssh与密钥">远程连接：SSH 与密钥</h2>
 
@@ -1334,96 +1019,27 @@ epochs = 50</span></code></pre>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~$">
-  <p class="exercise-title">练习 2-6 · 位置感：pwd、ls、cd 一起用</p>
-  <p class="lede">连着敲这一串命令，看提示符里的目录一路变化，三种 <code>ls</code> 给出三种信息粒度，<code>cd -</code> 又把你送回原地。这一组从家目录出发，<code>~/ai-materials</code> 里有 <code>data/</code>、<code>models/</code>、<code>notebooks/</code> 三个目录，还有 <code>README.md</code> 和 <code>train.py</code>。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 6 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">进到项目目录。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">cd ~/ai-materials</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~$</span>
-        <label for="input-6" class="sr-only">练习 2-6 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-6" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls -F</span>
+<span class="output">data/  models/  notebooks/  README.md  train.py*</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls -a</span>
+<span class="output">.  ..  .git  .gitignore  data  models  notebooks  README.md  train.py</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls -lh</span>
+<span class="output">total 24K</span>
+<span class="output">drwxr-xr-x 2 student student 4.0K Jul  8 10:00 data</span>
+<span class="output">drwxr-xr-x 2 student student 4.0K Jul  8 10:00 models</span>
+<span class="output">drwxr-xr-x 2 student student 4.0K Jul  8 10:00 notebooks</span>
+<span class="output">-rw-r--r-- 1 student student 2.0K Jul  8 10:00 README.md</span>
+<span class="output">-rwxr-xr-x 1 student student 2.0K Jul  8 10:00 train.py</span>
+<span class="prompt">student@debian:~/ai-materials/data$</span> <span class="command">cd -</span>
+<span class="output">/home/student/ai-materials</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-6 · 位置感：pwd、ls、cd 一起用</p>
+  <p class="sandbox-cta-desc">连着敲这一串命令，看提示符里的目录一路变化，三种 <code>ls</code> 给出三种信息粒度，<code>cd -</code> 又把你送回原地。现场已经布置好 <code>~/ai-materials</code> 这棵树（<code>data/</code>、<code>models/</code>、<code>notebooks/</code>、<code>README.md</code>、<code>train.py</code>），点开终端就停在里面。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-tools&amp;cmd=cd%20~/ai-materials&amp;cmd=ls%20-F&amp;cmd=ls%20-a" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
-
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>位置感就是这样建立起来的。</strong>进目录、三种粒度看清单、下到子目录，再用 <code>cd -</code> 一句话回来——每一步提示符都在向你汇报位置。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="cd ~/ai-materials" data-prompt="student@debian:~/ai-materials$">
-      <p class="sim-guide">进到项目目录。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">cd ~/ai-materials</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="ls -F" data-also="ls --classify" data-also-note="ls -F 和 ls --classify 是同一个选项的短写和长写。">
-      <p class="sim-guide">先看文件列表，目录后面带斜杠。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls -F</code>
-      <pre class="sim-out">data/  models/  notebooks/  README.md  train.py*</pre>
-    </li>
-    <li class="sim-step" data-cmd="ls -a">
-      <p class="sim-guide">加上隐藏文件再看一次。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls -a</code>
-      <pre class="sim-out">.  ..  .git  .gitignore  data  models  notebooks  README.md  train.py</pre>
-    </li>
-    <li class="sim-step" data-cmd="ls -lh" data-also="ls -hl" data-also-note="选项顺序不影响结果：-lh 和 -hl 一样。">
-      <p class="sim-guide">换成长格式，看大小和时间。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls -lh</code>
-      <pre class="sim-out">total 24K
-drwxr-xr-x 2 student student 4.0K Jul  8 10:00 data
-drwxr-xr-x 2 student student 4.0K Jul  8 10:00 models
-drwxr-xr-x 2 student student 4.0K Jul  8 10:00 notebooks
--rw-r--r-- 1 student student 2.0K Jul  8 10:00 README.md
--rwxr-xr-x 1 student student 2.0K Jul  8 10:00 train.py</pre>
-    </li>
-    <li class="sim-step" data-cmd="cd data" data-prompt="student@debian:~/ai-materials/data$">
-      <p class="sim-guide">进到 data 子目录。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">cd data</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="cd -" data-prompt="student@debian:~/ai-materials$">
-      <p class="sim-guide">一句话回到刚才那个目录。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials/data$</span> <code class="sim-cmd">cd -</code>
-      <pre class="sim-out">/home/student/ai-materials</pre>
-    </li>
-  </ol>
-</section>
 
 <h3 id="隐藏文件与文件名规则">隐藏文件与文件名规则</h3>
 
@@ -1494,83 +1110,23 @@ drwxr-xr-x 2 student student 4.0K Jul  8 10:00 notebooks
   <figcaption>图2.20 通配符匹配示意</figcaption>
 </figure>
 
-<section class="exercise" data-mode="set" data-delay="0" data-prompt="student@debian:~/ai-materials$">
-  <p class="exercise-title">练习 2-7 · 三个通配符，三种匹配</p>
-  <p class="lede"><code>*</code>、<code>?</code>、<code>{}</code> 各管一种匹配。四条命令依次敲下来，把它们的差别看个明白。这一组假设你已经在 <code>~/ai-materials</code>，目录里有 <code>result_001.log</code> 到 <code>result_010.log</code> 十个日志。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">已尝试 0 / 4</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">所有 .log 文件，用星号。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">ls *.log</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~/ai-materials$</span>
-        <label for="input-7" class="sr-only">练习 2-7 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-7" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls *.log</span>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls result_00?.log</span>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">touch result_{A,B,C}.txt</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls result_*.txt</span>
+<span class="output">result_A.txt  result_B.txt  result_C.txt</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-7 · 三个通配符，三种匹配</p>
+  <p class="sandbox-cta-desc"><code>*</code>、<code>?</code>、<code>{}</code> 各管一种匹配。现场已经在 <code>~/ai-materials</code> 里放好 <code>result_001.log</code> 到 <code>result_010.log</code>，点开就能照着敲；<code>{}</code> 那一步会当场建出三个 txt 文件。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-glob&amp;cmd=ls%20%2A.log&amp;cmd=ls%20result_00%3F.log&amp;cmd=touch%20result_%7BA%2CB%2CC%7D.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
-
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>三种写法，三种范围。</strong><code>*</code> 匹配任意多个字符，<code>?</code> 只匹配一位，<code>{}</code> 则是由 Shell 展开的一串字符串。用之前先 <code>ls</code> 预览，是避免批量事故的最佳办法。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="ls *.log">
-      <p class="sim-guide">所有 .log 文件，用星号。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls *.log</code>
-      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
-result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</pre>
-    </li>
-    <li class="sim-step" data-cmd="ls result_00?.log">
-      <p class="sim-guide">结果文件名只差最后一位数字，用问号只匹配那一位。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls result_00?.log</code>
-      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
-result_006.log  result_007.log  result_008.log  result_009.log</pre>
-    </li>
-    <li class="sim-step" data-cmd="touch result_{A,B,C}.txt">
-      <p class="sim-guide">一次生成三个名字有规律的 txt。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">touch result_{A,B,C}.txt</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="ls result_*.txt">
-      <p class="sim-guide">再用星号把它们列出来。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls result_*.txt</code>
-      <pre class="sim-out">result_A.txt  result_B.txt  result_C.txt</pre>
-    </li>
-  </ol>
-</section>
 
 <h3 id="find在文件系统里找人"><code>find</code>：在文件系统里找人</h3>
 
@@ -1615,75 +1171,23 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
-<section class="exercise" data-mode="steps" data-delay="600" data-prompt="student@debian:~$">
-  <p class="exercise-title">练习 2-8 · find 跨目录找人</p>
-  <p class="lede">当文件散落在多层子目录里，通配符就不够用了。用 <code>find</code> 扫遍整棵目录树，再按修改时间筛掉旧文件。这一组从家目录出发：两个日志在 <code>~/ai-materials/logs/</code>，一个旧日志在 <code>~/experiments/old/</code>。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 2 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">在当前目录树里找出所有 .log 文件，不管它藏在哪一层。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">find . -name &quot;*.log&quot;</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~$</span>
-        <label for="input-8" class="sr-only">练习 2-8 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-8" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">find . -name "*.log"</span>
+<span class="output">./ai-materials/logs/result_001.log</span>
+<span class="output">./ai-materials/logs/result_002.log</span>
+<span class="output">./experiments/old/train.log</span>
+<span class="prompt">student@debian:~$</span> <span class="command">find . -name "*.log" -mtime -7</span>
+<span class="output">./ai-materials/logs/result_001.log</span>
+<span class="output">./ai-materials/logs/result_002.log</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<p><code>-mtime -7</code> 表示“修改时间在 7 天以内”，所以 <code>./experiments/old/train.log</code> 因为太久没动，被这次筛选排除了。</p>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-8 · find 跨目录找人</p>
+  <p class="sandbox-cta-desc">当文件散落在多层子目录里，通配符就不够用了。现场准备了 <code>~/ai-materials/logs/</code> 里两个新日志，和 <code>~/experiments/old/</code> 里一个一个月没动过的旧日志，点开就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-find&amp;cmd=find%20.%20-name%20%22%2A.log%22&amp;cmd=find%20.%20-name%20%22%2A.log%22%20-mtime%20-7" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>一条命令扫遍目录树。</strong>结果散落在不同子目录里，这正是 <code>find</code> 和 <code>ls</code> 的区别——它不只看眼前，而是一层层走下去。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd='find . -name "*.log"'>
-      <p class="sim-guide">在当前目录树里找出所有 .log 文件，不管它藏在哪一层。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">find . -name "*.log"</code>
-      <pre class="sim-out">./ai-materials/logs/result_001.log
-./ai-materials/logs/result_002.log
-./experiments/old/train.log</pre>
-    </li>
-    <li class="sim-step" data-cmd='find . -name "*.log" -mtime -7'>
-      <p class="sim-guide">这次只找最近 7 天内改过的 .log 文件。</p>
-      <span class="sim-prompt">student@debian:~$</span> <code class="sim-cmd">find . -name "*.log" -mtime -7</code>
-      <pre class="sim-out">./ai-materials/logs/result_001.log
-./ai-materials/logs/result_002.log</pre>
-      <p class="sim-note"><code>-mtime -7</code> 表示“修改时间在 7 天以内”，所以 ./experiments/old/train.log 因为太久没动，被这次筛选排除了。</p>
-    </li>
-  </ol>
-</section>
 
 <h3 id="wget下载文件"><code>wget</code>：下载文件</h3>
 
@@ -1712,6 +1216,11 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
 <p>命令行不是打字比赛。很多长命令你其实只需要敲前几下，剩下的可以交给终端。</p>
 
 <p>按上箭头，终端会调出你刚才执行过的命令；继续按上箭头，可以往前翻阅更早的历史。如果按过了头，按下箭头又能退回来。训练模型时那条长长的命令，比如 <code>python train.py --config configs/resnet50.yaml --epochs 200 --batch-size 32</code>，不必每次重新敲，按几下上箭头就能召回。</p>
+
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">python train.py --config configs/resnet50.yaml --epochs 200 --batch-size 32</span>
+<span class="output">…训练日志一路刷下去…</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="output">python train.py --config configs/resnet50.yaml --epochs 200 --batch-size 32</span>
+<span class="comment"># 第二行不是敲出来的：空提示符后按一下 ↑，上一条命令整行回到光标下，再按回车就重跑。</span></code></pre>
 
 <p>想看完整的历史列表，用 <code>history</code> 查看命令历史：</p>
 
@@ -1814,79 +1323,24 @@ result_006.log  result_007.log  result_008.log  result_009.log</pre>
   <figcaption>图2.24 重定向示意</figcaption>
 </figure>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~/ai-materials$">
-  <p class="exercise-title">练习 2-9 · 一行命令胜过一百次点击</p>
-  <p class="lede">这一组练的是「静默地写文件」：先看有哪些日志，再用一条命令把准确率汇总进一个新文件，最后把文件读出来。注意第二条命令执行成功时不会打印任何东西。这一组假设你已经在 <code>~/ai-materials</code>，目录里从 <code>result_001.log</code> 到 <code>result_100.log</code> 有一百个日志。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 3 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">先看看当前目录里有多少个日志文件。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">ls result_*.log</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~/ai-materials$</span>
-        <label for="input-9" class="sr-only">练习 2-9 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-9" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls result_*.log</span>
+<span class="output">result_001.log  result_002.log  ...  result_100.log</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep "Final Accuracy" result_*.log &gt; accuracy_summary.txt</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">cat accuracy_summary.txt</span>
+<span class="output">result_001.log:Final Accuracy: 0.9231</span>
+<span class="output">result_002.log:Final Accuracy: 0.9154</span>
+<span class="output">...</span>
+<span class="output">result_100.log:Final Accuracy: 0.9177</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<p>第二条命令本身什么都不打印——结果写进了 <code>accuracy_summary.txt</code>，屏幕安静不等于它没干活。</p>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-9 · 一行命令胜过一百次点击</p>
+  <p class="sandbox-cta-desc">这一组练的是「静默地写文件」：先看有哪些日志，再用一条命令把准确率汇总进一个新文件，最后把文件读出来。现场已经放好从 <code>result_001.log</code> 到 <code>result_100.log</code> 一百个日志，点开就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-batch&amp;cmd=ls%20result_%2A.log&amp;cmd=grep%20%22Final%20Accuracy%22%20result_%2A.log%20%3E%20accuracy_summary.txt&amp;cmd=cat%20accuracy_summary.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>没有输出不等于没干活。</strong>第二条命令把本该打印的内容重定向进了文件，所以屏幕上一片安静；要确认结果，就得用 <code>cat</code> 把它读出来。这就是「静默 → 写进文件 → 读出来」的完整闭环。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="ls result_*.log">
-      <p class="sim-guide">先看看当前目录里有多少个日志文件。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls result_*.log</code>
-      <pre class="sim-out">result_001.log  result_002.log  ...  result_100.log</pre>
-    </li>
-    <li class="sim-step" data-cmd='grep "Final Accuracy" result_*.log &gt; accuracy_summary.txt' data-also="grep 'Final Accuracy' result_*.log &gt; accuracy_summary.txt" data-also-note="这里的单引号和双引号是一回事。" data-strict>
-      <p class="sim-guide">把所有日志里带 Final Accuracy 的行挑出来，写进一个新文件。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">grep "Final Accuracy" result_*.log &gt; accuracy_summary.txt</code>
-      <pre class="sim-out"></pre>
-      <p class="sim-note">这条命令本身什么都不打印——结果写进了 accuracy_summary.txt。</p>
-    </li>
-    <li class="sim-step" data-cmd="cat accuracy_summary.txt">
-      <p class="sim-guide">把刚才写进文件的内容读出来看看。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">cat accuracy_summary.txt</code>
-      <pre class="sim-out">result_001.log:Final Accuracy: 0.9231
-result_002.log:Final Accuracy: 0.9154
-...
-result_100.log:Final Accuracy: 0.9177</pre>
-    </li>
-  </ol>
-</section>
 
 <h3 id="stdinstdoutstderr三种水流"><code>stdin</code>、<code>stdout</code>、<code>stderr</code>：三种水流</h3>
 
@@ -1951,78 +1405,21 @@ result_100.log:Final Accuracy: 0.9177</pre>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~/ai-materials$">
-  <p class="exercise-title">练习 2-10 · 把管道一段段接起来</p>
-  <p class="lede">从「找出收敛次数」走到「按次数排好序的错误清单」，把管道一段段接起来，最后看一眼写进文件的结果。这一组假设你已经在 <code>~/ai-materials</code>，日志里混着几行带 <code>error</code> 的记录。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 3 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">数一数多少个日志里出现了收敛提示。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">grep &quot;Convergence reached&quot; *.log | wc -l</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~/ai-materials$</span>
-        <label for="input-10" class="sr-only">练习 2-10 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-10" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep "Convergence reached" *.log | wc -l</span>
+<span class="output">8</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep "error" *.log | sort | uniq -c | sort -nr &gt; error_summary.txt</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">cat error_summary.txt</span>
+<span class="output">      3 error: loss became NaN</span>
+<span class="output">      2 error: CUDA out of memory</span>
+<span class="output">      1 error: training diverged</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-10 · 把管道一段段接起来</p>
+  <p class="sandbox-cta-desc">从「找出收敛次数」走到「按次数排好序的错误清单」，把管道一段段接起来，最后看一眼写进文件的结果。现场已经在 <code>~/ai-materials</code> 里放好十个 <code>result_*.log</code>（其中两个提前中断）和一份 200 行的 <code>access.log</code>，点开就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-pipe&amp;cmd=grep%20%22Convergence%20reached%22%20%2A.log%20%7C%20wc%20-l&amp;cmd=grep%20%22error%22%20%2A.log%20%7C%20sort%20%7C%20uniq%20-c%20%7C%20sort%20-nr%20%3E%20error_summary.txt&amp;cmd=cat%20error_summary.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
-
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>流水线接起来了。</strong>挑出、排序、去重计数、再按次数倒序，最后写进文件——每一小段都不难，拼起来就能完成一件真事。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd='grep "Convergence reached" *.log | wc -l'>
-      <p class="sim-guide">数一数多少个日志里出现了收敛提示。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">grep "Convergence reached" *.log | wc -l</code>
-      <pre class="sim-out">8</pre>
-    </li>
-    <li class="sim-step" data-cmd='grep "error" *.log | sort | uniq -c | sort -nr &gt; error_summary.txt'>
-      <p class="sim-guide">挑出带 error 的行，排序、去重并计数，写进一个文件。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">grep "error" *.log | sort | uniq -c | sort -nr &gt; error_summary.txt</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="cat error_summary.txt">
-      <p class="sim-guide">看看汇总结果。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">cat error_summary.txt</code>
-      <pre class="sim-out">      3 error: loss became NaN
-      2 error: CUDA out of memory
-      1 error: training diverged</pre>
-    </li>
-  </ol>
-</section>
 
 <h2 id="迷路了怎么办求助与好习惯">迷路了怎么办？求助与好习惯</h2>
 
@@ -2134,83 +1531,23 @@ result_100.log:Final Accuracy: 0.9177</pre>
 
 <p>四步走完，不仅操作正确，你心里也有底。这个流程刚开始会觉得冗余，但它是避免“手滑”最有效的办法。</p>
 
-<section class="exercise" data-mode="steps" data-delay="350" data-prompt="student@debian:~/ai-materials$">
-  <p class="exercise-title">练习 2-11 · 动手前先看清位置</p>
-  <p class="lede">按「先看清位置 → 再看清单 → 再动手 → 再确认」走一遍，把安全操作的习惯固化成肌肉记忆。这一组假设你已经在 <code>~/ai-materials</code>，目录里有十个日志，还有一个空的 <code>logs/</code> 目录。</p>
-  <div class="interactive card">
-    <div class="step-guide" data-role="step-guide">
-      <div class="step-guide-head">
-        <span data-role="progress" class="progress">第 1 步 / 共 4 步</span>
-      </div>
-      <p class="step-guide-text" data-role="guide-text">先确认自己在哪个目录。</p>
-      <p class="step-guide-cmd" data-role="guide-cmd-line">本步要敲：<code data-role="guide-cmd">pwd</code></p>
-      <p class="step-guide-first" data-role="guide-first">在下面的输入框里敲命令，按回车提交；敲错了不算数，会告诉你这一步该敲什么。</p>
-    </div>
-    <div class="term">
-      <div data-role="output" class="term-output" aria-live="polite"></div>
-      <div class="term-inputline">
-        <span data-role="prompt" class="term-prompt">student@debian:~/ai-materials$</span>
-        <label for="input-11" class="sr-only">练习 2-11 的命令输入框</label>
-        <input data-role="input" class="term-input" id="input-11" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      </div>
-    </div>
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">pwd</span>
+<span class="output">/home/student/ai-materials</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls *.log</span>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">mv *.log logs/</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls logs/</span>
+<span class="output">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log</span>
+<span class="output">result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</span></code></pre>
 
-    <p class="input-cue" data-role="input-cue">点上面这块深色区域，就能开始敲命令。</p>
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">练习 2-11 · 动手前先看清位置</p>
+  <p class="sandbox-cta-desc">按「先看清位置 → 再看清单 → 再动手 → 再确认」走一遍，把安全操作的习惯固化成肌肉记忆。现场在 <code>~/ai-materials</code> 里放好十个 <code>result_*.log</code> 和一个空的 <code>logs/</code>；顺带埋了个坑——<code>data/</code> 里也有一个叫 <code>logs</code> 的东西，但它是普通文件，位置站错了 <code>mv</code> 就会顶回来。点开先 <code>pwd</code>，就能照着敲。</p>
+  <p><a class="btn" href="sandbox.html?case=c2-move&amp;cmd=pwd&amp;cmd=ls%20%2A.log&amp;cmd=mv%20%2A.log%20logs/" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
-    <div class="term-tools">
-      <button type="button" class="btn" data-action="fill">照着敲</button>
-      <button type="button" class="btn" data-action="reset">重置</button>
-    </div>
-
-    <div class="symbols-row">
-      <span class="symbols-label" aria-hidden="true">手机符号条</span>
-      <div data-role="symbols" class="symbols">
-        <button type="button" class="sym" data-insert="~">~</button>
-        <button type="button" class="sym" data-insert="/">/</button>
-        <button type="button" class="sym" data-insert="-">-</button>
-        <button type="button" class="sym" data-insert="&quot;">&quot;</button>
-        <button type="button" class="sym" data-insert="_">_</button>
-        <button type="button" class="sym" data-insert="*">*</button>
-      </div>
-    </div>
-
-
-    <div class="term-status">
-      <ol class="dots" aria-hidden="true"></ol>
-    </div>
-
-    <div class="done" data-role="done" hidden>
-      <div role="status">
-        <p><strong>四步走完，心里有底。</strong>定位、预览、执行、验证——这个流程刚开始会觉得冗余，却是避免「手滑」最有效的办法。</p>
-      </div>
-      <button type="button" class="btn btn-primary" data-action="restart">重来一次</button>
-    </div>
-  </div>
-  <ol class="sim-steps" role="list">
-    <li class="sim-step" data-cmd="pwd">
-      <p class="sim-guide">先确认自己在哪个目录。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">pwd</code>
-      <pre class="sim-out">/home/student/ai-materials</pre>
-    </li>
-    <li class="sim-step" data-cmd="ls *.log">
-      <p class="sim-guide">看看要搬的文件有哪些。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls *.log</code>
-      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
-result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</pre>
-    </li>
-    <li class="sim-step" data-cmd="mv *.log logs/">
-      <p class="sim-guide">把它们一起移到 logs 目录。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">mv *.log logs/</code>
-      <pre class="sim-out"></pre>
-    </li>
-    <li class="sim-step" data-cmd="ls logs/">
-      <p class="sim-guide">再看一眼 logs，确认都过去了。</p>
-      <span class="sim-prompt">student@debian:~/ai-materials$</span> <code class="sim-cmd">ls logs/</code>
-      <pre class="sim-out">result_001.log  result_002.log  result_003.log  result_004.log  result_005.log
-result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</pre>
-    </li>
-  </ol>
-</section>
 
 <h3 id="ctrlc与tab两个救场键"><code>Ctrl+C</code> 与 <code>Tab</code>：两个救场键</h3>
 
@@ -2281,6 +1618,5 @@ result_006.log  result_007.log  result_008.log  result_009.log  result_010.log</
   </main>
 
   <script src="assets/js/nav.js" defer></script>
-  <script src="assets/js/sim.js" defer></script>
 </body>
 </html>

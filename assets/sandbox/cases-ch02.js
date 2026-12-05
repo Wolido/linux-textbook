@@ -45,19 +45,24 @@
     var logs = [];
     for (var i = 1; i <= 10; i += 1) {
       var accuracy = (0.9 + i / 1000).toFixed(4);
-      logs.push({
-        path: "result_" + pad3(i) + ".log",
-        lines: [
-          "2026-07-08 09:12:03 | run " + pad2(i) + " | Epoch 1/50 | loss 0.8421 | lr 1.0e-03",
-          "2026-07-08 09:12:41 | run " + pad2(i) + " | Epoch 10/50 | loss 0.3117 | lr 5.0e-04",
-          "2026-07-08 09:13:55 | run " + pad2(i) + " | Epoch 50/50 | loss 0.0873 | lr 1.0e-05",
-          "2026-07-08 09:13:56 | run " + pad2(i) + " | Convergence reached after 50 epochs",
-          "Final Accuracy: " + accuracy
-        ]
-      });
+      var lines = [
+        "2026-07-08 09:12:03 | run " + pad2(i) + " | Epoch 1/50 | loss 0.8421 | lr 1.0e-03",
+        "2026-07-08 09:12:41 | run " + pad2(i) + " | Epoch 10/50 | loss 0.3117 | lr 5.0e-04",
+        "2026-07-08 09:13:55 | run " + pad2(i) + " | Epoch 50/50 | loss 0.0873 | lr 1.0e-05"
+      ];
+      // run 04 与 run 09 提前中断，没有收敛提示：十个日志里只有八个报收敛。
+      if (i !== 4 && i !== 9) {
+        lines.push("2026-07-08 09:13:56 | run " + pad2(i) + " | Convergence reached after 50 epochs");
+      }
+      lines.push("Final Accuracy: " + accuracy);
+      logs.push({ path: "result_" + pad3(i) + ".log", lines: lines });
     }
-    logs[2].lines.push("2026-07-08 09:13:40 | run 03 | error: CUDA out of memory, retrying with batch_size=8");
-    logs[6].lines.push("2026-07-08 09:13:44 | run 07 | error: loss became NaN, stopped early");
+    logs[0].lines.push("error: loss became NaN");
+    logs[1].lines.push("error: loss became NaN");
+    logs[2].lines.push("error: loss became NaN");
+    logs[4].lines.push("error: CUDA out of memory");
+    logs[5].lines.push("error: CUDA out of memory");
+    logs[7].lines.push("error: training diverged");
     return logs;
   }
 
@@ -176,6 +181,136 @@
         writeFile("archive/2025/old.txt", ["2025 年的旧实验记录，已归档。"]),
         writeFile("archive/2026/new.txt", ["2026 年的新实验记录。"]),
         "ls -l"
+      ])
+    },
+    {
+      id: "c2-home",
+      title: "第二章：家目录（Documents / Downloads / ai-materials）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf Documents Downloads ai-materials",
+        "rm -f README",
+        "mkdir -p Documents Downloads ai-materials/data",
+        writeFile("Documents/组会记录-2026-07.md", [
+          "# 2026-07-08 组会记录",
+          "- S-001 到 S-004 的拉伸数据已补齐",
+          "- XRD 峰位复核下周完成"
+        ]),
+        writeFile("Downloads/dataset-sample.csv", [
+          "sample_id,Fe,Ni,Cr,C",
+          "S-001,68.2,12.4,18.1,0.9"
+        ]),
+        writeFile("ai-materials/train.py", [
+          "import torch",
+          "",
+          "model = build_model()"
+        ]),
+        "ls"
+      ]
+    },
+    {
+      id: "c2-copy",
+      title: "第二章：cp 到拼错的目录（~/data 三个 csv，~/backup 已建好）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf data backup bakup",
+        "mkdir -p data backup",
+        writeFile("data/samples.csv", [
+          "sample_id,Fe,Ni,Cr,C,phase",
+          "S-001,68.2,12.4,18.1,0.9,fcc",
+          "S-002,71.5,9.8,17.2,1.1,fcc"
+        ]),
+        writeFile("data/tensile.csv", [
+          "sample_id,temperature_C,yield_MPa,uts_MPa",
+          "S-001,25,312,655",
+          "S-002,25,298,641"
+        ]),
+        writeFile("data/notes.csv", [
+          "sample_id,note",
+          "S-001,表面打磨后重测"
+        ]),
+        "ls -F data backup"
+      ]
+    },
+    {
+      id: "c2-bashrc",
+      title: "第二章：source 的坑（~/.bashrc 已就位，不含 MY_VAR）",
+      setup: [
+        'cd "$HOME"',
+        "[ -f .bashrc ] || printf '%s\\n' '# ~/.bashrc' 'export PATH=\"$HOME/.local/bin:$PATH\"' > .bashrc",
+        "sed -i '/MY_VAR/d' .bashrc",
+        "wc -l .bashrc"
+      ]
+    },
+    {
+      id: "c2-alias",
+      title: "第二章：alias 与 type（notes.txt + ~/.bashrc）",
+      setup: [
+        'cd "$HOME"',
+        "rm -f notes.txt",
+        writeFile("notes.txt", [
+          "2026-07-08 实验待办",
+          "- 补做 S-003 的拉伸测试",
+          "- 把 result_*.log 归档到 logs/"
+        ]),
+        "ls"
+      ]
+    },
+    {
+      id: "c2-find",
+      title: "第二章：find 跨目录（两个新日志 + 一个 30 天前的旧日志）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf ai-materials experiments",
+        "mkdir -p ai-materials/logs experiments/old",
+        writeFile("ai-materials/logs/result_001.log", [
+          "2026-07-08 09:12:03 | run 01 | Epoch 50/50 | loss 0.0873",
+          "Final Accuracy: 0.9231"
+        ]),
+        writeFile("ai-materials/logs/result_002.log", [
+          "2026-07-08 09:20:11 | run 02 | Epoch 50/50 | loss 0.0912",
+          "Final Accuracy: 0.9154"
+        ]),
+        writeFile("experiments/old/train.log", [
+          "2026-06-02 20:14:31 | epoch 120/200 | loss 0.412",
+          "2026-06-02 20:44:02 | checkpoint saved to experiments/old/baseline.pt"
+        ]),
+        "touch -d '30 days ago' experiments/old/train.log",
+        "ls -l --time-style=long-iso experiments/old/train.log ai-materials/logs/"
+      ]
+    },
+    {
+      id: "c2-batch",
+      title: "第二章：一百个日志与静默写文件（result_001.log…result_100.log）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf ai-materials",
+        "mkdir -p ai-materials",
+        "cd ai-materials",
+        "for i in $(seq -w 1 100); do printf '2026-07-08 09:13:56 | run %s | Convergence reached after 50 epochs\\nFinal Accuracy: 0.%04d\\n' \"$i\" $((9100 + 10#$i % 90)) > result_$i.log; done",
+        "ls result_*.log | tail -n 3"
+      ]
+    },
+    {
+      id: "c2-move",
+      title: "第二章：动手前先看清位置（十个日志、空的 logs/、data 里有个叫 logs 的文件）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf ai-materials",
+        "mkdir -p ai-materials/logs ai-materials/data",
+        "cd ai-materials"
+      ].concat(resultLogSetup).concat([
+        writeFile("data/run_001.log", [
+          "2026-07-01 10:02:11 | baseline run | loss 0.512"
+        ]),
+        writeFile("data/run_002.log", [
+          "2026-07-02 10:31:47 | baseline run | loss 0.508"
+        ]),
+        writeFile("data/logs", [
+          "2026-06-30 导出的日志索引，不是目录",
+          "result_001.log ~ result_010.log 已归档到 downloads 盘"
+        ]),
+        "ls -F"
       ])
     }
   ];
