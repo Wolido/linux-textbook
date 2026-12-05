@@ -1012,13 +1012,6 @@ epochs = 50</span></code></pre>
 <span class="output">./data/xrd_peaks.csv</span>
 <span class="output">./notebooks/figures.csv</span></code></pre>
 
-<div class="sandbox-cta">
-  <p class="sandbox-cta-title">在真终端里翻一遍项目目录</p>
-  <p class="sandbox-cta-desc">这里给你布置了一个 <code>~/ai-materials</code>：<code>data/</code> 里是材料成分和拉伸数据，<code>logs/</code> 里是一次训练日志，还有两个以点开头的隐藏文件。先 <code>ls -a</code> 看全貌，再用 <code>find</code> 把散在各层的 csv 找出来。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-tools&amp;cmd=ls%20-a&amp;cmd=find%20.%20-name%20%27*.csv%27" target="_blank" rel="noopener">打开实验终端 →</a></p>
-  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
-</div>
-
 <pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls -F</span>
 <span class="output">data/  models/  notebooks/  README.md  train.py*</span>
 <span class="prompt">student@debian:~/ai-materials$</span> <span class="command">ls -a</span>
@@ -1163,13 +1156,6 @@ epochs = 50</span></code></pre>
   <img src="assets/images/chapter-02/fig-2.21-find-recursive.svg" alt="左右对照：左栏 ls *.log 只在当前目录匹配、没有输出；右栏 find . -name &quot;*.log&quot; 递归进入每个子目录，在 logs/ 里命中 result_001.log 与 result_002.log">
   <figcaption>图2.21 <code>find</code> 递归搜索示意</figcaption>
 </figure>
-
-<div class="sandbox-cta">
-  <p class="sandbox-cta-title">把通配符和 find 在真终端里跑一遍</p>
-  <p class="sandbox-cta-desc">现场放着 <code>result_001.log</code> 到 <code>result_010.log</code>、三份周报和两个归档子目录。用 <code>ls result_00?.log</code> 看问号只匹配一位，再用 <code>find . -name "*.log"</code> 让 <code>find</code> 自己走进每一层。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-glob&amp;cmd=ls%20result_00%3F.log&amp;cmd=find%20.%20-name%20%22*.log%22" target="_blank" rel="noopener">打开实验终端 →</a></p>
-  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
-</div>
 
 <pre><code class="terminal"><span class="prompt">student@debian:~$</span> <span class="command">find . -name "*.log"</span>
 <span class="output">./ai-materials/logs/result_001.log</span>
@@ -1382,32 +1368,27 @@ epochs = 50</span></code></pre>
 
 <p>再复杂一点：你想看看这些日志里出现了哪些种类的错误，每种出现多少次，并按出现次数排序：</p>
 
-<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep "error" *.log | sort | uniq -c | sort -nr &gt; error_summary.txt</span></code></pre>
+<pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep -h "error" *.log | sort | uniq -c | sort -nr &gt; error_summary.txt</span></code></pre>
 
 <p>这条流水线可以拆开来看：</p>
 
 <ol>
-<li><code>grep "error" *.log</code>：从所有日志中挑出包含 <code>error</code> 的行。</li>
+<li><code>grep -h "error" *.log</code>：从所有日志中挑出包含 <code>error</code> 的行。</li>
 <li><code>sort</code>：把这些行排序，让相同的错误挨在一起。</li>
 <li><code>uniq -c</code>：合并相邻的重复行，并在前面加上出现次数。</li>
 <li><code>sort -nr</code>：按次数从多到少排序（<code>-n</code> 按数字排，<code>-r</code> 倒序）。</li>
 <li><code>&gt; error_summary.txt</code>：把最终结果写进文件。</li>
 </ol>
 
-<p>拆开之后，每一小段都不难。建议你在自己操作时，先让每一小段单独跑通，看到中间结果，再一根一根地接上管道。比如先运行 <code>grep "error" *.log</code>，确认筛选范围正确；再加 <code>| sort | uniq -c</code> 看统计；最后才接上重定向。这种“增量构建”的方式，比一次性写一条长命令再排查错误要轻松得多。</p>
+<p>这里有个坑得先说明白：<code>grep</code> 一次读好几个文件时，默认会在每行前面加上<code>文件名:</code>，好让你知道这句话出自哪个日志。这么一来，明明是同一种 <code>error: loss became NaN</code>，来自不同文件就成了六个互不相同的行，<code>uniq -c</code> 统计出来全是 <code>1</code>，排序也就没意义了。所以这条命令里给 <code>grep</code> 加了 <code>-h</code>（等价的长写法是 <code>--no-filename</code>），让它只输出匹配到的内容、不带文件名，同样的错误才归得到一起。你要是哪天忘了加，看到满屏的“1”就该想起它。</p>
+
+<p>拆开之后，每一小段都不难。建议你在自己操作时，先让每一小段单独跑通，看到中间结果，再一根一根地接上管道。比如先运行 <code>grep -h "error" *.log</code>，确认筛选范围正确；再加 <code>| sort | uniq -c</code> 看统计；最后才接上重定向。这种“增量构建”的方式，比一次性写一条长命令再排查错误要轻松得多。</p>
 
 <p>管道和重定向让命令行从一个“一个命令一个动作”的工具，变成了一条可以自由拼装的生产线。下一节，我们会回到更基础的问题：当你忘了命令、遇到报错、不敢下手时，该怎么办？</p>
 
-<div class="sandbox-cta">
-  <p class="sandbox-cta-title">在真终端里把这一节的两段流水线接起来</p>
-  <p class="sandbox-cta-desc">现场放了一份 200 行的 <code>access.log</code> 和十个 <code>result_00*.log</code>。先数一数日志里有几条 <code>ERROR</code>，再把 <code>1</code> 到 <code>10</code> 的最后三个数用管道接出来；接着可以照正文继续试 <code>&gt;</code> 和 <code>&gt;&gt;</code> 写文件。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-pipe&amp;cmd=grep%20-c%20ERROR%20access.log&amp;cmd=seq%201%2010%20%7C%20tail%20-3" target="_blank" rel="noopener">打开实验终端 →</a></p>
-  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
-</div>
-
 <pre><code class="terminal"><span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep "Convergence reached" *.log | wc -l</span>
 <span class="output">8</span>
-<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep "error" *.log | sort | uniq -c | sort -nr &gt; error_summary.txt</span>
+<span class="prompt">student@debian:~/ai-materials$</span> <span class="command">grep -h "error" *.log | sort | uniq -c | sort -nr &gt; error_summary.txt</span>
 <span class="prompt">student@debian:~/ai-materials$</span> <span class="command">cat error_summary.txt</span>
 <span class="output">      3 error: loss became NaN</span>
 <span class="output">      2 error: CUDA out of memory</span>
@@ -1416,7 +1397,7 @@ epochs = 50</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-10 · 把管道一段段接起来</p>
   <p class="sandbox-cta-desc">从「找出收敛次数」走到「按次数排好序的错误清单」，把管道一段段接起来，最后看一眼写进文件的结果。现场已经在 <code>~/ai-materials</code> 里放好十个 <code>result_*.log</code>（其中两个提前中断）和一份 200 行的 <code>access.log</code>，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-pipe&amp;cmd=grep%20%22Convergence%20reached%22%20%2A.log%20%7C%20wc%20-l&amp;cmd=grep%20%22error%22%20%2A.log%20%7C%20sort%20%7C%20uniq%20-c%20%7C%20sort%20-nr%20%3E%20error_summary.txt&amp;cmd=cat%20error_summary.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-pipe&amp;cmd=grep%20%22Convergence%20reached%22%20%2A.log%20%7C%20wc%20-l&amp;cmd=grep%20-h%20%22error%22%20%2A.log%20%7C%20sort%20%7C%20uniq%20-c%20%7C%20sort%20-nr%20%3E%20error_summary.txt&amp;cmd=cat%20error_summary.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
