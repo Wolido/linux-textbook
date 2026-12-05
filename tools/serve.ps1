@@ -26,8 +26,9 @@ function Get-Distro {
 }
 
 $Python = Find-Python
-if (-not $Python) {
-    Write-Host "错误：没有找到 Python 3。" -ForegroundColor Red
+$Perl = Get-Command perl -ErrorAction SilentlyContinue
+if (-not $Python -and -not $Perl) {
+    Write-Host "错误：没有找到可用的 Python 3 或 Perl。" -ForegroundColor Red
     Write-Host "请先安装 Python 3：https://www.python.org/downloads/"
     exit 1
 }
@@ -73,5 +74,9 @@ Write-Host "==> 启动本地服务器并打开浏览器"
 Write-Host "    关闭这个窗口，或按 Ctrl+C，服务器就会停止。"
 Write-Host ""
 
-& $Python (Join-Path $Root "tools/serve.py") 8766 --open "--distro=$Distro"
+if ($Python) {
+    & $Python (Join-Path $Root "tools/serve.py") 8766 --open "--distro=$Distro"
+} else {
+    & $Perl.Source (Join-Path $Root "tools/serve.pl") 8766 --open "--distro=$Distro"
+}
 exit $LASTEXITCODE

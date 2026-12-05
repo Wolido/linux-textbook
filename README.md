@@ -76,6 +76,8 @@ linux-textbook/
 
 脚本会检查镜像、缺了就下载，然后启动一个只监听 `127.0.0.1` 的本地服务器，并自动打开 `sandbox.html`。
 
+启动脚本会优先使用 Python 3；如果机器上没有可用的 Python 3，会自动退回系统自带的 Perl 5（macOS 不用另装）。Python 3 与 Perl 任选其一即可，Windows 上推荐安装 Python 3。
+
 也可以手动启动：
 
 ```sh

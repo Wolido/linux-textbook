@@ -62,13 +62,31 @@ case "$DISTRO" in
 esac
 
 PYTHON=""
-if command -v python3 >/dev/null 2>&1; then
-  PYTHON="python3"
-elif command -v python >/dev/null 2>&1; then
-  PYTHON="python"
+SKIP_PYTHON=0
+# macOS：Xcode CLT 未安装时，/usr/bin/python3 会触发安装弹窗，直接跳过 Python 候选。
+if command -v xcode-select >/dev/null 2>&1; then
+  if ! xcode-select -p >/dev/null 2>&1; then
+    SKIP_PYTHON=1
+    echo "==> 未检测到 Xcode 命令行工具，跳过 python3/python，使用系统自带 Perl。"
+  fi
+fi
+if [ "$SKIP_PYTHON" -eq 0 ]; then
+  if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then
+    PYTHON="python3"
+  elif command -v python >/dev/null 2>&1 && python -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then
+    PYTHON="python"
+  fi
+fi
+
+if [ -n "$PYTHON" ]; then
+  SERVER=( "$PYTHON" "$ROOT/tools/serve.py" 8766 --open "--distro=$DISTRO" )
+elif command -v perl >/dev/null 2>&1 && perl -e 'print "ok"' >/dev/null 2>&1; then
+  echo "==> 使用 Perl 服务器（系统自带，无需 Python）"
+  SERVER=( perl "$ROOT/tools/serve.pl" 8766 --open "--distro=$DISTRO" )
 else
-  echo "错误：没有找到 Python 3。"
-  echo "请先安装 Python 3（https://www.python.org/downloads/），然后再双击本脚本。"
+  echo "错误：没有找到可用的 Python 3 或 Perl 5。"
+  echo "macOS 系统自带 Perl，正常不该走到这里。请把这段输出发给老师，"
+  echo "或手动运行：perl \"$ROOT/tools/serve.pl\" 8766 --open --distro=$DISTRO"
   read -r -p "按回车键关闭窗口…" _
   exit 1
 fi
@@ -79,4 +97,4 @@ echo "    服务器会在下面打印实际地址；如果 8766 被占用，会�
 echo "    关闭这个终端窗口，或按 Ctrl+C，服务器就会停止。"
 echo ""
 
-exec "$PYTHON" "$ROOT/tools/serve.py" 8766 --open "--distro=$DISTRO"
+exec "${SERVER[@]}"
