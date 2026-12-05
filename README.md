@@ -145,6 +145,7 @@ UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh 
 - **Docker 跑不了**：第九章 Docker 仍然是纯演示，沙箱里没有 Docker daemon。
 - **镜像里的软件**：默认 `debian-tools` 已装好 vim、git、python3、sqlite3、iproute2 等，不需要再 `apt-get install`。只有在用官方 `debian.erofs` 或 Alpine 时，才需要联网后 `sudo apt-get install -y <包名>`（`sudo` 免密码）。
 - **联网依赖官方 Wisp**：连不上 `wss://wisp.unkernel.dev` 时会自动离线启动，终端仍可用，但装包、访问外网会失败。页面会明确标出「离线」。
+- **提示符与家目录和书上示例不同**：书里的静态转录统一写 `student@debian:~$`、`/home/student`，沙箱里实际是 `~ ⇒`（在 `/home/user`，登录用户 `user`）。命令本身完全一致，只是提示符样式与家目录名字不同；`cd ~`、`$HOME` 在任何一边都指向各自的家目录，照着书敲不会出错。
 - **需要新版浏览器**：内核依赖 JSPI，建议 Chrome/Edge 137+、Firefox 153+、Safari 27+。浏览器不满足时页面会给出说明，不会白屏。
 
 ### 关于 coi-serviceworker 的位置（与 SPEC §1 的偏离）
