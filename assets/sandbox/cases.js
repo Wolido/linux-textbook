@@ -135,6 +135,7 @@
           "#!/usr/bin/perl",
           "use strict;",
           "use warnings;",
+          "$| = 1;",
           "use IO::Socket::INET;",
           'my $root = shift || ".";',
           "my $port = shift || 8080;",
@@ -163,7 +164,17 @@
           "}"
         ]),
         "chmod 755 mini-httpd.pl",
-        "ls -l mini-httpd.pl site/"
+        "if [ -f server.pid ]; then kill \"$(cat server.pid)\" 2>/dev/null || true; rm -f server.pid; fi",
+        "pkill -f 'mini-httpd.pl site 8080' 2>/dev/null || true",
+        "rm -f server.log",
+        "perl mini-httpd.pl site 8080 > server.log 2>&1 & echo $! > server.pid",
+        "sleep 1",
+        "curl -fsS http://127.0.0.1:8080/ >/dev/null",
+        "ls -l mini-httpd.pl site/ server.pid"
+      ],
+      demo: [
+        "cat server.log",
+        "curl -s http://127.0.0.1:8080/"
       ]
     }
   ];

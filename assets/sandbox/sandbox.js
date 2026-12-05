@@ -24,7 +24,10 @@ const state = {
 let term = null;
 let fit = null;
 let shell = null;
+let shellAlive = false;
+let shellExitShown = false;
 let setupRun = null;
+let commandWait = null;
 let outputMode = "live";
 let outputBuffer = "";
 
@@ -36,7 +39,7 @@ const sandbox = {
   bootMs: null,
   error: null,
   run(cmd) {
-    if (!shell) {
+    if (!shell || !shellAlive) {
       return Promise.reject(new Error("终端还没有就绪"));
     }
     const text = String(cmd).replace(/\r?\n$/, "");
@@ -142,6 +145,124 @@ function writeShell(text) {
   } catch (err) {
     return Promise.reject(err);
   }
+}
+
+const STOP_TIMEOUT_MS = 60000;
+
+function handleLiveText(text) {
+  if (!commandWait) {
+    term.write(text);
+    return;
+  }
+  const wait = commandWait;
+  wait.tail += text;
+  for (;;) {
+    const nl = wait.tail.indexOf("\n");
+    if (nl === -1) break;
+    let line = wait.tail.slice(0, nl);
+    wait.tail = wait.tail.slice(nl + 1);
+    if (line.endsWith("\r")) line = line.slice(0, -1);
+    // 隐藏我们自己插入的哨兵命令回显。
+    if (line.includes("printf '__SANDBOX_CMD_DONE__")) continue;
+    const markerAt = line.indexOf("__SANDBOX_CMD_DONE__");
+    if (markerAt !== -1) {
+      const prefix = line.slice(0, markerAt);
+      const match = line.slice(markerAt).match(/__SANDBOX_CMD_DONE__(\d+)/);
+      if (prefix) term.write(prefix + "\r\n");
+      const code = match ? Number(match[1]) : 0;
+      commandWait = null;
+      clearTimeout(wait.timer);
+      const rest = wait.tail;
+      wait.tail = "";
+      wait.resolve({ code });
+      if (rest) handleLiveText(rest);
+      return;
+    }
+    term.write(line + "\r\n");
+  }
+  // 没有换行的进度输出也要及时显示，同时保留一小段用于跨块识别哨兵。
+  if (wait.tail.length > 240) {
+    const flush = wait.tail.slice(0, -120);
+    term.write(flush);
+    wait.tail = wait.tail.slice(-120);
+  }
+}
+
+function clearCommandWait(code, timeout) {
+  const wait = commandWait;
+  if (!wait) return;
+  commandWait = null;
+  clearTimeout(wait.timer);
+  wait.resolve({ code, timeout: Boolean(timeout) });
+}
+
+function runVisibleCommand(cmd, timeoutMs) {
+  const limit = timeoutMs || STOP_TIMEOUT_MS;
+  return new Promise((resolve) => {
+    if (!shell || !shellAlive) {
+      resolve({ code: "exit" });
+      return;
+    }
+    const wait = { tail: "", timer: null, resolve };
+    commandWait = wait;
+    writeShell(cmd + "\n").catch(() => {});
+    writeShell("printf '__SANDBOX_CMD_DONE__%s\\n' \"$?\"\n").catch(() => {});
+    wait.timer = setTimeout(() => {
+      if (commandWait !== wait) return;
+      commandWait = null;
+      if (wait.tail) {
+        term.write(wait.tail);
+        wait.tail = "";
+      }
+      term.write("\r\n[沙箱] 这条命令超过 " + Math.round(limit / 1000) + " 秒还没有结束，已把控制权交还。按 Ctrl+C 可以中断它。\r\n");
+      writeShell("\u0003").catch(() => {});
+      resolve({ code: "timeout", timeout: true });
+    }, limit);
+  });
+}
+
+function shellExitDetail(result) {
+  if (!result) return "";
+  if (result.type === "exit") return "退出码 " + result.code;
+  if (result.type === "signal") return "被信号 " + result.signal + " 终止";
+  if (result.type === "lost") return "与内核的连接已断开";
+  return "";
+}
+
+function handleShellEnd(result) {
+  if (shellExitShown) return;
+  shellExitShown = true;
+  shellAlive = false;
+  clearCommandWait("exit");
+  if (setupRun) {
+    const run = setupRun;
+    setupRun = null;
+    run.done = true;
+    if (run.timer) clearTimeout(run.timer);
+    if (run.index < run.commands.length) {
+      run.failures.push({ index: run.index, cmd: run.commands[run.index], code: "exit" });
+    }
+    run.resolve(run.failures);
+  }
+
+  const detail = shellExitDetail(result);
+  state.error = "shell 已退出" + (detail ? "（" + detail + "）" : "");
+  syncState();
+  setStage("error", "终端已退出");
+  showCard({
+    reason: "error",
+    title: "终端已经退出",
+    blocking: true,
+    body: [
+      "你在终端里执行了 exit（或 shell 进程意外结束），这个交互会话已经结束。",
+      detail ? { muted: detail } : { muted: "shell 进程已经结束。" },
+      "点“重启干净环境”会重新加载页面，并在一个干净的系统里重新打开 shell；刚才创建的文件不会保留。"
+    ],
+    actions: [
+      { label: "重启干净环境", onClick: reload, primary: true },
+      { label: "返回教材目录", href: "index.html" }
+    ]
+  });
 }
 
 function distroInfo(raw) {
@@ -422,13 +543,9 @@ function runCase(caseDef) {
 }
 
 function markReady(offline) {
-  let label = "就绪";
-  if (offline) {
-    label = "离线（可敲命令）";
-  } else if (!state.coi) {
-    label = "就绪 · 单核（性能受限）";
-  }
-  setStage("ready", label);
+  const parts = [offline ? "离线（可敲命令）" : "就绪"];
+  if (!state.coi) parts.push("单核（性能受限）");
+  setStage("ready", parts.join(" · "));
   if (term) term.focus();
 }
 
@@ -562,26 +679,33 @@ async function boot() {
     showKernelError("内核已启动，但打不开 shell：" + errorSummary(err));
     return;
   }
+  shellAlive = true;
+  shell.ended.then(handleShellEnd, handleShellEnd);
 
   const decoder = new TextDecoder();
   shell.output.pipeTo(new WritableStream({
     write(chunk) {
       const text = decoder.decode(chunk, { stream: true });
+      if (!text) return;
       if (outputMode === "live") {
-        if (text) term.write(text);
+        handleLiveText(text);
       } else {
         outputBuffer += text;
         scanSetupBuffer();
       }
     }
   })).catch((err) => {
-    if (state.stage === "ready" || state.stage === "booting") {
-      showKernelError("shell 输出中断：" + errorSummary(err));
-    }
+    setTimeout(() => {
+      if (shellExitShown) return;
+      if (shell && shell.exitCode !== null && shell.exitCode !== undefined) return;
+      if (state.stage === "ready" || state.stage === "booting") {
+        showKernelError("shell 输出中断：" + errorSummary(err));
+      }
+    }, 200);
   });
 
   term.onData((data) => {
-    writeShell(data).catch(() => {});
+    if (shellAlive) writeShell(data).catch(() => {});
   });
 
   // 案例先跑，?cmd= 后跑；两者都结束后才把控制权交给学生。
@@ -595,25 +719,34 @@ async function boot() {
     }
   }
 
-  const commands = params.getAll("cmd");
-  for (const cmd of commands) {
-    if (!cmd) continue;
-    try {
-      await sandbox.run(cmd);
-    } catch (err) {
-      /* 忽略单条命令写入失败，终端仍可继续使用 */
+  if (caseDef && Array.isArray(caseDef.demo) && shellAlive) {
+    for (const cmd of caseDef.demo) {
+      if (!cmd) continue;
+      setStage("booting", "准备案例 · 演示");
+      const result = await runVisibleCommand(cmd, 30000);
+      if (result.code === "timeout" || result.code === "exit") break;
     }
-    await sleep(450);
   }
 
-  markReady(offline);
+  const commands = params.getAll("cmd");
+  for (let i = 0; i < commands.length; i += 1) {
+    const cmd = commands[i];
+    if (!cmd) continue;
+    if (!shellAlive) break;
+    setStage("booting", "执行命令 " + (i + 1) + "/" + commands.length);
+    const result = await runVisibleCommand(cmd, STOP_TIMEOUT_MS);
+    if (result.code === "timeout" || result.code === "exit") break;
+  }
 
-  if (caseId && !caseDef) {
-    showUnknownCase(caseId);
-  } else if (caseFailures && caseFailures.length) {
-    showSetupFailure(caseFailures, caseDef);
-  } else if (offline && netOn) {
-    showNetCard();
+  if (shellAlive) {
+    markReady(offline);
+    if (caseId && !caseDef) {
+      showUnknownCase(caseId);
+    } else if (caseFailures && caseFailures.length) {
+      showSetupFailure(caseFailures, caseDef);
+    } else if (offline && netOn) {
+      showNetCard();
+    }
   }
   if (term) term.focus();
 }
@@ -639,9 +772,20 @@ async function enableCrossOriginIsolation() {
   sessionStorage.setItem("sandbox-coi-tried", "1");
   setStage("booting", "启用共享内存");
   try {
-    const scriptUrl = new URL("assets/sandbox/coi-serviceworker.min.js", document.baseURI).href;
-    const scope = new URL("./", document.baseURI).pathname;
-    const registration = await navigator.serviceWorker.register(scriptUrl, { scope });
+    const scriptUrl = new URL("coi-serviceworker.min.js", document.baseURI).href;
+    const pageScope = new URL("./", document.baseURI).pathname;
+    const scopes = pageScope === "/" ? ["/"] : ["/", pageScope];
+    let registration = null;
+    let lastError = null;
+    for (const scope of scopes) {
+      try {
+        registration = await navigator.serviceWorker.register(scriptUrl, { scope });
+        break;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    if (!registration) throw lastError || new Error("service worker 注册失败");
     await Promise.race([navigator.serviceWorker.ready, sleep(6000)]);
     registration.update().catch(() => {});
     location.reload();

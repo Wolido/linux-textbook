@@ -41,6 +41,7 @@ linux-textbook/
 ├── index.html               # 封面与全书目录
 ├── preface.html             # 序言
 ├── sandbox.html             # 实验沙箱（真 Linux 终端）
+├── coi-serviceworker.min.js # 线上静态托管时补 COOP/COEP（必须在根目录）
 ├── chapter-01.html ~ 11     # 各章正文
 ├── extended-reading.html    # 延伸阅读索引
 ├── cases/                   # 延伸阅读案例
@@ -110,6 +111,10 @@ UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh 
 - **镜像里的软件有限**：官方 Debian 镜像没有 vim、git、python3、sqlite3 等；需要时可以联网后 `sudo apt-get install -y <包名>`，`sudo` 免密码。
 - **联网依赖官方 Wisp**：连不上 `wss://wisp.unkernel.dev` 时会自动离线启动，终端仍可用，但装包、访问外网会失败。页面会明确标出「离线」。
 - **需要新版浏览器**：内核依赖 JSPI，建议 Chrome/Edge 137+、Firefox 153+、Safari 27+。浏览器不满足时页面会给出说明，不会白屏。
+
+### 关于 coi-serviceworker 的位置（与 SPEC §1 的偏离）
+
+SPEC §1 原先把 `coi-serviceworker.min.js` 列在 `assets/sandbox/` 下。但 Service Worker 的 scope 不能超过脚本所在目录：如果脚本放在 `assets/sandbox/`，它最多只能控制这个子目录，控制不到根目录的 `sandbox.html`，GitHub Pages 这类不能自定义 `Service-Worker-Allowed` 的静态托管就会一直退化为单核。为保证「线上托管可用」（SPEC §0/§2），本仓库把这个文件放在**仓库根目录**（唯一副本，`assets/sandbox/` 下不再保留），页面按根路径注册、优先使用 scope `/`。这是有意偏离 §1 的文件路径，能力优先。
 
 ## 贡献
 

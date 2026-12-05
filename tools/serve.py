@@ -43,12 +43,16 @@ TYPES = {
 
 
 class SandboxHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        # 服务根始终是仓库根，与启动进程的 cwd 无关。
+        super().__init__(*args, directory=ROOT, **kwargs)
+
     # 每个响应都带同源隔离头；206 也走 end_headers，因此不会漏。
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
         self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
-        # 允许 assets/sandbox/ 下的 coi-serviceworker 以 / 为 scope 注册。
+        # 允许根目录的 coi-serviceworker 以 / 为 scope 注册。
         self.send_header("Service-Worker-Allowed", "/")
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Cache-Control", "no-store")
@@ -70,6 +74,13 @@ class SandboxHandler(http.server.SimpleHTTPRequestHandler):
         self._serve(head=False)
 
     def _serve(self, head):
+        # 拒绝 .git、.idea、.DS_Store 等隐藏路径；正常资源路径不受影响。
+        raw_path = urllib.parse.urlsplit(self.path).path
+        decoded = urllib.parse.unquote(raw_path)
+        if any(part.startswith(".") for part in decoded.split("/") if part):
+            self.send_error(404, "Not Found", "路径不存在")
+            return
+
         path = self.translate_path(self.path)
 
         if os.path.isdir(path):
