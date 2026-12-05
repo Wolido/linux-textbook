@@ -29,6 +29,7 @@ let shellAlive = false;
 let shellExitShown = false;
 let setupRun = null;
 let commandWait = null;
+let echoFilter = null;
 let outputMode = "live";
 let outputBuffer = "";
 
@@ -164,37 +165,39 @@ function commandToken() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function escapeRegExpChar(ch) {
-  return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function wrapperPattern(wrapper) {
-  // shell/readline 会把长命令行按终端宽度折行，并且可能重绘一次；允许任意换行插入，最后吞掉行尾。
-  return new RegExp(Array.from(wrapper, escapeRegExpChar).join("[\\r\\n]*") + "(?:\\r?\\n)?", "g");
-}
-
-function flushCommandBuffer(wait) {
-  if (!wait) return;
-  wait.pending = wait.pending.replace(wait.wrapperRe, "");
-  if (wait.pending) {
-    term.write(wait.pending);
-    wait.pending = "";
+function releaseEchoFilter() {
+  const filter = echoFilter;
+  if (!filter) return;
+  echoFilter = null;
+  if (filter.buffer && filter.buffer.indexOf(filter.token) === -1 && filter.buffer.indexOf("stty") === -1) {
+    term.write(filter.buffer);
   }
+  filter.buffer = "";
 }
 
 function handleLiveText(text) {
-  if (!commandWait) {
+  if (!echoFilter) {
     term.write(text);
     return;
   }
-  const wait = commandWait;
-  wait.pending += text;
-  wait.pending = wait.pending.replace(wait.wrapperRe, "");
-  // 只为识别可能还没收完的包装命令回显而保留一小段尾部，其余输出立即显示。
-  if (wait.pending.length > wait.hold) {
-    const cut = wait.pending.length - wait.hold;
-    term.write(wait.pending.slice(0, cut));
-    wait.pending = wait.pending.slice(cut);
+  const filter = echoFilter;
+  filter.buffer += text;
+  for (;;) {
+    const nl = filter.buffer.indexOf("\n");
+    if (nl === -1) return;
+    const line = filter.buffer.slice(0, nl);
+    const rest = filter.buffer.slice(nl + 1);
+    filter.buffer = rest;
+    if (line.indexOf(filter.token) !== -1) {
+      filter.remaining -= 1;
+      if (filter.remaining <= 0) {
+        echoFilter = null;
+        if (rest) term.write(rest);
+        return;
+      }
+      continue;
+    }
+    term.write(line + "\n");
   }
 }
 
@@ -203,7 +206,6 @@ function clearCommandWait(code, timeout) {
   if (!wait) return;
   commandWait = null;
   clearTimeout(wait.timer);
-  flushCommandBuffer(wait);
   wait.resolve({ code, timeout: Boolean(timeout) });
 }
 
@@ -214,6 +216,47 @@ function cleanupStatus(path) {
   } catch (err) {
     /* 清理失败不影响终端 */
   }
+}
+
+async function waitForPath(path, timeoutMs) {
+  const deadline = performance.now() + timeoutMs;
+  while (shellAlive && performance.now() < deadline) {
+    let result = null;
+    try {
+      result = await kernel.exec("sh", ["-c", "test -f " + path], { timeout: 2000 });
+    } catch (err) {
+      result = null;
+    }
+    if (result && result.exitCode === 0) return true;
+    await sleep(80);
+  }
+  return false;
+}
+
+async function disableEcho() {
+  if (!shell || !shellAlive || !kernel) return false;
+  const token = commandToken();
+  const statusPath = "/tmp/.sandbox_echo_off_" + token;
+  echoFilter = { token, buffer: "", remaining: 2 };
+  writeShell("stty -echo; : > " + statusPath + "\n").catch(() => {});
+  const ok = await waitForPath(statusPath, 5000);
+  const deadline = performance.now() + 3000;
+  while (echoFilter && performance.now() < deadline) await sleep(20);
+  releaseEchoFilter();
+  cleanupStatus(statusPath);
+  return ok;
+}
+
+async function restoreEcho() {
+  if (!shell || !shellAlive || !kernel) return;
+  const token = commandToken();
+  const statusPath = "/tmp/.sandbox_echo_on_" + token;
+  echoFilter = { token, buffer: "", remaining: 1 };
+  writeShell("stty echo; : > " + statusPath + "\n").catch(() => {});
+  await waitForPath(statusPath, 5000);
+  await sleep(150);
+  releaseEchoFilter();
+  cleanupStatus(statusPath);
 }
 
 async function pollCommandStatus(wait) {
@@ -227,23 +270,24 @@ async function pollCommandStatus(wait) {
     if (commandWait !== wait) return;
     const text = result && result.stdout !== undefined && result.stdout !== null ? String(result.stdout).trim() : "";
     if (/^\d+$/.test(text)) {
-      // 等输出流安静下来，确保第二次回显/重绘也已经到达并被过滤。
-      let lastLength = wait.pending.length;
-      let lastChange = performance.now();
-      const deadline = performance.now() + 2000;
-      while (performance.now() < deadline) {
-        await sleep(50);
-        if (wait.pending.length !== lastLength) {
-          lastLength = wait.pending.length;
-          lastChange = performance.now();
-        } else if (performance.now() - lastChange > 300) {
-          break;
+      if (wait.echoStatusPath) {
+        let echoResult = null;
+        try {
+          echoResult = await kernel.exec("sh", ["-c", "test -f " + wait.echoStatusPath], { timeout: 2000 });
+        } catch (err) {
+          echoResult = null;
+        }
+        if (!echoResult || echoResult.exitCode !== 0) {
+          await sleep(100);
+          continue;
         }
       }
+      await sleep(120);
+      if (commandWait !== wait) return;
       commandWait = null;
       clearTimeout(wait.timer);
-      flushCommandBuffer(wait);
       cleanupStatus(wait.statusPath);
+      if (wait.echoStatusPath) cleanupStatus(wait.echoStatusPath);
       wait.resolve({ code: Number(text) });
       return;
     }
@@ -251,36 +295,34 @@ async function pollCommandStatus(wait) {
   }
 }
 
-function runVisibleCommand(cmd, timeoutMs) {
+function runVisibleCommand(cmd, timeoutMs, restoreAtEnd) {
   const limit = timeoutMs || STOP_TIMEOUT_MS;
   return new Promise((resolve) => {
     if (!shell || !shellAlive || !kernel) {
       resolve({ code: "exit" });
       return;
     }
+    // ?cmd= 只支持单行：换行/裸 CR/NUL 会破坏包装命令和 PS2 续行，统一清洗成空格。
+    const clean = String(cmd).replace(/[\0\r\n]/g, " ");
     const token = commandToken();
     const statusPath = "/tmp/.sandbox_status_" + token;
-    // eval 让 cd 等 builtin 继续作用在当前 shell；</dev/null 让 cat/sort/grep 这类读 stdin 的命令立刻结束。
+    const echoStatusPath = restoreAtEnd ? "/tmp/.sandbox_echo_on_" + token : null;
     const statusVar = "__sb_" + token;
-    const wrapper = "eval " + shellQuote(cmd) + " </dev/null; " + statusVar + "=$?; stty echo >/dev/null 2>&1; printf '%s\\n' \"$" + statusVar + "\" > " + statusPath;
-    const wait = {
-      statusPath,
-      wrapperRe: wrapperPattern(wrapper),
-      hold: wrapper.length * 2 + 200,
-      pending: "",
-      timer: null,
-      resolve
-    };
+    let wrapper = "eval " + shellQuote(clean) + " </dev/null; " + statusVar + "=$?; printf '%s\\n' \"$" + statusVar + "\" > " + statusPath;
+    if (echoStatusPath) wrapper += "; stty echo; : > " + echoStatusPath;
+    const wait = { statusPath, echoStatusPath, timer: null, resolve };
     commandWait = wait;
+    // 关闭回显期间命令本身不会被终端回显；这里主动换行，保证输出不会覆盖提示符所在行。
+    term.write("\r\n");
     writeShell(wrapper + "\n").catch(() => {});
     wait.timer = setTimeout(() => {
       if (commandWait !== wait) return;
       commandWait = null;
       clearTimeout(wait.timer);
-      flushCommandBuffer(wait);
       term.write("\r\n[沙箱] 这条命令超过 " + Math.round(limit / 1000) + " 秒还没有结束，已把控制权交还。按 Ctrl+C 可以中断它。\r\n");
       writeShell("\u0003").catch(() => {});
       cleanupStatus(statusPath);
+      if (echoStatusPath) cleanupStatus(echoStatusPath);
       resolve({ code: "timeout", timeout: true });
     }, limit);
     pollCommandStatus(wait);
@@ -786,16 +828,19 @@ async function boot() {
     }
   }
 
-  const commands = params.getAll("cmd");
+  const commands = params.getAll("cmd").filter((cmd) => cmd !== "");
+  let echoRestored = false;
+  if (commands.length && shellAlive) await disableEcho();
   for (let i = 0; i < commands.length; i += 1) {
     const cmd = commands[i];
-    if (!cmd) continue;
     if (!shellAlive) break;
-    if (i > 0) term.write("\r\n");
     setStage("booting", "执行命令 " + (i + 1) + "/" + commands.length);
-    const result = await runVisibleCommand(cmd, STOP_TIMEOUT_MS);
+    const last = i === commands.length - 1;
+    const result = await runVisibleCommand(cmd, STOP_TIMEOUT_MS, last);
+    if (last && result.code !== "timeout" && result.code !== "exit") echoRestored = true;
     if (result.code === "timeout" || result.code === "exit") break;
   }
+  if (commands.length && shellAlive && !echoRestored) await restoreEcho();
 
   if (shellAlive) {
     markReady(offline);
