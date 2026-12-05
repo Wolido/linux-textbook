@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linux 实验沙箱 - Linux操作系统与数据库教材</title>
+  <link rel="stylesheet" href="assets/sandbox/xterm.css">
+  <link rel="stylesheet" href="assets/sandbox/sandbox.css">
+</head>
+<body>
+  <header class="sandbox-header">
+    <div class="sandbox-heading">
+      <h1 id="sandbox-title">Linux 实验沙箱 · Debian 13</h1>
+      <span id="sandbox-status" class="sandbox-status" data-stage="boot" aria-live="polite">准备中</span>
+    </div>
+    <nav class="sandbox-actions" aria-label="沙箱操作">
+      <button type="button" id="sandbox-restart" class="sandbox-btn">重启干净环境</button>
+      <a class="sandbox-btn sandbox-btn-link" href="index.html">返回章节</a>
+    </nav>
+  </header>
+
+  <main class="sandbox-main" id="sandbox-main">
+    <div id="terminal" aria-label="Linux 终端"></div>
+    <section id="sandbox-card" class="sandbox-card" data-reason="" hidden role="alert">
+      <h2 id="sandbox-card-title"></h2>
+      <div id="sandbox-card-body"></div>
+      <div id="sandbox-card-actions" class="sandbox-card-actions"></div>
+    </section>
+  </main>
+
+  <div class="sandbox-hints">
+    <span>粘贴用 ⌘V / Ctrl+Shift+V</span>
+    <span><code>sudo</code> 免密码</span>
+    <span>刷新即恢复初始状态</span>
+    <span>命令在真 Linux（Debian 13）里执行</span>
+  </div>
+
+  <footer class="sandbox-footer">
+    <p>教材内容采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 许可。本页沙箱聚合 <a href="https://github.com/pithings/unkernel" target="_blank" rel="noopener">unkernel</a> <span class="mono">0.3.0-261202-b033dc7</span>（MIT AND GPL-2.0-only）与 Debian 13 用户空间（含 GPL 组件）。镜像不随书分发，由 <code>tools/fetch-image.sh</code> 从官方 release 下载。</p>
+  </footer>
+
+  <script src="assets/sandbox/xterm.js"></script>
+  <script src="assets/sandbox/addon-fit.js"></script>
+  <script src="assets/sandbox/cases.js"></script>
+  <script src="assets/sandbox/sandbox.js" defer></script>
+</body>
+</html>

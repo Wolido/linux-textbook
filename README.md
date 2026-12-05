@@ -40,6 +40,7 @@
 linux-textbook/
 ├── index.html               # 封面与全书目录
 ├── preface.html             # 序言
+├── sandbox.html             # 实验沙箱（真 Linux 终端）
 ├── chapter-01.html ~ 11     # 各章正文
 ├── extended-reading.html    # 延伸阅读索引
 ├── cases/                   # 延伸阅读案例
@@ -49,7 +50,9 @@ linux-textbook/
 ├── assets/
 │   ├── css/style.css        # 全局样式
 │   ├── js/nav.js            # 导航与高亮脚本
-│   └── images/              # 图片资源
+│   ├── images/              # 图片资源
+│   └── sandbox/             # 沙箱页面、SDK、xterm 与案例
+├── tools/                   # 本地服务器、启动脚本、镜像下载脚本
 └── README.md
 ```
 
@@ -58,6 +61,55 @@ linux-textbook/
 ### 直接打开
 
 用浏览器打开 `index.html`，即可通过 `file://` 协议离线浏览。所有链接使用相对路径，可正常跳转。
+
+## 实验沙箱（真 Linux 终端）
+
+`sandbox.html` 在浏览器里跑一个真正的 Debian 13（由 [unkernel](https://github.com/pithings/unkernel) 提供），可以在线敲 `ls`、`grep`、`chmod`、`curl` 等命令，不用安装虚拟机或 Docker。终端页与教材正文互不影响：正文仍然可以 `file://` 离线阅读。
+
+### 怎么启动
+
+最省事的方式是双击启动脚本：
+
+- macOS：双击 `tools/启动沙箱.command`
+- Windows：双击 `tools/启动沙箱.bat`
+
+脚本会检查镜像、缺了就下载，然后启动一个只监听 `127.0.0.1` 的本地服务器，并自动打开 `sandbox.html`。
+
+也可以手动启动：
+
+```sh
+bash tools/fetch-image.sh          # 首次运行，下载并校验 Debian 镜像（约 78 MB）
+python3 tools/serve.py             # 默认 http://127.0.0.1:8766/sandbox.html
+```
+
+服务器需要发送 COOP/COEP 响应头并支持 Range 请求，`python3 -m http.server` 做不到，所以必须用 `tools/serve.py`。端口 8766 被占用时会自动顺延，终端里会打印实际地址。
+
+页面支持几个可选参数：`?case=<id>` 准备某一节的实验素材，`?cmd=<命令>` 在 shell 就绪后按顺序执行命令，`?distro=alpine` 换小镜像，`?net=0` 关闭联网，`?cpus=4` 调整核数（默认 2，最多 4）。
+
+### 镜像从哪来
+
+系统镜像不放进 git（体积大、更新频繁），而是由 `tools/fetch-image.sh` 从 unkernel 官方 release 下载，版本钉死在 `0.3.0-261202-b033dc7`，并校验 sha256：
+
+| 镜像 | 大小 | 说明 |
+| --- | ---: | --- |
+| `debian.erofs` | 77,791,232 字节 | 默认，Debian 13 用户空间 |
+| `alpine.erofs` | 4,046,848 字节 | 小镜像，功能受限，适合先确认环境 |
+
+```sh
+bash tools/fetch-image.sh            # debian
+bash tools/fetch-image.sh alpine     # alpine
+UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh  # 国内换源
+```
+
+镜像放在 `assets/sandbox/distros/`（该目录下的镜像被 `.gitignore` 忽略，但 `README.md` 会保留）。版本、sha256 与许可说明见该目录的 `README.md`。
+
+### 限制
+
+- **刷新即恢复初始状态**：v1 不做持久化，关掉页面或刷新后，自己创建的文件都会消失。这也能保证每次实验从干净状态开始。
+- **Docker 跑不了**：第九章 Docker 仍然是纯演示，沙箱里没有 Docker daemon。
+- **镜像里的软件有限**：官方 Debian 镜像没有 vim、git、python3、sqlite3 等；需要时可以联网后 `sudo apt-get install -y <包名>`，`sudo` 免密码。
+- **联网依赖官方 Wisp**：连不上 `wss://wisp.unkernel.dev` 时会自动离线启动，终端仍可用，但装包、访问外网会失败。页面会明确标出「离线」。
+- **需要新版浏览器**：内核依赖 JSPI，建议 Chrome/Edge 137+、Firefox 153+、Safari 27+。浏览器不满足时页面会给出说明，不会白屏。
 
 ## 贡献
 

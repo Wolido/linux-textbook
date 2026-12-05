@@ -16,5 +16,12 @@ __pycache__/
 *.py[oc]
 build/
 dist/
+# 例外：沙箱 SDK 需要进 git（见下方 assets/sandbox/dist/），不要被上面的 dist/ 规则误伤
+!assets/sandbox/dist/
+!assets/sandbox/dist/**
 wheels/
 *.egg-info
+
+# 沙箱系统镜像（几十 MB 的二进制，不进 git；用 tools/fetch-image.sh 下载）
+assets/sandbox/distros/*
+!assets/sandbox/distros/README.md

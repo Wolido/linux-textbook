@@ -1,0 +1,639 @@
+/* Linux 实验沙箱：页面逻辑。依赖 xterm.js、addon-fit.js 与 cases.js。 */
+(function () {
+"use strict";
+
+const STATUS = document.getElementById("sandbox-status");
+const MAIN = document.getElementById("sandbox-main");
+const CARD = document.getElementById("sandbox-card");
+const CARD_TITLE = document.getElementById("sandbox-card-title");
+const CARD_BODY = document.getElementById("sandbox-card-body");
+const CARD_ACTIONS = document.getElementById("sandbox-card-actions");
+const TERMINAL_EL = document.getElementById("terminal");
+const TITLE_EL = document.getElementById("sandbox-title");
+const RESTART_BTN = document.getElementById("sandbox-restart");
+
+const state = {
+  stage: "boot",
+  reason: null,
+  coi: window.crossOriginIsolated === true,
+  transport: null,
+  bootMs: null,
+  error: null
+};
+
+let term = null;
+let fit = null;
+let shell = null;
+let setupRun = null;
+let outputMode = "live";
+let outputBuffer = "";
+
+const sandbox = {
+  stage: state.stage,
+  reason: state.reason,
+  coi: state.coi,
+  transport: null,
+  bootMs: null,
+  error: null,
+  run(cmd) {
+    if (!shell) {
+      return Promise.reject(new Error("终端还没有就绪"));
+    }
+    const text = String(cmd).replace(/\r?\n$/, "");
+    return writeShell(text + "\n");
+  }
+};
+window.__sandbox = sandbox;
+
+function syncState() {
+  sandbox.stage = state.stage;
+  sandbox.reason = state.reason;
+  sandbox.coi = state.coi;
+  sandbox.transport = state.transport;
+  sandbox.bootMs = state.bootMs;
+  sandbox.error = state.error;
+}
+
+function setStage(stage, label) {
+  state.stage = stage;
+  STATUS.dataset.stage = stage;
+  STATUS.textContent = label;
+  syncState();
+}
+
+function addParagraph(text, className) {
+  const p = document.createElement("p");
+  p.textContent = text;
+  if (className) p.className = className;
+  CARD_BODY.appendChild(p);
+}
+
+function addPre(text) {
+  const pre = document.createElement("pre");
+  pre.textContent = text;
+  CARD_BODY.appendChild(pre);
+}
+
+function addAction(action) {
+  let el;
+  if (action.href) {
+    el = document.createElement("a");
+    el.className = "sandbox-btn sandbox-btn-link";
+    el.href = action.href;
+    el.textContent = action.label;
+  } else {
+    el = document.createElement("button");
+    el.type = "button";
+    el.className = "sandbox-btn";
+    el.textContent = action.label;
+    el.addEventListener("click", action.onClick);
+  }
+  if (action.primary) el.classList.add("sandbox-btn-primary");
+  CARD_ACTIONS.appendChild(el);
+}
+
+function showCard({ reason, title, body, actions, blocking }) {
+  state.reason = reason;
+  syncState();
+  CARD.dataset.reason = reason;
+  CARD_TITLE.textContent = title;
+  CARD_BODY.replaceChildren();
+  CARD_ACTIONS.replaceChildren();
+
+  for (const item of body) {
+    if (typeof item === "string") {
+      addParagraph(item);
+    } else if (item.pre !== undefined) {
+      addPre(item.pre);
+    } else if (item.muted !== undefined) {
+      addParagraph(item.muted, "card-muted");
+    }
+  }
+  for (const action of actions || []) {
+    addAction(action);
+  }
+
+  CARD.hidden = false;
+  MAIN.classList.toggle("is-blocked", Boolean(blocking));
+}
+
+function closeCard() {
+  CARD.hidden = true;
+  CARD.dataset.reason = "";
+  state.reason = null;
+  syncState();
+  MAIN.classList.remove("is-blocked");
+  if (term) term.focus();
+}
+
+function reload() {
+  location.reload();
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function writeShell(text) {
+  if (!shell) return Promise.reject(new Error("终端还没有就绪"));
+  try {
+    const result = shell.write(text);
+    return result && typeof result.then === "function" ? result : Promise.resolve();
+  } catch (err) {
+    return Promise.reject(err);
+  }
+}
+
+function distroInfo(raw) {
+  const value = raw || "debian";
+  if (value === "debian") {
+    return {
+      url: "assets/sandbox/distros/debian.erofs",
+      name: "Debian 13",
+      title: "Linux 实验沙箱 · Debian 13"
+    };
+  }
+  if (value === "alpine") {
+    return {
+      url: "assets/sandbox/distros/alpine.erofs",
+      name: "Alpine Linux",
+      title: "Linux 实验沙箱 · Alpine Linux"
+    };
+  }
+  return {
+    url: value,
+    name: "自定义镜像",
+    title: "Linux 实验沙箱 · 自定义镜像"
+  };
+}
+
+function showFileCard() {
+  setStage("blocked", "需要处理");
+  showCard({
+    reason: "file",
+    title: "这一步需要一个小型本地服务器",
+    blocking: true,
+    body: [
+      "沙箱里的 Linux 需要浏览器提供 SharedArrayBuffer，而浏览器只在 http://127.0.0.1 这类“安全且同源隔离”的页面里开放它。直接双击 HTML（file://）时，内核文件既读不到，也拿不到共享内存，所以这里不启动终端。",
+      "在仓库根目录运行：",
+      { pre: "python3 tools/serve.py" },
+      "然后在浏览器打开 http://127.0.0.1:8766/sandbox.html。",
+      "macOS：双击仓库里的 tools/启动沙箱.command；Windows：双击 tools/启动沙箱.bat。脚本会检查镜像、启动服务器并自动打开本页。",
+      { muted: "如果你只是想读教材：关掉这个页面即可。每一节的命令与输出在正文里都有完整文字说明，不需要沙箱也能学。" }
+    ],
+    actions: [
+      { label: "返回教材目录", href: "index.html", primary: true },
+      { label: "重新加载", onClick: reload }
+    ]
+  });
+}
+
+function showJspiCard() {
+  setStage("blocked", "需要处理");
+  showCard({
+    reason: "jspi",
+    title: "这个浏览器还不支持运行内核所需的 JSPI",
+    blocking: true,
+    body: [
+      "unkernel 需要浏览器的 JavaScript Promise Integration（JSPI）才能把 Linux 内核跑在 WebAssembly 里。这个浏览器目前没有提供 WebAssembly.Suspending / WebAssembly.promising。",
+      "请升级到 Chrome/Edge 137+、Firefox 153+ 或 Safari 27+，然后重新打开本页。",
+      "如果浏览器已经是最新版，请确认地址是启动脚本给出的 http://127.0.0.1:8766/...，而不是 file://，并用 tools/启动沙箱.command 或 tools/启动沙箱.bat 启动。",
+      { muted: "在升级浏览器之前，正文里的命令、输出和讲解仍然可以照常阅读。" }
+    ],
+    actions: [
+      { label: "已升级，重新加载", onClick: reload, primary: true },
+      { label: "返回教材目录", href: "index.html" }
+    ]
+  });
+}
+
+function showImageCard(distro) {
+  setStage("blocked", "需要处理");
+  showCard({
+    reason: "image",
+    title: "本地还没有下载系统镜像（" + distro.name + "）",
+    blocking: true,
+    body: [
+      "浏览器请求 " + distro.url + " 时没有拿到系统镜像，内核无法启动。镜像体积较大，所以不放在 git 仓库里，需要用脚本单独下载。",
+      "在仓库根目录运行：",
+      { pre: "bash tools/fetch-image.sh" },
+      "脚本会从 unkernel 官方 release 下载 debian.erofs（约 78 MB），并用 sha256 校验。国内网络可以先设置 UNKERNEL_MIRROR 指向镜像站。",
+      "想先用小镜像确认环境：bash tools/fetch-image.sh alpine（约 4 MB），然后在地址后加 ?distro=alpine。Alpine 功能较少，只适合先跑通终端。",
+      { muted: "也可以直接双击 tools/启动沙箱.command 或 tools/启动沙箱.bat，脚本会自动检查并下载镜像。" }
+    ],
+    actions: [
+      { label: "已下载，重新加载", onClick: reload, primary: true },
+      { label: "返回教材目录", href: "index.html" }
+    ]
+  });
+}
+
+function showNetCard() {
+  showCard({
+    reason: "net",
+    title: "连不上官方 Wisp 网络服务，已改为离线启动",
+    blocking: false,
+    body: [
+      "终端可以正常敲命令，也能做文件、管道、权限等本地实验；但 apt-get install、curl 外网地址这类需要联网的操作会失败。",
+      "需要联网时，检查网络或代理后点“重启干净环境”；如果这一节本来就不需要联网，直接继续即可。"
+    ],
+    actions: [
+      { label: "继续使用", onClick: closeCard, primary: true },
+      { label: "重启干净环境", onClick: reload }
+    ]
+  });
+}
+
+function showKernelError(message) {
+  state.error = message;
+  syncState();
+  setStage("error", "失败");
+  showCard({
+    reason: "error",
+    title: "内核没能启动",
+    blocking: true,
+    body: [
+      "启动过程中出现了下面的错误。可以先点“重启干净环境”再试一次；如果反复失败，请把错误摘要和浏览器版本一起反馈。",
+      { pre: message }
+    ],
+    actions: [
+      { label: "重启干净环境", onClick: reload, primary: true },
+      { label: "返回教材目录", href: "index.html" }
+    ]
+  });
+}
+
+function showSetupFailure(failures, caseDef) {
+  const first = failures[0];
+  const body = [
+    "案例「" + caseDef.title + "」已经打开，但初始化时有命令没有成功。终端仍然可以继续使用，失败的那一步留下的文件可能不完整。"
+  ];
+  for (const failure of failures) {
+    const code = failure.code === "timeout" ? "等待超时（20 秒）" : "退出码 " + failure.code;
+    body.push("第 " + (failure.index + 1) + " 步，命令：" );
+    body.push({ pre: failure.cmd });
+    body.push({ muted: code });
+  }
+  if (first.code === "timeout") {
+    body.push("超时通常说明命令进入了交互界面或一直在等输入；可以直接在终端里按 Ctrl+C 退出，或点“重启干净环境”。");
+  } else {
+    body.push("常见原因是磁盘空间不足、路径写错，或镜像里没有某个命令。可以先在终端里手动重跑那条命令看完整报错。");
+  }
+  showCard({
+    reason: "error",
+    title: "案例初始化有一步没成功",
+    blocking: false,
+    body,
+    actions: [
+      { label: "继续使用终端", onClick: closeCard, primary: true },
+      { label: "重启干净环境", onClick: reload }
+    ]
+  });
+}
+
+function showUnknownCase(caseId) {
+  const ids = (window.SANDBOX_CASES || []).map((item) => item.id + "  " + item.title).join("\n");
+  showCard({
+    reason: "error",
+    title: "找不到案例 " + caseId,
+    blocking: false,
+    body: [
+      "地址里的 ?case= 值不在 cases.js 中。可以直接在终端里做实验，或者改用下面列出的案例 id。",
+      { pre: ids || "（cases.js 没有加载成功）" }
+    ],
+    actions: [
+      { label: "继续使用终端", onClick: closeCard, primary: true },
+      { label: "重启干净环境", onClick: reload }
+    ]
+  });
+}
+
+function initTerminal() {
+  term = new Terminal({
+    fontSize: 13,
+    fontFamily: '"SFMono-Regular", "Fira Code", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace',
+    cursorBlink: true,
+    convertEol: false,
+    scrollback: 5000,
+    theme: {
+      background: "#0b0d10",
+      foreground: "#e6e8eb",
+      cursor: "#7cc4ff",
+      selectionBackground: "#2e4a66"
+    }
+  });
+  fit = new FitAddon.FitAddon();
+  term.open(TERMINAL_EL);
+  fit.fit();
+  term.focus();
+
+  const observer = new ResizeObserver(() => {
+    if (!term || !fit) return;
+    try {
+      fit.fit();
+    } catch (err) {
+      /* 布局尚未完成时忽略 */
+    }
+    if (shell) {
+      try {
+        shell.resize(term.cols, term.rows);
+      } catch (err) {
+        /* 忽略 resize 失败 */
+      }
+    }
+  });
+  observer.observe(TERMINAL_EL);
+  window.addEventListener("resize", () => {
+    try {
+      fit.fit();
+    } catch (err) {
+      /* 忽略 */
+    }
+  });
+}
+
+function finishSetup() {
+  const run = setupRun;
+  if (!run) return;
+  setupRun = null;
+  run.done = true;
+  if (run.timer) clearTimeout(run.timer);
+  outputMode = "live";
+  outputBuffer = "";
+  if (term) {
+    term.reset();
+    term.focus();
+  }
+  writeShell("\n").catch(() => {});
+  run.resolve(run.failures);
+}
+
+function sendSetupStep() {
+  const run = setupRun;
+  if (!run || run.done) return;
+  if (run.index >= run.commands.length) {
+    finishSetup();
+    return;
+  }
+  const cmd = run.commands[run.index];
+  writeShell(cmd + "\n").catch(() => {});
+  writeShell("printf '__SANDBOX_STEP_DONE__%s\\n' \"$?\"\n").catch(() => {});
+  run.timer = setTimeout(() => {
+    const current = setupRun;
+    if (!current || current.done) return;
+    current.failures.push({ index: current.index, cmd: current.commands[current.index], code: "timeout" });
+    finishSetup();
+  }, 20000);
+}
+
+function scanSetupBuffer() {
+  const run = setupRun;
+  if (!run) return;
+  const match = outputBuffer.match(/__SANDBOX_STEP_DONE__(\d+)/);
+  if (!match) {
+    if (outputBuffer.length > 200000) outputBuffer = outputBuffer.slice(-4000);
+    return;
+  }
+  if (run.timer) clearTimeout(run.timer);
+  const code = Number(match[1]);
+  if (code !== 0) {
+    run.failures.push({ index: run.index, cmd: run.commands[run.index], code });
+  }
+  run.index += 1;
+  outputBuffer = "";
+  sendSetupStep();
+}
+
+function runCase(caseDef) {
+  outputMode = "buffer";
+  outputBuffer = "";
+  return new Promise((resolve) => {
+    setupRun = {
+      commands: Array.isArray(caseDef.setup) ? caseDef.setup : [],
+      index: 0,
+      failures: [],
+      timer: null,
+      done: false,
+      resolve
+    };
+    setStage("booting", "启动中 · 准备案例");
+    sendSetupStep();
+  });
+}
+
+function markReady(offline) {
+  let label = "就绪";
+  if (offline) {
+    label = "离线（可敲命令）";
+  } else if (!state.coi) {
+    label = "就绪 · 单核（性能受限）";
+  }
+  setStage("ready", label);
+  if (term) term.focus();
+}
+
+async function probeImage(url) {
+  try {
+    const response = await fetch(url, { method: "HEAD", cache: "no-store" });
+    if (response.status === 404 || response.status === 403 || response.status === 410 || response.status >= 500) {
+      return { ok: false, status: response.status };
+    }
+  } catch (err) {
+    // 有些静态服务器不支持 HEAD；让 SDK 自己发 Range 请求再判断。
+  }
+  return { ok: true };
+}
+
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  const distro = distroInfo(params.get("distro"));
+  const cpus = Math.max(1, Math.min(4, Number.parseInt(params.get("cpus") || "2", 10) || 2));
+  const netOn = params.get("net") !== "0";
+  TITLE_EL.textContent = distro.title;
+  document.title = distro.title + " - Linux操作系统与数据库教材";
+
+  setStage("booting", "启动中");
+  const probe = await probeImage(distro.url);
+  if (!probe.ok) {
+    showImageCard(distro);
+    return;
+  }
+
+  initTerminal();
+  setStage("booting", "启动中");
+
+  let createKernel;
+  try {
+    const moduleUrl = new URL("assets/sandbox/dist/web.mjs", document.baseURI).href;
+    ({ createKernel } = await import(moduleUrl));
+  } catch (err) {
+    showKernelError("无法加载 SDK：" + (err && err.message ? err.message : String(err)));
+    return;
+  }
+
+  const options = {
+    distro: distro.url,
+    memoryMiB: 512,
+    worker: state.coi
+  };
+  if (state.coi) {
+    options.cpus = cpus;
+  }
+  if (netOn) {
+    options.net = {
+      kind: "net",
+      backend: { kind: "wisp", servers: "wss://wisp.unkernel.dev:6680/" }
+    };
+  }
+
+  let offline = !netOn;
+  let vm = null;
+  const started = performance.now();
+  try {
+    vm = await createKernel(options);
+  } catch (err) {
+    if (netOn) {
+      const fallback = Object.assign({}, options);
+      delete fallback.net;
+      try {
+        vm = await createKernel(fallback);
+        offline = true;
+      } catch (fallbackErr) {
+        showKernelError(errorSummary(fallbackErr));
+        return;
+      }
+    } else {
+      showKernelError(errorSummary(err));
+      return;
+    }
+  }
+
+  state.bootMs = Math.round(performance.now() - started);
+  state.transport = vm.transport || null;
+  syncState();
+
+  try {
+    shell = await vm.spawn(undefined, undefined, { cols: term.cols, rows: term.rows });
+  } catch (err) {
+    showKernelError("内核已启动，但打不开 shell：" + errorSummary(err));
+    return;
+  }
+
+  const decoder = new TextDecoder();
+  shell.output.pipeTo(new WritableStream({
+    write(chunk) {
+      const text = decoder.decode(chunk, { stream: true });
+      if (outputMode === "live") {
+        if (text) term.write(text);
+      } else {
+        outputBuffer += text;
+        scanSetupBuffer();
+      }
+    }
+  })).catch((err) => {
+    if (state.stage === "ready" || state.stage === "booting") {
+      showKernelError("shell 输出中断：" + errorSummary(err));
+    }
+  });
+
+  term.onData((data) => {
+    writeShell(data).catch(() => {});
+  });
+
+  // 案例先跑，?cmd= 后跑；两者都结束后才把控制权交给学生。
+  const caseId = params.get("case");
+  let caseFailures = null;
+  let caseDef = null;
+  if (caseId) {
+    caseDef = (window.SANDBOX_CASE_MAP || {})[caseId] || null;
+    if (caseDef) {
+      caseFailures = await runCase(caseDef);
+    }
+  }
+
+  const commands = params.getAll("cmd");
+  for (const cmd of commands) {
+    if (!cmd) continue;
+    try {
+      await sandbox.run(cmd);
+    } catch (err) {
+      /* 忽略单条命令写入失败，终端仍可继续使用 */
+    }
+    await sleep(450);
+  }
+
+  markReady(offline);
+
+  if (caseId && !caseDef) {
+    showUnknownCase(caseId);
+  } else if (caseFailures && caseFailures.length) {
+    showSetupFailure(caseFailures, caseDef);
+  } else if (offline && netOn) {
+    showNetCard();
+  }
+  if (term) term.focus();
+}
+
+function errorSummary(err) {
+  if (!err) return "未知错误";
+  if (typeof err === "string") return err;
+  if (err.stack) return String(err.stack);
+  if (err.message) return String(err.message);
+  try {
+    return JSON.stringify(err);
+  } catch (jsonErr) {
+    return String(err);
+  }
+}
+
+async function enableCrossOriginIsolation() {
+  if (window.crossOriginIsolated === true) return false;
+  if (!location.protocol.startsWith("http")) return false;
+  if (!("serviceWorker" in navigator)) return false;
+  if (sessionStorage.getItem("sandbox-coi-tried") === "1") return false;
+
+  sessionStorage.setItem("sandbox-coi-tried", "1");
+  setStage("booting", "启用共享内存");
+  try {
+    const scriptUrl = new URL("assets/sandbox/coi-serviceworker.min.js", document.baseURI).href;
+    const scope = new URL("./", document.baseURI).pathname;
+    const registration = await navigator.serviceWorker.register(scriptUrl, { scope });
+    await Promise.race([navigator.serviceWorker.ready, sleep(6000)]);
+    registration.update().catch(() => {});
+    location.reload();
+    return true;
+  } catch (err) {
+    state.error = "coi-serviceworker 注册失败：" + errorSummary(err);
+    syncState();
+    return false;
+  }
+}
+
+async function main() {
+  RESTART_BTN.addEventListener("click", reload);
+
+  if (location.protocol === "file:") {
+    showFileCard();
+    return;
+  }
+
+  const reloading = await enableCrossOriginIsolation();
+  if (reloading) return;
+
+  state.coi = window.crossOriginIsolated === true;
+  syncState();
+
+  if (typeof WebAssembly !== "object" || typeof WebAssembly.Suspending !== "function" || typeof WebAssembly.promising !== "function") {
+    showJspiCard();
+    return;
+  }
+
+  try {
+    await boot();
+  } catch (err) {
+    showKernelError(errorSummary(err));
+  }
+}
+
+main();
+})();
