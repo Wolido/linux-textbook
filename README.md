@@ -115,9 +115,9 @@ perl tools/serve.pl                # 同样监听 http://127.0.0.1:8766/sandbox.
 镜像不在 git 里，所以有两种发法：
 
 1. **打包发**：把整个仓库连同 `assets/sandbox/distros/*.erofs` 一起压缩（U 盘、群文件都行）。学生解压后双击启动脚本，全程离线。
-2. **走 Release**：把 `debian-tools.erofs` 上传到本仓库 Release（tag `sandbox-v1`，单附件上限 2 GiB），学生的 `tools/fetch-image.sh` 会带 sha256 校验下载。
+2. **走 Release（已发布）**：镜像在 [Release `sandbox-v1`](https://github.com/Wolido/linux-textbook/releases/tag/sandbox-v1)，学生的 `tools/fetch-image.sh` 会带 sha256 校验自动下载（实测 10 秒 / 98 MB，`curl` 走的是 Range 支持的资产地址）。
 
-> ⚠️ 若第 2 种没做（Release 里没有这个资产），默认下载会 404，页面自动回落到 unkernel 官方 Debian 镜像——能用，但没有 vim / git / python3 / sqlite3 / ip，第 5、6、10 章要现场 `apt-get install`。
+> 下载失败（断网、Release 资产被删）时，页面自动回落到 unkernel 官方 Debian 镜像——能用，但没有 vim / git / python3 / sqlite3 / ip，第 5、6、10 章要现场 `apt-get install`。换镜像源用 `SANDBOX_IMAGE_BASE`。
 
 ### 镜像从哪来
 
