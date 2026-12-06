@@ -41,6 +41,7 @@ let shellQueue = null;
 let shellWriting = false;
 let imeHintShown = false;
 let echoUnknownNoticeShown = false;
+let diag = null;
 
 const sandbox = {
   stage: state.stage,
@@ -200,6 +201,7 @@ function sleep(ms) {
 
 function writeShell(text) {
   if (!shell || !shellAlive) return Promise.reject(new Error("终端还没有就绪"));
+  if (diag) diagLogWrite(text);
   return new Promise((resolve, reject) => {
     if (!shellQueue) shellQueue = { texts: [], resolvers: [], rejecters: [] };
     shellQueue.texts.push(String(text));
@@ -1163,6 +1165,7 @@ async function boot() {
     write(chunk) {
       const text = decoder.decode(chunk, { stream: true });
       if (!text) return;
+      if (diag) diagLogEcho(text);
       if (outputMode === "live") {
         handleLiveText(text);
       } else {
@@ -1181,6 +1184,7 @@ async function boot() {
   });
 
   term.onData((data) => {
+    if (diag) diagLogOnData(data);
     if (shellAlive) writeShell(data).catch(() => {});
   });
 
@@ -1270,7 +1274,219 @@ async function enableCrossOriginIsolation() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// ?diag=1 输入诊断模式：记录按键 / 组合输入 / term.onData / 写 shell 队列 / shell 回显，
+// 供真实浏览器（Safari/Chrome + 中文输入法）复现打字问题时取证。
+// 不加 diag 时：不建面板、不注册监听、不定义 window.__sandboxDiag。
+// ---------------------------------------------------------------------------
+const DIAG_ON = new URLSearchParams(location.search).get("diag") === "1";
+const DIAG_MAX_ENTRIES = 1500;
+
+/** 控制字符转成可读形式（\r / \u0003），可打印字符（含中文）保持原样。 */
+function diagEscape(text) {
+  let out = "";
+  for (const ch of String(text)) {
+    const code = ch.codePointAt(0);
+    if (ch === "\\") out += "\\\\";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\t") out += "\\t";
+    else if (code < 0x20 || code === 0x7f) out += "\\u" + code.toString(16).padStart(4, "0");
+    else out += ch;
+  }
+  return out;
+}
+
+function diagSelectLog() {
+  if (!diag || !diag.logEl) return;
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(diag.logEl);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  } catch (err) {
+    /* 选中失败只影响手动复制体验，不影响日志 */
+  }
+}
+
+async function copyDiagLog() {
+  if (!diag) return;
+  const text = diag.api.log();
+  let ok = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (err) {
+    ok = false;
+  }
+  diag.api.lastCopy = ok
+    ? "clipboard.writeText ok length=" + text.length
+    : "clipboard.writeText 失败，已选中日志请手动复制";
+  diag.api.lastCopyState = ok ? "ok" : "fail-manual-selection";
+  if (!ok) diagSelectLog();
+  if (diag.hintEl) {
+    diag.hintEl.textContent = ok
+      ? "已复制 " + text.length + " 个字符到剪贴板。"
+      : "复制失败，请手动复制下方日志（已选中）。";
+  }
+}
+
+function downloadDiagLog() {
+  if (!diag) return;
+  const text = diag.api.log();
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "sandbox-diag-" + Date.now() + ".txt";
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (diag.hintEl) diag.hintEl.textContent = "已导出 " + text.length + " 个字符的 .txt 日志。";
+}
+
+function diagLogOnData(data) {
+  if (!diag) return;
+  diag.recentData = (diag.recentData + data).slice(-160);
+  diag.append(diag.stamp() + " term.onData data=" + JSON.stringify(diagEscape(data))
+    + " 累计=" + JSON.stringify(diagEscape(diag.recentData)));
+}
+
+function diagLogWrite(text) {
+  if (!diag) return;
+  const value = String(text);
+  diag.recentWrite = (diag.recentWrite + value).slice(-160);
+  const bytes = Array.from(new TextEncoder().encode(value));
+  diag.append(diag.stamp() + " shell 写入队列 bytes=[" + bytes.join(",") + "] text="
+    + JSON.stringify(diagEscape(value)) + " 累计=" + JSON.stringify(diagEscape(diag.recentWrite)));
+}
+
+function diagLogEcho(text) {
+  if (!diag) return;
+  const value = String(text);
+  diag.recentEcho = (diag.recentEcho + value).slice(-160);
+  diag.append(diag.stamp() + " shell 回显 echo text=" + JSON.stringify(diagEscape(value))
+    + " 累计=" + JSON.stringify(diagEscape(diag.recentEcho)));
+}
+
+function initDiag() {
+  if (diag) return;
+
+  const root = document.createElement("details");
+  root.id = "sandbox-diag";
+  root.className = "sandbox-diag";
+  root.open = true;
+
+  const summary = document.createElement("summary");
+  summary.className = "sandbox-diag-summary";
+  summary.textContent = "输入诊断日志（diag=1）";
+
+  const actions = document.createElement("div");
+  actions.className = "sandbox-diag-actions";
+
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "sandbox-diag-btn";
+  copyBtn.textContent = "复制日志";
+
+  const downloadBtn = document.createElement("button");
+  downloadBtn.type = "button";
+  downloadBtn.className = "sandbox-diag-btn";
+  downloadBtn.textContent = "下载 .txt";
+
+  const hintEl = document.createElement("p");
+  hintEl.className = "sandbox-diag-hint";
+  hintEl.textContent = "记录每一次按键、组合输入、term.onData、写入 shell 的字节与 shell 回显。";
+
+  const logEl = document.createElement("pre");
+  logEl.className = "sandbox-diag-log";
+
+  actions.appendChild(copyBtn);
+  actions.appendChild(downloadBtn);
+  root.appendChild(summary);
+  root.appendChild(actions);
+  root.appendChild(hintEl);
+  root.appendChild(logEl);
+
+  const entries = [];
+  const api = {
+    lastCopy: null,
+    lastCopyState: null,
+    log() {
+      return entries.join("\n");
+    }
+  };
+
+  let renderScheduled = false;
+  const render = () => {
+    renderScheduled = false;
+    logEl.textContent = entries.join("\n");
+    logEl.scrollTop = logEl.scrollHeight;
+  };
+  const append = (line) => {
+    entries.push(line);
+    if (entries.length > DIAG_MAX_ENTRIES) entries.splice(0, entries.length - DIAG_MAX_ENTRIES);
+    if (!renderScheduled) {
+      renderScheduled = true;
+      requestAnimationFrame(render);
+    }
+  };
+  const stamp = () => {
+    const d = new Date();
+    const pad = (n, width) => String(n).padStart(width || 2, "0");
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()) + "." + pad(d.getMilliseconds(), 3);
+  };
+
+  diag = {
+    entries,
+    logEl,
+    hintEl,
+    api,
+    append,
+    stamp,
+    recentData: "",
+    recentWrite: "",
+    recentEcho: ""
+  };
+  window.__sandboxDiag = api;
+
+  // 捕获阶段监听 #terminal：xterm 的 helper textarea 是它的子节点。
+  for (const type of ["keydown", "keypress", "keyup"]) {
+    TERMINAL_EL.addEventListener(type, (event) => {
+      if (!diag) return;
+      const caps = typeof event.getModifierState === "function" ? event.getModifierState("CapsLock") : false;
+      diag.append(stamp() + " " + type
+        + " key=" + JSON.stringify(diagEscape(event.key))
+        + " code=" + JSON.stringify(diagEscape(event.code))
+        + " keyCode=" + event.keyCode
+        + " shiftKey=" + Boolean(event.shiftKey)
+        + " capsLock=" + Boolean(caps)
+        + " isComposing=" + Boolean(event.isComposing));
+    }, true);
+  }
+  for (const type of ["compositionstart", "compositionupdate", "compositionend"]) {
+    TERMINAL_EL.addEventListener(type, (event) => {
+      if (!diag) return;
+      const data = event.data === null || event.data === undefined ? "" : event.data;
+      diag.append(stamp() + " " + type + " data=" + JSON.stringify(diagEscape(data)));
+    }, true);
+  }
+
+  copyBtn.addEventListener("click", () => {
+    copyDiagLog();
+  });
+  downloadBtn.addEventListener("click", downloadDiagLog);
+
+  document.body.appendChild(root);
+}
+
 async function main() {
+  if (DIAG_ON) initDiag();
   RESTART_BTN.addEventListener("click", reload);
 
   if (location.protocol === "file:") {
