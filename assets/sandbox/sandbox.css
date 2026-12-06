@@ -252,9 +252,10 @@ code,
   /* 覆盖在终端上方，不占流内高度：显示/隐藏不会触发 ResizeObserver → fit.fit()。 */
   position: absolute;
   left: 50%;
-  bottom: 0.75rem;
+  top: 0.75rem;
   transform: translateX(-50%);
-  z-index: 12;
+  /* 低于 .sandbox-card 的 z-index:10，blocking 卡片显示时提示条不会压住卡片与按钮。 */
+  z-index: 8;
   width: min(760px, calc(100% - 2rem));
   margin: 0;
   padding: 0.5rem 0.75rem;
@@ -262,10 +263,19 @@ code,
   border: 1px solid #3a4657;
   background: #1a2029;
   color: #dbe4ef;
+  font-family: inherit;
   font-size: 0.82rem;
   line-height: 1.5;
+  text-align: left;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 720px) {
+  .sandbox-notice {
+    max-height: 40vh;
+    overflow: auto;
+  }
 }
 
 .sandbox-notice[data-kind="warn"] {

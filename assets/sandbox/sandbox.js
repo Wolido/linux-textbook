@@ -40,6 +40,7 @@ let outputBuffer = "";
 let shellQueue = null;
 let shellWriting = false;
 let imeHintShown = false;
+let echoUnknownNoticeShown = false;
 
 const sandbox = {
   stage: state.stage,
@@ -214,7 +215,8 @@ function flushShellQueue() {
   if (!batch || !batch.texts.length) return;
   shellQueue = null;
   if (!shellAlive || shellExitShown) {
-    settleShellQueue(new Error("shell 已退出，输入未送达"));
+    // 注意：这里 shellQueue 已置空，必须直接结算当前 batch，不能再去读 shellQueue。
+    settleBatch(batch, new Error("shell 已退出，输入未送达"));
     return;
   }
   const text = batch.texts.join("");
@@ -260,10 +262,7 @@ function flushShellQueue() {
   Promise.resolve(pending).then(resolveAll, rejectAll).then(finish, finish);
 }
 
-function settleShellQueue(err) {
-  const batch = shellQueue;
-  shellQueue = null;
-  shellWriting = false;
+function settleBatch(batch, err) {
   if (!batch) return;
   batch.rejecters.forEach((reject) => {
     try {
@@ -272,7 +271,13 @@ function settleShellQueue(err) {
       console.error("[sandbox] 清理写队列时拒绝回调失败", rejectErr);
     }
   });
-  batch.resolvers.length = 0;
+}
+
+function settleShellQueue(err) {
+  const batch = shellQueue;
+  shellQueue = null;
+  shellWriting = false;
+  settleBatch(batch, err);
 }
 
 function reportShellWriteError(err) {
@@ -429,9 +434,16 @@ async function forceEchoOn() {
 }
 
 /** 回显自检：发现被关闭就尝试恢复，并把结果变成页面可见的提示。 */
-async function ensureEchoOn(reason) {
+async function ensureEchoOn(reason, notifyUnknown) {
   if (!shell || !kernel || !shellAlive) return null;
   const before = await readEchoState();
+  if (before === null) {
+    if (notifyUnknown && !echoUnknownNoticeShown) {
+      echoUnknownNoticeShown = true;
+      showNotice("暂时无法确认终端回显状态。若敲键看不见，请刷新页面或点“重启干净环境”。", "info");
+    }
+    return null;
+  }
   if (before !== false) return before;
   const ok = await forceEchoOn();
   if (ok) {
@@ -1197,7 +1209,7 @@ async function boot() {
   }
   if (commands.length && shellAlive && !echoRestored) await restoreEcho();
   // 就绪前统一自检一次：覆盖 ?cmd= 超时、命令 exit、case setup 失败等所有退出路径。
-  if (shellAlive) await ensureEchoOn("就绪前自检");
+  if (shellAlive) await ensureEchoOn("就绪前自检", true);
 
   if (shellAlive) {
     markReady(offline);
