@@ -57,6 +57,15 @@ linux-textbook/
 └── README.md
 ```
 
+## 怎么打开教材
+
+两种读法，按需要选：
+
+- **只想读书**：直接双击 `index.html`，用 `file://` 打开即可离线阅读，章节链接都能用。
+- **想边读边敲**：双击仓库根目录的 `打开教材.command`（macOS）或 `打开教材.bat`（Windows）。它会检查镜像、启动本地服务器并打开 `http://127.0.0.1:<端口>/index.html`，书里的「打开实验终端 →」就能用；端口被占用会自动顺延。
+
+`file://` 下沙箱为什么不启动：沙箱需要 COOP/COEP 跨源隔离响应头，只有本地服务器能发，`file://` 页面拿不到这些头。
+
 ## 本地预览
 
 ### 直接打开
@@ -71,10 +80,10 @@ linux-textbook/
 
 最省事的方式是双击启动脚本：
 
-- macOS：双击 `tools/启动沙箱.command`
-- Windows：双击 `tools/启动沙箱.bat`
+- macOS：双击根目录 `打开教材.command`（推荐，打开教材首页；也可以双击 `tools/启动沙箱.command` 直接进沙箱）
+- Windows：双击根目录 `打开教材.bat`（推荐；也可以双击 `tools/启动沙箱.bat` 直接进沙箱）
 
-脚本会检查镜像、缺了就下载，然后启动一个只监听 `127.0.0.1` 的本地服务器，并自动打开 `sandbox.html`。
+脚本会检查镜像、缺了就下载，然后启动一个只监听 `127.0.0.1` 的本地服务器，并自动打开 `index.html`（`tools/启动沙箱.*` 打开 `sandbox.html`）。
 
 启动脚本会优先使用 Python 3；如果机器上没有可用的 Python 3，会自动退回系统自带的 Perl 5（macOS 不用另装）。Python 3 与 Perl 任选其一即可，Windows 上推荐安装 Python 3。
 

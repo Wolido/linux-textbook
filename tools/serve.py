@@ -2,8 +2,9 @@
 """本地服务器：为浏览器里的 unkernel 沙箱提供 Range 请求与 COOP/COEP 头。
 
 只用 Python 标准库。用法：
-    python3 tools/serve.py [端口] [--open] [--distro=alpine]
+    python3 tools/serve.py [端口] [--open] [--open-page=index.html] [--distro=alpine]
 
+`--open-page` 指定打开/打印哪个页面（相对路径，缺省 sandbox.html）。
 根目录固定为仓库根（本文件所在目录的上一级）。默认端口 8766，被占用时
 自动向后找空闲端口。绑定 127.0.0.1，不对外网开放。
 """
@@ -167,15 +168,21 @@ def main():
     open_browser = "--open" in args
     distro = None
     port = DEFAULT_PORT
+    page = "sandbox.html"
 
     for arg in args:
         if arg.startswith("--distro="):
             distro = arg.split("=", 1)[1]
+        elif arg.startswith("--open-page="):
+            page = arg.split("=", 1)[1].strip().lstrip("/")
         elif arg.isdigit():
             port = int(arg)
 
+    if not page:
+        page = "sandbox.html"
+
     port = pick_port(port)
-    url = "http://127.0.0.1:%d/sandbox.html" % port
+    url = "http://127.0.0.1:%d/%s" % (port, page)
     if distro:
         url += "?distro=" + urllib.parse.quote(distro)
 

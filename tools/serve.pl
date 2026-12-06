@@ -2,8 +2,9 @@
 # 本地服务器：为浏览器里的 unkernel 沙箱提供 Range 请求与 COOP/COEP 头。
 #
 # 只用 Perl 5 核心模块。用法：
-#   perl tools/serve.pl [端口] [--open] [--distro=alpine]
+#   perl tools/serve.pl [端口] [--open] [--open-page=index.html] [--distro=alpine]
 #
+# `--open-page` 指定打开/打印哪个页面（相对路径，缺省 sandbox.html）。
 # 根目录固定为仓库根（本文件所在目录的上一级）。默认端口 8766，被占用时
 # 在 8766–8785 之间顺延。绑定 127.0.0.1，不对外网开放。
 #
@@ -252,18 +253,24 @@ sub handle_client {
 my $preferred = $DEFAULT_PORT;
 my $open_browser = 0;
 my $distro;
+my $page = 'sandbox.html';
 for my $arg (@ARGV) {
     if ($arg eq '--open') {
         $open_browser = 1;
     } elsif ($arg =~ /^--distro=(.*)$/s) {
         $distro = $1;
+    } elsif ($arg =~ /^--open-page=(.*)$/s) {
+        $page = $1;
+        $page =~ s{^/+}{};
+        $page =~ s/^\s+|\s+$//g;
     } elsif ($arg =~ /^\d+$/) {
         $preferred = $arg + 0;
     }
 }
+$page = 'sandbox.html' if $page eq '';
 
 my ($port, $listener) = pick_port($preferred);
-my $url = "http://127.0.0.1:$port/sandbox.html";
+my $url = "http://127.0.0.1:$port/$page";
 if (defined $distro && $distro ne '') {
     my $query = $distro;
     $query =~ s/([^A-Za-z0-9_.~-])/sprintf('%%%02X', ord($1))/ge;

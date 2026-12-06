@@ -5,6 +5,19 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
+# 打开哪个页面：--open-page=index.html（缺省 sandbox.html，保持向后兼容）。
+# 端口参数可选（缺省 8766，占用时由 serve.py/serve.pl 自动顺延）。
+$Port = 8766
+$OpenPage = "sandbox.html"
+foreach ($arg in $args) {
+    if ($arg -match '^--open-page=(.+)$') {
+        $OpenPage = $Matches[1].Trim().TrimStart('/')
+    } elseif ($arg -match '^\d+$') {
+        $Port = [int]$arg
+    }
+}
+if (-not $OpenPage) { $OpenPage = "sandbox.html" }
+
 $ToolsImage = Join-Path $Root "assets/sandbox/distros/debian-tools.erofs"
 $DebianImage = Join-Path $Root "assets/sandbox/distros/debian.erofs"
 $AlpineImage = Join-Path $Root "assets/sandbox/distros/alpine.erofs"
@@ -85,8 +98,8 @@ Write-Host "    关闭这个窗口，或按 Ctrl+C，服务器就会停止。"
 Write-Host ""
 
 if ($Python) {
-    & $Python (Join-Path $Root "tools/serve.py") 8766 --open "--distro=$Distro"
+    & $Python (Join-Path $Root "tools/serve.py") $Port --open "--open-page=$OpenPage" "--distro=$Distro"
 } else {
-    & $Perl.Source (Join-Path $Root "tools/serve.pl") 8766 --open "--distro=$Distro"
+    & $Perl.Source (Join-Path $Root "tools/serve.pl") $Port --open "--open-page=$OpenPage" "--distro=$Distro"
 }
 exit $LASTEXITCODE
