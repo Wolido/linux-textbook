@@ -978,11 +978,17 @@ function imeKeyDown(event) {
   // 组合态的修饰键组合不能当成字符补发：
   // ⌘/Alt 组合（含 ⌘V 粘贴）交给系统，一个字节都不补发；
   // Ctrl+A..Z 必须是控制字节 0x01..0x1a，不能混入字母。
-  if (event.metaKey || event.altKey) return false;
+  if (event.metaKey || event.altKey) {
+    // 组合进行中按系统快捷键会取消/带走组合，本次组合文本不再单独提交。
+    if (event.isComposing === true || imeComposing) imeForwarded += 1;
+    return false;
+  }
   if (event.ctrlKey) {
     const control = imeControlData(event.key);
     // Ctrl+V 是系统粘贴快捷键，必须 0 字节（同 ⌘V），不能当成 0x16 控制字节补发。
     if (control && control !== "\x16") sendImeData(control);
+    // 组合进行中的 Ctrl 组合同样意味着本次组合被接管，不得再把组合文本提交一次。
+    if (event.isComposing === true || imeComposing) imeForwarded += 1;
     return false;
   }
   const data = imeKeyData(event);
@@ -1037,21 +1043,31 @@ function imeCompositionEnd(event) {
   imePendingKey = null;
   imeComposingText = "";
   imePendingTextInput = false;
-  const data = typeof event.data === "string" ? event.data : "";
+  // 提交文本取值：event.data 非空优先；否则回退本次组合最后一次 compositionupdate 的文本；
+  // 仍为空再回退 compositionend 时刻的 textarea 值（真实 Safari 会出现 data="" 的形态）。
+  let data = typeof event.data === "string" ? event.data : "";
+  if (!data) data = composingText;
+  if (!data && typeof event.target.value === "string") data = event.target.value;
   // 决策顺序（不看时间）：
-  //   a. 组合内已逐键转发过字符 → 提交文本丢弃；
-  //   b. 提交文本与首键 pending 完全相等 → 首键字节已发，丢弃；
-  //   c. 提交文本恰好是「已发过的首键 + 浏览器报告的本次组合文本」→ 只写组合文本部分
-  //      （首键字节已发，不能整段重写，也不能把首键当成泄漏而丢掉本次组合的字）；
-  //   d. 其余 → 提交文本按 UTF-8 原样写一次（泄漏/取消组合后的合法提交不得丢字）。
+  //   1. 组合内已逐键转发过字符 → 提交文本丢弃；
+  //   2. 提交文本与首键 pending 完全相等 → 首键字节已发，丢弃；
+  //   3. 浏览器报告的本次组合文本以已发首键开头（组合文本吸收了首键）→ 只写
+  //      提交文本去掉该首键后的部分（真实 Chrome 拼音的 compositionupdate 形态）；
+  //   4. 提交文本恰好是「已发过的首键 + 浏览器报告的本次组合文本」（组合文本不含首键，
+  //      但提交文本含）→ 只写组合文本部分；
+  //   5. 其余 → 提交文本按 UTF-8 原样写一次（泄漏/取消组合后的合法提交不得丢字）。
   if (forwarded === 0 && data) {
     if (pending && data === pending) {
-      // (b) 首键即本次提交，已发过，丢弃。
-    } else if (pending && composingText && data === pending + composingText) {
-      // (c) 首键属于提交文本的前缀，但它已经发过；浏览器报告的组合文本尚未发过。
+      // (2) 首键即本次提交，已发过，丢弃。
+    } else if (pending && composingText && composingText.startsWith(pending)) {
+      // (3) 首键已发且被组合文本吸收，不能整段重写，也不能把首键当提交丢掉。
+      const rest = data.slice(pending.length);
+      if (rest) sendImeData(rest);
+    } else if (pending && data === pending + composingText) {
+      // (4) 首键属于提交文本的前缀，但它已经发过；浏览器报告的组合文本尚未发过。
       sendImeData(composingText);
     } else {
-      // (d) pending 是上一轮的泄漏或与本组合无关，提交文本必须原样写一次。
+      // (5) pending 是上一轮的泄漏或与本组合无关，提交文本必须原样写一次。
       sendImeData(data);
     }
   }
