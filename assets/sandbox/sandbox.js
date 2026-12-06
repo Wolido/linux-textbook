@@ -42,16 +42,19 @@ let shellWriting = false;
 let imeHintShown = false;
 // IME 组合态补偿：本次组合内已按 keydown 补发的按键数（去重依据），
 // 以及提交后需要吞掉的重复 input（xterm 的提交路径）。
-// imeComposing 标记组合是否仍在进行；imePendingKey 记录「非组合态 229 keydown」
-// 已转发的那个首键字符（单一 pending），它是否属于随后的组合由组合自身的
-// compositionend.data 前缀归因决定，不依赖任何墙钟时间窗。
+// imeComposing 标记组合是否仍在进行；imePendingKey 只记录「组合开始前那一次可打印
+// 229 keydown」已发出的字符（单一 pending），任何新的 keydown 都替换/清空它，
+// compositionend 后清空，不依赖任何墙钟时间窗。
 let imeForwarded = 0;
 let imeComposing = false;
 let imePendingKey = null;
+// 浏览器报告的本次组合当前文本（compositionupdate），用于结构性核对提交文本。
+let imeComposingText = "";
 // 不可读的 229 keydown 等待浏览器默认文本插入的 input 事件（自己写一次，防双发）。
 let imePendingTextInput = false;
+// compositionend 之后，下一条匹配的 insertCompositionText / isComposing input 属于
+// 同一次提交的重复写入，吞掉一次；由下一条 keydown 复位（结构性一次性标记，无定时器）。
 let imeSwallowInput = false;
-let imeSwallowTimer = null;
 let echoUnknownNoticeShown = false;
 let diag = null;
 
@@ -889,6 +892,7 @@ function initTerminal() {
   // 并在 compositionend 时按「本次组合是否已补发」决定提交文本，避免双发。
   term.attachCustomKeyEventHandler(imeKeyDown);
   window.addEventListener("compositionstart", imeCompositionStart, true);
+  window.addEventListener("compositionupdate", imeCompositionUpdate, true);
   window.addEventListener("compositionend", imeCompositionEnd, true);
   window.addEventListener("input", imeInput, true);
 
@@ -962,11 +966,14 @@ function imeKeyDown(event) {
     return true;
   }
   if (event.type === "keypress") {
-    // 不可读 229 keydown 的默认文本插入还会再触发一次 keypress（char），
-    // 它与随后 input 事件的写入各一次就是双发；这里拦住 keypress，只让 input 写一次。
-    return !imePendingTextInput;
+    // 只拦组合态 keypress（keyCode===229）与不可读 229 keydown 的默认文本插入，
+    // 其余 keypress 必须放行：英文 ABC 输入源下 Shift+字母的 keypress 是大写 A–Z 的唯一路径。
+    return !(event.keyCode === 229 || imePendingTextInput);
   }
   if (event.type !== "keydown") return true;
+  // 任何新的 keydown 都不能沿用上一轮的首键 pending 与一次性吞事件标记。
+  imePendingKey = null;
+  imeSwallowInput = false;
   if (event.isComposing !== true && event.keyCode !== 229) return true;
   // 组合态的修饰键组合不能当成字符补发：
   // ⌘/Alt 组合（含 ⌘V 粘贴）交给系统，一个字节都不补发；
@@ -984,14 +991,16 @@ function imeKeyDown(event) {
       imeForwarded += 1;
       imeComposing = true;
     } else {
-      // 组合开始前的首键：记为单一 pending，等 compositionend.data 前缀归因。
+      // 组合开始前的那次可打印 229 keydown：记为单一 pending，由 compositionend 决策去重。
       imePendingKey = data;
     }
     sendImeData(data);
-  } else if (event.keyCode === 229) {
-    // 无法识别的 229 keydown 不交还 xterm 的 229 补偿路径（_handleAnyTextareaChanges）：
+  } else if (event.keyCode === 229 && event.isComposing !== true) {
+    // 无法识别的非组合态 229 keydown 不交还 xterm 的 229 补偿路径（_handleAnyTextareaChanges）：
     // 那条路径与浏览器的默认文本插入（xterm 的 _inputEvent）各写一次，同一次按键会变成
     // 两个字节。这里改为标记 pending，由 imeInput 把默认插入的文本只写一次。
+    // 组合进行中（isComposing===true）的不可读 229 keydown 不置位：组合文本由浏览器
+    // 的 composition 事件驱动，绝不能把 insertCompositionText 当成默认文本插入接管。
     // 代价：只改 textarea 值、既不发 composition 事件也不发 input 事件的输入法不再有字节。
     imePendingTextInput = true;
   }
@@ -1008,51 +1017,71 @@ function imeCompositionStart(event) {
     imePendingKey = null;
   }
   imeComposing = true;
+  imeComposingText = typeof event.data === "string" ? event.data : "";
   imePendingTextInput = false;
   imeSwallowInput = false;
+}
+
+function imeCompositionUpdate(event) {
+  if (!isTerminalTextarea(event.target)) return;
+  imeComposingText = typeof event.data === "string" ? event.data : "";
 }
 
 function imeCompositionEnd(event) {
   if (!isTerminalTextarea(event.target)) return;
   const forwarded = imeForwarded;
   const pending = imePendingKey;
+  const composingText = imeComposingText;
   imeForwarded = 0;
   imeComposing = false;
   imePendingKey = null;
+  imeComposingText = "";
   imePendingTextInput = false;
   const data = typeof event.data === "string" ? event.data : "";
-  // 归因（不看时间）：提交文本以 pending 首键为前缀 → 该首键属于本次组合，它的字节已经发过，
-  // 只补发提交文本里尚未转发的剩余部分；否则 pending 是上一轮的泄漏，本次组合从未转发，
-  // 提交文本必须原样写一次。组合内已逐键补发过（forwarded>0）时一律不再写，防双发。
-  const attributed = !!pending && !!data && data.indexOf(pending) === 0;
-  const rest = attributed ? data.slice(pending.length) : data;
-  if (forwarded === 0 && rest) sendImeData(rest);
+  // 决策顺序（不看时间）：
+  //   a. 组合内已逐键转发过字符 → 提交文本丢弃；
+  //   b. 提交文本与首键 pending 完全相等 → 首键字节已发，丢弃；
+  //   c. 提交文本恰好是「已发过的首键 + 浏览器报告的本次组合文本」→ 只写组合文本部分
+  //      （首键字节已发，不能整段重写，也不能把首键当成泄漏而丢掉本次组合的字）；
+  //   d. 其余 → 提交文本按 UTF-8 原样写一次（泄漏/取消组合后的合法提交不得丢字）。
+  if (forwarded === 0 && data) {
+    if (pending && data === pending) {
+      // (b) 首键即本次提交，已发过，丢弃。
+    } else if (pending && composingText && data === pending + composingText) {
+      // (c) 首键属于提交文本的前缀，但它已经发过；浏览器报告的组合文本尚未发过。
+      sendImeData(composingText);
+    } else {
+      // (d) pending 是上一轮的泄漏或与本组合无关，提交文本必须原样写一次。
+      sendImeData(data);
+    }
+  }
   // 清空 textarea，让 xterm 自己的 compositionend 提交路径拿到空串（不再重复写入）。
   if (event.target.value) event.target.value = "";
-  // 同一次提交后面可能紧跟一个 insertText 的 input 事件，吞掉它以免双发；
-  // 若没有该事件，超时自动复位，不影响之后的粘贴等正常 input。
+  // 结构性去重：同一次提交后面若紧跟一条 insertCompositionText / isComposing 的 input，
+  // 它是同一次提交的重复，吞掉一次；标记由下一条 keydown 复位，不使用墙钟定时窗。
   imeSwallowInput = true;
-  if (imeSwallowTimer !== null) clearTimeout(imeSwallowTimer);
-  imeSwallowTimer = setTimeout(() => {
-    imeSwallowTimer = null;
-    imeSwallowInput = false;
-  }, 300);
 }
 
 function imeInput(event) {
   if (!isTerminalTextarea(event.target)) return;
-  if (imePendingTextInput) {
-    // 不可读 229 keydown 的默认文本插入：自己写一次并吞掉事件，
-    // 不交给 xterm 的 _inputEvent / 229 补偿路径（二者各写一次会双发）。
+  if (
+    imePendingTextInput &&
+    event.inputType === "insertText" &&
+    typeof event.data === "string" &&
+    event.data.length > 0 &&
+    event.isComposing !== true
+  ) {
+    // 不可读 229 keydown 的默认文本插入：自己写一次并吞掉事件。
+    // 只接管这一种可安全识别的形态；insertCompositionText 一律交回 xterm。
     imePendingTextInput = false;
     event.stopImmediatePropagation();
     event.preventDefault();
-    const data = typeof event.data === "string" ? event.data : event.target.value;
     if (event.target.value) event.target.value = "";
-    if (data) sendImeData(data);
+    sendImeData(event.data);
     return;
   }
   if (!imeSwallowInput) return;
+  if (event.inputType !== "insertCompositionText" && event.isComposing !== true) return;
   imeSwallowInput = false;
   // 这次 input 是刚被处理过的组合提交的重复，丢弃并且不让 textarea 残留旧值。
   event.stopImmediatePropagation();
