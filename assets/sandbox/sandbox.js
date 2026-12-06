@@ -42,7 +42,13 @@ let shellWriting = false;
 let imeHintShown = false;
 // IME 组合态补偿：本次组合内已按 keydown 补发的按键数（去重依据），
 // 以及提交后需要吞掉的重复 input（xterm 的提交路径）。
+// imeComposing 标记组合是否仍在进行；imePendingAt 记录「组合态之外」补发的时刻，
+// 用于判断该补发是否属于紧接着开始的下一次组合（否则是孤立的泄漏计数）。
 let imeForwarded = 0;
+let imeComposing = false;
+let imePendingAt = 0;
+// 组合开始前补发的按键仍算本次组合的时间窗（同一按键的 keydown 通常早于 compositionstart 几毫秒）。
+const IME_PENDING_ATTACH_MS = 80;
 let imeSwallowInput = false;
 let imeSwallowTimer = null;
 let echoUnknownNoticeShown = false;
@@ -926,6 +932,13 @@ function sendImeData(data) {
   term.input(data, true);
 }
 
+/** 组合态 Ctrl + 字母 → 控制字节 0x01..0x1a；其余 Ctrl 组合返回空串（不补发）。 */
+function imeControlData(key) {
+  if (typeof key !== "string" || key.length !== 1) return "";
+  const code = key.toLowerCase().charCodeAt(0);
+  return code >= 0x61 && code <= 0x7a ? String.fromCharCode(code - 0x60) : "";
+}
+
 /** 组合态按键取值：可打印 ASCII 单字符 / Enter / Backspace；其余返回空串（不补发）。 */
 function imeKeyData(event) {
   const key = event.key;
@@ -944,19 +957,40 @@ function imeKeyData(event) {
 function imeKeyDown(event) {
   if (event.type !== "keydown") return true;
   if (event.isComposing !== true && event.keyCode !== 229) return true;
+  // 组合态的修饰键组合不能当成字符补发：
+  // ⌘/Alt 组合（含 ⌘V 粘贴）交给系统，一个字节都不补发；
+  // Ctrl+A..Z 必须是控制字节 0x01..0x1a，不能混入字母。
+  if (event.metaKey || event.altKey) return false;
+  if (event.ctrlKey) {
+    const control = imeControlData(event.key);
+    // Ctrl+V 是系统粘贴快捷键，必须 0 字节（同 ⌘V），不能当成 0x16 控制字节补发。
+    if (control && control !== "\x16") sendImeData(control);
+    return false;
+  }
   const data = imeKeyData(event);
   if (data) {
     imeForwarded += 1;
+    // isComposing 的按键证明组合仍在进行；否则它可能是组合开始前的第一个按键。
+    if (event.isComposing === true) imeComposing = true;
+    else imePendingAt = Date.now();
     sendImeData(data);
+  } else if (event.keyCode === 229) {
+    // 无法识别的 229 keydown 交还 xterm 的 229 补偿路径（_handleAnyTextareaChanges），
+    // 兼容只改 textarea 值、不发 composition 事件的输入法；已识别按键仍由上面补发。
+    return true;
   }
-  // 组合态一律不交给 xterm：它本来也产不出数据，交出去只会与补发重复。
+  // 组合态其余按键一律不交给 xterm：它本来也产不出数据，交出去只会与补发重复。
   return false;
 }
 
 function imeCompositionStart(event) {
   if (!isTerminalTextarea(event.target)) return;
-  // 注意：首个 229 keydown 可能早于 compositionstart，所以已补发计数不在这里清零，
-  // 只在 compositionend（消费完）清零，避免首个字符的计数丢失导致重复提交。
+  // 计数失效：上一次组合没有 compositionend 收尾（Escape 取消、或 229 keydown 泄漏）时，
+  // 新组合必须从 0 重新计数，否则后续合法提交会被旧计数永久吞掉。
+  // 但首个 229 keydown 常早于 compositionstart：只有它距现在足够近（同一次按键）
+  // 才保留计数，避免首个字符的计数丢失导致重复提交。
+  if (imeComposing || Date.now() - imePendingAt > IME_PENDING_ATTACH_MS) imeForwarded = 0;
+  imeComposing = true;
   imeSwallowInput = false;
 }
 
@@ -964,6 +998,8 @@ function imeCompositionEnd(event) {
   if (!isTerminalTextarea(event.target)) return;
   const forwarded = imeForwarded;
   imeForwarded = 0;
+  imeComposing = false;
+  imePendingAt = 0;
   const data = typeof event.data === "string" ? event.data : "";
   // 去重：本次组合已经逐键补发过 → 提交文本一律不再写（data 可能被输入法改写成 a'bc）；
   // 一个都没补发（键值不可识别等降级情形）→ 提交文本按原样写一次。
