@@ -40,6 +40,11 @@ let outputBuffer = "";
 let shellQueue = null;
 let shellWriting = false;
 let imeHintShown = false;
+// IME 组合态补偿：本次组合内已按 keydown 补发的按键数（去重依据），
+// 以及提交后需要吞掉的重复 input（xterm 的提交路径）。
+let imeForwarded = 0;
+let imeSwallowInput = false;
+let imeSwallowTimer = null;
 let echoUnknownNoticeShown = false;
 let diag = null;
 
@@ -871,11 +876,19 @@ function initTerminal() {
   fit.fit();
   term.focus();
 
-  // 只做提示，不改键盘处理：IME 组合态会接管 keypress，而 xterm 的大写 A-Z 依赖 keypress。
+  // 输入法（IME）组合态补偿：中文拼音输入法下 keydown 带 keyCode=229、且没有 keypress，
+  // xterm 因此一个字节也不发；Space/Enter 还会被输入法拿去选候选，整条命令被吞。
+  // 这里在组合态按 keydown 的 event.key 补发单字符（一次按键一个字节），
+  // 并在 compositionend 时按「本次组合是否已补发」决定提交文本，避免双发。
+  term.attachCustomKeyEventHandler(imeKeyDown);
+  window.addEventListener("compositionstart", imeCompositionStart, true);
+  window.addEventListener("compositionend", imeCompositionEnd, true);
+  window.addEventListener("input", imeInput, true);
+
   TERMINAL_EL.addEventListener("compositionstart", () => {
     if (state.stage !== "ready" || imeHintShown) return;
     imeHintShown = true;
-    showNotice("检测到输入法正在组合输入：大写字母可能不会直接上屏。请切换到英文输入法（如 ABC）后再敲命令；若你已在英文输入法下且小写正常，可忽略本提示。", "warn");
+    showNotice("检测到输入法正在组合输入：现在组合态下的按键会自动按英文原样上屏（一次按键一个字节），不必先切换输入法；中文候选词不会自动送进终端，要输入中文命令时再切换输入法。", "warn");
   }, true);
 
   const observer = new ResizeObserver(() => {
@@ -901,6 +914,79 @@ function initTerminal() {
       /* 忽略 */
     }
   });
+}
+
+function isTerminalTextarea(node) {
+  return !!(node && node.tagName === "TEXTAREA" && TERMINAL_EL.contains(node));
+}
+
+/** 把 IME 组合态识别出的数据交给 xterm 的 onData 通路（与正常按键完全同一条写队列）。 */
+function sendImeData(data) {
+  if (!term || !data) return;
+  term.input(data, true);
+}
+
+/** 组合态按键取值：可打印 ASCII 单字符 / Enter / Backspace；其余返回空串（不补发）。 */
+function imeKeyData(event) {
+  const key = event.key;
+  if (key === "Enter") return "\r";
+  if (key === "Backspace") return "\x7f";
+  if (typeof key !== "string" || key.length !== 1) return "";
+  const code = key.charCodeAt(0);
+  return code >= 0x20 && code <= 0x7e ? key : "";
+}
+
+/**
+ * xterm 键盘钩子。只在组合态（isComposing 或 keyCode===229）接管；
+ * 其余按键返回 true，完全走 xterm 原有通路（英文输入法行为不变）。
+ * 必须只处理 keydown：xterm 的 keyup/keypress 也会调用本钩子。
+ */
+function imeKeyDown(event) {
+  if (event.type !== "keydown") return true;
+  if (event.isComposing !== true && event.keyCode !== 229) return true;
+  const data = imeKeyData(event);
+  if (data) {
+    imeForwarded += 1;
+    sendImeData(data);
+  }
+  // 组合态一律不交给 xterm：它本来也产不出数据，交出去只会与补发重复。
+  return false;
+}
+
+function imeCompositionStart(event) {
+  if (!isTerminalTextarea(event.target)) return;
+  // 注意：首个 229 keydown 可能早于 compositionstart，所以已补发计数不在这里清零，
+  // 只在 compositionend（消费完）清零，避免首个字符的计数丢失导致重复提交。
+  imeSwallowInput = false;
+}
+
+function imeCompositionEnd(event) {
+  if (!isTerminalTextarea(event.target)) return;
+  const forwarded = imeForwarded;
+  imeForwarded = 0;
+  const data = typeof event.data === "string" ? event.data : "";
+  // 去重：本次组合已经逐键补发过 → 提交文本一律不再写（data 可能被输入法改写成 a'bc）；
+  // 一个都没补发（键值不可识别等降级情形）→ 提交文本按原样写一次。
+  if (forwarded === 0 && data) sendImeData(data);
+  // 清空 textarea，让 xterm 自己的 compositionend 提交路径拿到空串（不再重复写入）。
+  if (event.target.value) event.target.value = "";
+  // 同一次提交后面可能紧跟一个 insertText 的 input 事件，吞掉它以免双发；
+  // 若没有该事件，超时自动复位，不影响之后的粘贴等正常 input。
+  imeSwallowInput = true;
+  if (imeSwallowTimer !== null) clearTimeout(imeSwallowTimer);
+  imeSwallowTimer = setTimeout(() => {
+    imeSwallowTimer = null;
+    imeSwallowInput = false;
+  }, 300);
+}
+
+function imeInput(event) {
+  if (!imeSwallowInput || !isTerminalTextarea(event.target)) return;
+  imeSwallowInput = false;
+  // 这次 input 是刚被处理过的组合提交的重复，丢弃并且不让 textarea 残留旧值。
+  event.stopImmediatePropagation();
+  event.preventDefault();
+  if (event.target.value) event.target.value = "";
 }
 
 function finishSetup() {
