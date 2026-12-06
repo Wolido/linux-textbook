@@ -1165,7 +1165,7 @@ async function boot() {
     write(chunk) {
       const text = decoder.decode(chunk, { stream: true });
       if (!text) return;
-      if (diag) diagLogEcho(text);
+      if (diag) diagLogEcho(text, outputMode);
       if (outputMode === "live") {
         handleLiveText(text);
       } else {
@@ -1281,6 +1281,8 @@ async function enableCrossOriginIsolation() {
 // ---------------------------------------------------------------------------
 const DIAG_ON = new URLSearchParams(location.search).get("diag") === "1";
 const DIAG_MAX_ENTRIES = 1500;
+// 面板只渲染尾部若干条，避免满量后每帧重排整段文本；完整 entries 仍供 log()/导出。
+const DIAG_RENDER_TAIL = 200;
 
 /** 控制字符转成可读形式（\r / \u0003），可打印字符（含中文）保持原样。 */
 function diagEscape(text) {
@@ -1295,6 +1297,19 @@ function diagEscape(text) {
     else out += ch;
   }
   return out;
+}
+
+/** 只转义一次再加引号（不再套 JSON.stringify，日志里不会出现 \\u001b、\\r 这类二次转义）。 */
+function diagQuote(text) {
+  return "\"" + diagEscape(text).replace(/"/g, "\\\"") + "\"";
+}
+
+/** 剥掉 ANSI 转义序列（CSI / OSC / 其他 ESC 序列），累计字段只保留真实字符。 */
+function diagStripAnsi(text) {
+  return String(text)
+    .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, "")
+    .replace(/\u001b\[[0-?]*[ -\/]*[@-~]/g, "")
+    .replace(/\u001b[@-_]/g, "");
 }
 
 function diagSelectLog() {
@@ -1353,8 +1368,8 @@ function downloadDiagLog() {
 function diagLogOnData(data) {
   if (!diag) return;
   diag.recentData = (diag.recentData + data).slice(-160);
-  diag.append(diag.stamp() + " term.onData data=" + JSON.stringify(diagEscape(data))
-    + " 累计=" + JSON.stringify(diagEscape(diag.recentData)));
+  diag.append(diag.stamp() + " term.onData data=" + diagQuote(data)
+    + " 累计=" + diagQuote(diagStripAnsi(diag.recentData)));
 }
 
 function diagLogWrite(text) {
@@ -1363,15 +1378,17 @@ function diagLogWrite(text) {
   diag.recentWrite = (diag.recentWrite + value).slice(-160);
   const bytes = Array.from(new TextEncoder().encode(value));
   diag.append(diag.stamp() + " shell 写入队列 bytes=[" + bytes.join(",") + "] text="
-    + JSON.stringify(diagEscape(value)) + " 累计=" + JSON.stringify(diagEscape(diag.recentWrite)));
+    + diagQuote(value) + " 累计=" + diagQuote(diagStripAnsi(diag.recentWrite)));
 }
 
-function diagLogEcho(text) {
+function diagLogEcho(text, mode) {
   if (!diag) return;
   const value = String(text);
   diag.recentEcho = (diag.recentEcho + value).slice(-160);
-  diag.append(diag.stamp() + " shell 回显 echo text=" + JSON.stringify(diagEscape(value))
-    + " 累计=" + JSON.stringify(diagEscape(diag.recentEcho)));
+  // buffer 模式（案例准备阶段）这段文本并未写进终端，标签不能写成「回显」。
+  const label = mode === "live" ? "shell 回显 echo（已写进终端）" : "shell 输出 output（buffer 模式，未写进终端）";
+  diag.append(diag.stamp() + " " + label + " text=" + diagQuote(value)
+    + " 累计=" + diagQuote(diagStripAnsi(diag.recentEcho)));
 }
 
 function initDiag() {
@@ -1425,7 +1442,7 @@ function initDiag() {
   let renderScheduled = false;
   const render = () => {
     renderScheduled = false;
-    logEl.textContent = entries.join("\n");
+    logEl.textContent = entries.slice(-DIAG_RENDER_TAIL).join("\n");
     logEl.scrollTop = logEl.scrollHeight;
   };
   const append = (line) => {
@@ -1479,8 +1496,20 @@ function initDiag() {
 
   copyBtn.addEventListener("click", () => {
     copyDiagLog();
+    if (term) term.focus();
   });
-  downloadBtn.addEventListener("click", downloadDiagLog);
+  downloadBtn.addEventListener("click", () => {
+    downloadDiagLog();
+    if (term) term.focus();
+  });
+  // 与 #sandbox-notice 一致：mousedown 不抢焦点（也不影响 details 的展开/折叠），
+  // 动作结束后把焦点还给 xterm，否则用户继续打字会“完全没反应”。
+  for (const el of [summary, copyBtn, downloadBtn]) {
+    el.addEventListener("mousedown", (event) => event.preventDefault());
+  }
+  summary.addEventListener("click", () => {
+    if (term) term.focus();
+  });
 
   document.body.appendChild(root);
 }
