@@ -50,6 +50,12 @@ let imeComposing = false;
 let imePendingKey = null;
 // 浏览器报告的本次组合当前文本（compositionupdate），用于结构性核对提交文本。
 let imeComposingText = "";
+// 组合内发生过 Ctrl/Meta/Alt 接管（一次性）：compositionend 的 event.data 为空
+// （Safari 空提交形态）时不再做三源回退，直接丢弃并复位。
+let imeTakenOver = false;
+// 组合被 Escape 或 window.blur 打断过（一次性）：下一次 compositionstart 属于旧组合，
+// 必须清零已转发计数与 pending；否则视为同一组合重启，保留去重依据。
+let imeCancelled = false;
 // 不可读的 229 keydown 等待浏览器默认文本插入的 input 事件（自己写一次，防双发）。
 let imePendingTextInput = false;
 // compositionend 之后，下一条匹配的 insertCompositionText / isComposing input 属于
@@ -895,6 +901,7 @@ function initTerminal() {
   window.addEventListener("compositionupdate", imeCompositionUpdate, true);
   window.addEventListener("compositionend", imeCompositionEnd, true);
   window.addEventListener("input", imeInput, true);
+  window.addEventListener("blur", imeWindowBlur, true);
 
   TERMINAL_EL.addEventListener("compositionstart", () => {
     if (state.stage !== "ready" || imeHintShown) return;
@@ -944,6 +951,16 @@ function imeControlData(key) {
   return code >= 0x61 && code <= 0x7a ? String.fromCharCode(code - 0x60) : "";
 }
 
+/** 纯 ASCII 可见字符（每字符码位 0x20–0x7E）：只有这种组合文本才能可靠地按前缀去重。 */
+function imeIsPlainAscii(text) {
+  if (typeof text !== "string" || !text) return false;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x20 || code > 0x7e) return false;
+  }
+  return true;
+}
+
 /** 组合态按键取值：可打印 ASCII 单字符 / Enter / Backspace；其余返回空串（不补发）。 */
 function imeKeyData(event) {
   const key = event.key;
@@ -979,17 +996,22 @@ function imeKeyDown(event) {
   // ⌘/Alt 组合（含 ⌘V 粘贴）交给系统，一个字节都不补发；
   // Ctrl+A..Z 必须是控制字节 0x01..0x1a，不能混入字母。
   if (event.metaKey || event.altKey) {
-    // 组合进行中按系统快捷键会取消/带走组合，本次组合文本不再单独提交。
-    if (event.isComposing === true || imeComposing) imeForwarded += 1;
+    // 组合进行中按系统快捷键会带走组合：只记「被接管」，不碰已转发计数
+    // （不产字节的修饰键不得让其后的合法提交被当成重复丢弃）。
+    if (event.isComposing === true || imeComposing) imeTakenOver = true;
     return false;
   }
   if (event.ctrlKey) {
     const control = imeControlData(event.key);
     // Ctrl+V 是系统粘贴快捷键，必须 0 字节（同 ⌘V），不能当成 0x16 控制字节补发。
     if (control && control !== "\x16") sendImeData(control);
-    // 组合进行中的 Ctrl 组合同样意味着本次组合被接管，不得再把组合文本提交一次。
-    if (event.isComposing === true || imeComposing) imeForwarded += 1;
+    // 组合进行中的 Ctrl 组合同样意味着本次组合被接管（同上，不计入 imeForwarded）。
+    if (event.isComposing === true || imeComposing) imeTakenOver = true;
     return false;
+  }
+  if (event.key === "Escape" && (event.isComposing === true || imeComposing)) {
+    // Escape 取消组合：下一次 compositionstart 属于旧组合（45/30）。
+    imeCancelled = true;
   }
   const data = imeKeyData(event);
   if (data) {
@@ -1014,16 +1036,26 @@ function imeKeyDown(event) {
   return false;
 }
 
+/** 窗口失焦会带走浏览器侧的组合：标记为被打断，下一次 compositionstart 从 0 重新计数。 */
+function imeWindowBlur() {
+  if (imeComposing) imeCancelled = true;
+}
+
 function imeCompositionStart(event) {
   if (!isTerminalTextarea(event.target)) return;
-  // 上一次组合没有 compositionend 收尾（Escape 取消等）时，计数与 pending 都属于旧组合，
-  // 新组合必须从 0 重新计数，否则后续合法提交会被旧计数永久吞掉。
-  if (imeComposing) {
+  if (imeComposing && imeCancelled) {
+    // 组合已在途中被 Escape / window.blur 打断：计数与 pending 都属于旧组合，
+    // 新组合必须从 0 重新计数，否则后续合法提交会被旧计数永久吞掉。
     imeForwarded = 0;
     imePendingKey = null;
+    imeComposingText = "";
+  } else if (!imeComposing) {
+    imeComposingText = typeof event.data === "string" ? event.data : "";
   }
+  // 否则为同一组合的重启：保留 imeForwarded 与 imeComposingText，同一个字符不再写第二次。
   imeComposing = true;
-  imeComposingText = typeof event.data === "string" ? event.data : "";
+  imeTakenOver = false;
+  imeCancelled = false;
   imePendingTextInput = false;
   imeSwallowInput = false;
 }
@@ -1038,16 +1070,20 @@ function imeCompositionEnd(event) {
   const forwarded = imeForwarded;
   const pending = imePendingKey;
   const composingText = imeComposingText;
+  const takenOver = imeTakenOver;
   imeForwarded = 0;
   imeComposing = false;
   imePendingKey = null;
   imeComposingText = "";
   imePendingTextInput = false;
+  imeTakenOver = false;
+  imeCancelled = false;
   // 提交文本取值：event.data 非空优先；否则回退本次组合最后一次 compositionupdate 的文本；
   // 仍为空再回退 compositionend 时刻的 textarea 值（真实 Safari 会出现 data="" 的形态）。
+  // 例外：组合内发生过 Ctrl/Meta/Alt 接管时不得回退（那会把被取消的组合文本写进 shell）。
   let data = typeof event.data === "string" ? event.data : "";
-  if (!data) data = composingText;
-  if (!data && typeof event.target.value === "string") data = event.target.value;
+  if (!data && !takenOver) data = composingText;
+  if (!data && !takenOver && typeof event.target.value === "string") data = event.target.value;
   // 决策顺序（不看时间）：
   //   1. 组合内已逐键转发过字符 → 提交文本丢弃；
   //   2. 提交文本与首键 pending 完全相等 → 首键字节已发，丢弃；
@@ -1059,8 +1095,14 @@ function imeCompositionEnd(event) {
   if (forwarded === 0 && data) {
     if (pending && data === pending) {
       // (2) 首键即本次提交，已发过，丢弃。
-    } else if (pending && composingText && composingText.startsWith(pending)) {
+    } else if (
+      pending && composingText &&
+      imeIsPlainAscii(pending) && imeIsPlainAscii(composingText) &&
+      composingText.startsWith(pending) && data.startsWith(pending)
+    ) {
       // (3) 首键已发且被组合文本吸收，不能整段重写，也不能把首键当提交丢掉。
+      // 只对纯 ASCII 成立：非 ASCII 的 composingText 以 pending 开头时无法区分
+      // 「吸收」与「泄漏首键 + 无关提交」（41），交给 (4)/(5) 整段写。
       const rest = data.slice(pending.length);
       if (rest) sendImeData(rest);
     } else if (pending && data === pending + composingText) {
