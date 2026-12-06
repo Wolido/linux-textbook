@@ -65,7 +65,7 @@ usable_py() {
   local name="$1" path
   path="$(command -v "$name" 2>/dev/null)" || return 1
   # 只跳过 macOS 自带的 /usr/bin/python3 这个 CLT 壳；python.org/Homebrew 的 Python 正常使用。
-  if [ "$path" = "/usr/bin/python3" ] && ! xcode-select -p >/dev/null 2>&1; then
+  if [ "$(uname)" = "Darwin" ] && [ "$path" = "/usr/bin/python3" ] && ! xcode-select -p >/dev/null 2>&1; then
     echo "==> 跳过 /usr/bin/python3（Xcode 命令行工具未安装，运行它会弹出安装提示）。"
     return 1
   fi

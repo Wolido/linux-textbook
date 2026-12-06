@@ -504,8 +504,8 @@ function showFileCard() {
     blocking: true,
     body: [
       "沙箱里的 Linux 需要浏览器提供 SharedArrayBuffer，而浏览器只在 http://127.0.0.1 这类“安全且同源隔离”的页面里开放它。直接双击 HTML（file://）时，内核文件既读不到，也拿不到共享内存，所以这里不启动终端。",
-      "在仓库根目录运行：",
-      { pre: "python3 tools/serve.py" },
+      "在仓库根目录运行下面任意一条（有 Python 用第一行，只有 Perl 也行，macOS 自带 Perl）：",
+      { pre: "python3 tools/serve.py\nperl tools/serve.pl" },
       "然后在浏览器打开 http://127.0.0.1:8766/sandbox.html。",
       "macOS：双击仓库里的 tools/启动沙箱.command；Windows：双击 tools/启动沙箱.bat。脚本会检查镜像、启动服务器并自动打开本页。",
       { muted: "如果你只是想读教材：关掉这个页面即可。每一节的命令与输出在正文里都有完整文字说明，不需要沙箱也能学。" }
