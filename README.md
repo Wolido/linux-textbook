@@ -78,14 +78,19 @@ linux-textbook/
 
 启动脚本会优先使用 Python 3；如果机器上没有可用的 Python 3，会自动退回系统自带的 Perl 5（macOS 不用另装）。Python 3 与 Perl 任选其一即可，Windows 上推荐安装 Python 3。
 
-也可以手动启动：
+也可以手动启动，两种方式任选其一：
 
 ```sh
 bash tools/fetch-image.sh          # 首次运行，默认下载 debian-tools（约 98 MB）
+
+# 有 Python 3 时
 python3 tools/serve.py             # 默认 http://127.0.0.1:8766/sandbox.html
+
+# 没有 Python 时（macOS 系统自带 Perl，无需另装）
+perl tools/serve.pl                # 同样监听 http://127.0.0.1:8766/sandbox.html
 ```
 
-服务器需要发送 COOP/COEP 响应头并支持 Range 请求，`python3 -m http.server` 做不到，所以必须用 `tools/serve.py`。端口 8766 被占用时会自动顺延，终端里会打印实际地址。
+服务器需要发送 COOP/COEP 响应头并支持 Range 请求，`python3 -m http.server` 做不到，所以必须用 `tools/serve.py` 或 `tools/serve.pl`。端口 8766 被占用时会自动顺延，终端里会打印实际地址。
 
 页面支持几个可选参数：`?case=<id>` 准备某一节的实验素材，`?cmd=<命令>` 在 shell 就绪后按顺序执行命令，`?distro=debian-tools|debian|alpine|<相对路径>` 指定镜像，`?net=0` 关闭联网，`?cpus=4` 调整核数（默认 2，最多 4）。
 

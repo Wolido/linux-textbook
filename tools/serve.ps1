@@ -10,10 +10,20 @@ $DebianImage = Join-Path $Root "assets/sandbox/distros/debian.erofs"
 $AlpineImage = Join-Path $Root "assets/sandbox/distros/alpine.erofs"
 $FetchScript = Join-Path $Root "tools/fetch-image.sh"
 
+function Test-Python3 {
+    param($Path)
+    try {
+        & $Path -c "import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)" 2>$null | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    } catch {
+        return $false
+    }
+}
+
 function Find-Python {
-    foreach ($name in @("python", "python3", "py")) {
+    foreach ($name in @("python3", "python", "py")) {
         $cmd = Get-Command $name -ErrorAction SilentlyContinue
-        if ($cmd) { return $cmd.Source }
+        if ($cmd -and (Test-Python3 $cmd.Source)) { return $cmd.Source }
     }
     return $null
 }
