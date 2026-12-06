@@ -249,8 +249,14 @@ code,
 }
 
 .sandbox-notice {
-  flex: 0 0 auto;
-  margin: 0.45rem 1.1rem 0;
+  /* 覆盖在终端上方，不占流内高度：显示/隐藏不会触发 ResizeObserver → fit.fit()。 */
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  z-index: 12;
+  width: min(760px, calc(100% - 2rem));
+  margin: 0;
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
   border: 1px solid #3a4657;
@@ -259,6 +265,7 @@ code,
   font-size: 0.82rem;
   line-height: 1.5;
   cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
 .sandbox-notice[data-kind="warn"] {

@@ -39,6 +39,7 @@ let outputBuffer = "";
 // 写入串行化：同一 tick 的 onData 合并成一次 shell.write，按 FIFO 顺序 await。
 let shellQueue = null;
 let shellWriting = false;
+let imeHintShown = false;
 
 const sandbox = {
   stage: state.stage,
@@ -115,7 +116,12 @@ function hideNotice() {
 }
 
 if (NOTICE) {
-  NOTICE.addEventListener("click", hideNotice);
+  // 提示条不在输入流里，但点击会抢走 xterm 的焦点；关闭后要把焦点还回去。
+  NOTICE.addEventListener("mousedown", (event) => event.preventDefault());
+  NOTICE.addEventListener("click", () => {
+    hideNotice();
+    if (term) term.focus();
+  });
 }
 
 function addParagraph(text, className) {
@@ -192,7 +198,7 @@ function sleep(ms) {
 }
 
 function writeShell(text) {
-  if (!shell) return Promise.reject(new Error("终端还没有就绪"));
+  if (!shell || !shellAlive) return Promise.reject(new Error("终端还没有就绪"));
   return new Promise((resolve, reject) => {
     if (!shellQueue) shellQueue = { texts: [], resolvers: [], rejecters: [] };
     shellQueue.texts.push(String(text));
@@ -207,28 +213,73 @@ function flushShellQueue() {
   const batch = shellQueue;
   if (!batch || !batch.texts.length) return;
   shellQueue = null;
+  if (!shellAlive || shellExitShown) {
+    settleShellQueue(new Error("shell 已退出，输入未送达"));
+    return;
+  }
   const text = batch.texts.join("");
   shellWriting = true;
+  const finish = () => {
+    shellWriting = false;
+    try {
+      if (shellQueue) flushShellQueue();
+    } catch (err) {
+      console.error("[sandbox] 继续写入队列失败", err);
+    }
+  };
+  const resolveAll = () => {
+    batch.resolvers.forEach((resolve) => {
+      try {
+        resolve();
+      } catch (err) {
+        console.error("[sandbox] 写入完成回调失败", err);
+      }
+    });
+  };
+  const rejectAll = (err) => {
+    try {
+      reportShellWriteError(err);
+    } catch (reportErr) {
+      console.error("[sandbox] 上报写入错误失败", reportErr);
+    }
+    batch.rejecters.forEach((reject) => {
+      try {
+        reject(err);
+      } catch (rejectErr) {
+        console.error("[sandbox] 写入拒绝回调失败", rejectErr);
+      }
+    });
+  };
   let pending;
   try {
     pending = shell.write(text);
   } catch (err) {
     pending = Promise.reject(err);
   }
-  Promise.resolve(pending)
-    .then(() => {
-      batch.resolvers.forEach((resolve) => resolve());
-    }, (err) => {
-      reportShellWriteError(err);
-      batch.rejecters.forEach((reject) => reject(err));
-    })
-    .then(() => {
-      shellWriting = false;
-      if (shellQueue) flushShellQueue();
-    });
+  // 收尾必须走 finally 语义：即使 resolve/reject/report 抛异常，也要复位 shellWriting 并继续 flush。
+  Promise.resolve(pending).then(resolveAll, rejectAll).then(finish, finish);
+}
+
+function settleShellQueue(err) {
+  const batch = shellQueue;
+  shellQueue = null;
+  shellWriting = false;
+  if (!batch) return;
+  batch.rejecters.forEach((reject) => {
+    try {
+      reject(err);
+    } catch (rejectErr) {
+      console.error("[sandbox] 清理写队列时拒绝回调失败", rejectErr);
+    }
+  });
+  batch.resolvers.length = 0;
 }
 
 function reportShellWriteError(err) {
+  if (shellExitShown) {
+    console.warn("[sandbox] shell 已退出，忽略一次写入错误：", errorSummary(err));
+    return;
+  }
   const message = "终端写入失败：" + errorSummary(err);
   state.error = message;
   syncState();
@@ -330,25 +381,48 @@ function shellPtsPath() {
 /** 直接读 pty 设备标志，不依赖前台进程是否在消费 stdin。 */
 async function readEchoState() {
   const dev = shellPtsPath();
-  if (!dev || !kernel) return null;
-  try {
-    const result = await kernel.exec("sh", ["-c", "stty -F " + dev + " -a"], { timeout: 3000 });
-    const text = result && result.stdout !== undefined && result.stdout !== null ? String(result.stdout) : "";
-    const tokens = text.split(/\s+/);
-    if (tokens.indexOf("echo") === -1 && tokens.indexOf("-echo") === -1) return null;
-    return tokens.indexOf("echo") !== -1 && tokens.indexOf("-echo") === -1;
-  } catch (err) {
+  if (!dev || !kernel) {
+    console.warn("[sandbox] 回显自检跳过：拿不到 pty 路径");
     return null;
   }
+  let result;
+  try {
+    result = await kernel.exec("sh", ["-c", "stty -F " + dev + " -a"], { timeout: 3000 });
+  } catch (err) {
+    console.warn("[sandbox] 回显自检失败：读取 " + dev + " 时出错 " + errorSummary(err));
+    return null;
+  }
+  const stdout = result && result.stdout !== undefined && result.stdout !== null ? String(result.stdout) : "";
+  const stderr = result && result.stderr !== undefined && result.stderr !== null ? String(result.stderr) : "";
+  if (!result || result.exitCode !== 0) {
+    console.warn("[sandbox] 回显自检失败：stty -F " + dev + " exitCode=" + (result ? result.exitCode : "null") + " stderr=" + JSON.stringify(stderr.slice(0, 200)));
+    return null;
+  }
+  const tokens = stdout.split(/\s+/);
+  if (tokens.indexOf("echo") === -1 && tokens.indexOf("-echo") === -1) {
+    console.warn("[sandbox] 回显自检失败：无法解析 stty 输出 " + JSON.stringify(stdout.slice(0, 200)));
+    return null;
+  }
+  return tokens.indexOf("echo") !== -1 && tokens.indexOf("-echo") === -1;
 }
 
 /** 回显兜底：直接对 pty 设备执行 stty，不经过当前前台进程的 stdin。 */
 async function forceEchoOn() {
   const dev = shellPtsPath();
-  if (!dev || !kernel) return false;
+  if (!dev || !kernel) {
+    console.warn("[sandbox] 回显恢复跳过：拿不到 pty 路径");
+    return false;
+  }
+  let result;
   try {
-    await kernel.exec("stty", ["-F", dev, "echo"], { timeout: 3000 });
+    result = await kernel.exec("stty", ["-F", dev, "echo"], { timeout: 3000 });
   } catch (err) {
+    console.warn("[sandbox] 回显恢复失败：stty -F " + dev + " 出错 " + errorSummary(err));
+    return false;
+  }
+  const stderr = result && result.stderr !== undefined && result.stderr !== null ? String(result.stderr) : "";
+  if (!result || result.exitCode !== 0) {
+    console.warn("[sandbox] 回显恢复失败：stty -F " + dev + " exitCode=" + (result ? result.exitCode : "null") + " stderr=" + JSON.stringify(stderr.slice(0, 200)));
     return false;
   }
   return (await readEchoState()) === true;
@@ -480,6 +554,8 @@ function handleShellEnd(result) {
   if (shellExitShown) return;
   shellExitShown = true;
   shellAlive = false;
+  // 退出后不再把残留输入 flush 到已死的 shell，避免 EPIPE 噪声；等待者统一拒绝。
+  settleShellQueue(new Error("shell 已退出，输入未送达"));
   clearCommandWait("exit");
   if (setupRun) {
     const run = setupRun;
@@ -783,8 +859,9 @@ function initTerminal() {
 
   // 只做提示，不改键盘处理：IME 组合态会接管 keypress，而 xterm 的大写 A-Z 依赖 keypress。
   TERMINAL_EL.addEventListener("compositionstart", () => {
-    if (state.stage !== "ready") return;
-    showNotice("检测到输入法正在组合输入：大写字母可能不会直接上屏。请切换到英文输入法（如 ABC）后再敲命令。", "warn");
+    if (state.stage !== "ready" || imeHintShown) return;
+    imeHintShown = true;
+    showNotice("检测到输入法正在组合输入：大写字母可能不会直接上屏。请切换到英文输入法（如 ABC）后再敲命令；若你已在英文输入法下且小写正常，可忽略本提示。", "warn");
   }, true);
 
   const observer = new ResizeObserver(() => {
