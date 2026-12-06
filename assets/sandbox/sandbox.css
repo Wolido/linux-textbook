@@ -248,6 +248,31 @@ code,
   color: #c8d4e3;
 }
 
+.sandbox-notice {
+  flex: 0 0 auto;
+  margin: 0.45rem 1.1rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #3a4657;
+  background: #1a2029;
+  color: #dbe4ef;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.sandbox-notice[data-kind="warn"] {
+  border-color: #7a6230;
+  background: #2a2417;
+  color: #f0dfb8;
+}
+
+.sandbox-notice[data-kind="error"] {
+  border-color: #7a3535;
+  background: #2a1a1c;
+  color: #f3c9c9;
+}
+
 .sandbox-footer {
   flex: 0 0 auto;
   padding: 0.5rem 1.1rem 0.65rem;
