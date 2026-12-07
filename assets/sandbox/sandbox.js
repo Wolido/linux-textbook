@@ -255,15 +255,20 @@ if (NOTICE) {
   });
 }
 
+/** xterm 路径：容器尺寸变化后 fit，再把新网格同步给 shell（同一尺寸不重复调）。 */
+function xtermFitAndResize() {
+  if (!term || !fit) return;
+  try {
+    fit.fit();
+  } catch (err) {
+    /* 布局尚未完成时忽略 */
+  }
+  applyShellResize(term.cols, term.rows);
+}
+
 // 折叠/展开、提示条出现等造成容器尺寸变化后统一重算：两套终端各走自己的 fit。
 function refitTerminal() {
-  if (fit) {
-    try {
-      fit.fit();
-    } catch (err) {
-      /* 布局尚未完成时忽略 */
-    }
-  }
+  if (fit) xtermFitAndResize();
   if (wterm) {
     try {
       wterm.fit();
@@ -1116,6 +1121,9 @@ function initXtermTerminal() {
   });
   fit = new FitAddon.FitAddon();
   term.open(TERMINAL_EL);
+  // FitAddon 必须先 activate（loadAddon）才绑定终端实例；否则 fit.fit() 是空操作，
+  // 网格永远停在 80×24，容器/窗口变化都不会生效。
+  term.loadAddon(fit);
   fit.fit();
   term.focus();
 
@@ -1137,28 +1145,10 @@ function initXtermTerminal() {
   }, true);
 
   const observer = new ResizeObserver(() => {
-    if (!term || !fit) return;
-    try {
-      fit.fit();
-    } catch (err) {
-      /* 布局尚未完成时忽略 */
-    }
-    if (shell) {
-      try {
-        shell.resize(term.cols, term.rows);
-      } catch (err) {
-        /* 忽略 resize 失败 */
-      }
-    }
+    xtermFitAndResize();
   });
   observer.observe(TERMINAL_EL);
-  window.addEventListener("resize", () => {
-    try {
-      fit.fit();
-    } catch (err) {
-      /* 忽略 */
-    }
-  });
+  window.addEventListener("resize", xtermFitAndResize);
 }
 
 // wterm 适配层：共享逻辑只用到 write/reset/focus/cols/rows/onData 这几个成员。
