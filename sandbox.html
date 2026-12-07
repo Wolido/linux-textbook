@@ -37,6 +37,7 @@
       <div class="sandbox-chrome">
         <div id="sandbox-meta" class="sandbox-meta" data-transport="unknown" data-cpus="" data-memory-mib="" data-image="" hidden>unknown · ? cpus · ? MiB · 未知镜像</div>
         <div id="sandbox-bootlog" class="sandbox-bootlog" role="log" aria-live="off" aria-label="启动清单" hidden></div>
+        <button type="button" id="sandbox-bootlog-expand" class="sandbox-bootlog-expand" aria-expanded="false" aria-controls="sandbox-bootlog-overlay" title="查看全部启动阶段" hidden>查看全部</button>
       </div>
       <button type="button" id="sandbox-notice" class="sandbox-notice" data-kind="info" role="status" aria-live="polite" hidden></button>
       <div class="sandbox-term-wrap">
@@ -55,6 +56,17 @@
       <span>刷新即恢复初始状态</span>
       <span id="sandbox-runtime-hint">命令在真 Linux 里执行</span>
       <span id="sandbox-tools-hint">正在确认镜像里已装的工具</span>
+    </div>
+  </div>
+
+  <!-- 启动清单「查看全部」浮层：fixed 覆盖视口，不参与文档流，打开/关闭不改变终端尺寸。 -->
+  <div id="sandbox-bootlog-overlay" class="sandbox-bootlog-overlay" role="dialog" aria-modal="true" aria-labelledby="sandbox-bootlog-overlay-title" hidden>
+    <div class="sandbox-bootlog-overlay-panel">
+      <div class="sandbox-bootlog-overlay-head">
+        <h2 id="sandbox-bootlog-overlay-title" class="sandbox-bootlog-overlay-title">启动清单 · 全部阶段</h2>
+        <button type="button" id="sandbox-bootlog-overlay-close" class="sandbox-bootlog-overlay-close" aria-label="关闭启动清单">关闭</button>
+      </div>
+      <div id="sandbox-bootlog-overlay-body" class="sandbox-bootlog-overlay-body"></div>
     </div>
   </div>
 

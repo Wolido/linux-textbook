@@ -298,6 +298,7 @@ code,
 
 /* 状态栏信息行 + 启动清单：终端上方的一条窄栏。 */
 .sandbox-chrome {
+  position: relative;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -334,6 +335,8 @@ code,
      shell 重绘提示符、擦掉当前行的未换行输出。高度按整行高倍数算（3 行 + 2 个行间距），
      否则最后一行会被截掉半行，WARN/FAIL 阶段就看不全了。 */
   height: calc(3 * 1.45 * 0.72rem + 2 * 0.05rem);
+  /* 右侧留出「查看全部」按钮的宽度，避免按钮压住清单文字。 */
+  padding-right: 4.6rem;
   overflow-x: auto;
   overflow-y: auto;
   transition: opacity 0.3s ease;
@@ -360,6 +363,130 @@ code,
 }
 
 .sandbox-bootlog-line[data-status="warn"] {
+  color: var(--sb-amber);
+}
+
+/* 「查看全部」按钮：绝对定位在 chrome 右下角（紧邻清单），不参与布局，
+   因此显示/隐藏不会改变 chrome 高度，也就不会连带改变终端网格（不触发 SIGWINCH）。 */
+.sandbox-bootlog-expand {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.5rem;
+  z-index: 2;
+  appearance: none;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--sb-border);
+  border-radius: 5px;
+  background: var(--sb-panel);
+  color: var(--sb-muted);
+  font-family: var(--sb-mono);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.sandbox-bootlog-expand:hover,
+.sandbox-bootlog-expand:focus-visible {
+  border-color: var(--sb-accent);
+  color: var(--sb-accent);
+  outline: none;
+}
+
+.sandbox-bootlog-expand[hidden],
+.sandbox-shell[data-collapsed="1"] .sandbox-bootlog-expand {
+  display: none;
+}
+
+/* 启动清单「查看全部」浮层：fixed 定位相对视口，属于覆盖层，不占据文档流，
+   打开/关闭都不改变 #terminal 尺寸（不触发 SIGWINCH、不擦终端输出）。 */
+.sandbox-bootlog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  background: rgba(12, 18, 26, 0.45);
+}
+
+/* hidden 属性要压过上面的 display:flex。 */
+.sandbox-bootlog-overlay[hidden] {
+  display: none;
+}
+
+.sandbox-bootlog-overlay-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(70vh, 520px);
+  overflow: hidden;
+  background: var(--sb-panel);
+  border: 1px solid var(--sb-border);
+  border-radius: 10px;
+  box-shadow: var(--sb-shadow);
+}
+
+/* 头部固定，滚动只发生在行列表里，关闭按钮始终可见。 */
+.sandbox-bootlog-overlay-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--sb-border);
+  background: var(--sb-panel-2);
+}
+
+.sandbox-bootlog-overlay-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--sb-fg);
+}
+
+.sandbox-bootlog-overlay-close {
+  flex: 0 0 auto;
+  appearance: none;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--sb-border);
+  border-radius: 6px;
+  background: var(--sb-panel);
+  color: var(--sb-fg);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.sandbox-bootlog-overlay-close:hover,
+.sandbox-bootlog-overlay-close:focus-visible {
+  border-color: var(--sb-accent);
+  color: var(--sb-accent);
+  outline: none;
+}
+
+.sandbox-bootlog-overlay-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.5rem 0.9rem 0.7rem;
+  font-family: var(--sb-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sb-muted);
+}
+
+.sandbox-bootlog-overlay-line {
+  /* pre 保留 "[  OK  ]" 里的双空格。 */
+  white-space: pre;
+}
+
+.sandbox-bootlog-overlay-line[data-status="fail"] {
+  color: var(--sb-red);
+}
+
+.sandbox-bootlog-overlay-line[data-status="warn"] {
   color: var(--sb-amber);
 }
 

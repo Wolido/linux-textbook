@@ -20,6 +20,10 @@ const SHELL = document.getElementById("sandbox-shell");
 const COLLAPSE_BTN = document.getElementById("sandbox-collapse");
 const META_EL = document.getElementById("sandbox-meta");
 const BOOTLOG_EL = document.getElementById("sandbox-bootlog");
+const BOOTLOG_EXPAND = document.getElementById("sandbox-bootlog-expand");
+const BOOTLOG_OVERLAY = document.getElementById("sandbox-bootlog-overlay");
+const BOOTLOG_OVERLAY_BODY = document.getElementById("sandbox-bootlog-overlay-body");
+const BOOTLOG_OVERLAY_CLOSE = document.getElementById("sandbox-bootlog-overlay-close");
 const CHROME_EL = document.querySelector(".sandbox-chrome");
 
 const state = {
@@ -194,11 +198,15 @@ function renderMeta() {
 /** 记录一个启动阶段：先算真实耗时，再补一行清单并同步 window.__sandbox.bootLog。
  * status: "ok"（默认）/ "warn" / "fail"；失败行用同宽（标记内 6 字符）的不同标记。
  */
+function bootPhaseMark(status) {
+  return status === "fail" ? "[ FAIL ]" : status === "warn" ? "[ WARN ]" : "[  OK  ]";
+}
+
 function recordBootPhase(label, startedAt, status) {
   const ms = Math.max(0, Math.round(performance.now() - startedAt));
   const phaseStatus = status === "fail" || status === "warn" ? status : "ok";
-  const mark = phaseStatus === "fail" ? "[ FAIL ]" : phaseStatus === "warn" ? "[ WARN ]" : "[  OK  ]";
-  bootLog.push({ label, ms });
+  const mark = bootPhaseMark(phaseStatus);
+  bootLog.push({ label, ms, status: phaseStatus });
   if (BOOTLOG_EL) {
     const line = document.createElement("div");
     line.className = "sandbox-bootlog-line";
@@ -210,13 +218,95 @@ function recordBootPhase(label, startedAt, status) {
     // 「网络/内核/shell/回显」等后段阶段全被藏在滚动区外。
     BOOTLOG_EL.scrollTop = BOOTLOG_EL.scrollHeight;
   }
+  // boot 期间浮层可能已经打开：增量追加新阶段（不重建 DOM，焦点不丢），
+  // 保证行数始终等于 bootLog.length。
+  if (isBootLogOverlayOpen()) appendBootLogOverlayLine(bootLog[bootLog.length - 1]);
   return ms;
+}
+
+/** 浮层是否可见（hidden 之外还要按计算样式判断，避免 hidden 被 CSS 覆盖时误判）。 */
+function isBootLogOverlayOpen() {
+  return !!BOOTLOG_OVERLAY && !BOOTLOG_OVERLAY.hidden;
+}
+
+/** 把焦点交给终端，但浮层可见时跳过：模态浮层期间焦点必须留在浮层内，
+ * 否则用户以为在浮层里敲键，字节却进了 shell。 */
+function focusTerminal() {
+  if (!term || isBootLogOverlayOpen()) return;
+  term.focus();
+}
+
+/** 追加一行浮层清单：顺序、data-ms、状态标记都与启动清单一致。 */
+function appendBootLogOverlayLine(entry) {
+  if (!BOOTLOG_OVERLAY_BODY) return;
+  const line = document.createElement("div");
+  line.className = "sandbox-bootlog-overlay-line";
+  line.dataset.ms = String(entry.ms);
+  line.dataset.status = entry.status || "ok";
+  line.textContent = bootPhaseMark(entry.status) + " " + entry.label + " (" + entry.ms + " ms)";
+  BOOTLOG_OVERLAY_BODY.appendChild(line);
+}
+
+/** 按当前 bootLog 重建浮层内容（仅打开时用；打开后的增长走增量 append）。 */
+function renderBootLogOverlay() {
+  if (!BOOTLOG_OVERLAY_BODY) return;
+  BOOTLOG_OVERLAY_BODY.textContent = "";
+  for (const entry of bootLog) appendBootLogOverlayLine(entry);
+}
+
+function openBootLogOverlay() {
+  if (!BOOTLOG_OVERLAY) return;
+  // 打开时按当前 bootLog 渲染，静态时刻行数即等于 bootLog.length。
+  renderBootLogOverlay();
+  BOOTLOG_OVERLAY.hidden = false;
+  if (BOOTLOG_EXPAND) BOOTLOG_EXPAND.setAttribute("aria-expanded", "true");
+  // 模态浮层：焦点进入浮层（关闭按钮），Esc/回车都作用在浮层上。
+  if (BOOTLOG_OVERLAY_CLOSE) BOOTLOG_OVERLAY_CLOSE.focus();
+}
+
+/** 关闭浮层。toTerminal=true 时把焦点还给终端（鼠标/背景/Esc 关闭：用户下一步就是敲命令）；
+ * toTerminal=false 时留给「查看全部」按钮（键盘 Tab → 回车关闭：保持 Tab 导航连续）。
+ */
+function closeBootLogOverlay(toTerminal) {
+  if (!BOOTLOG_OVERLAY) return;
+  BOOTLOG_OVERLAY.hidden = true;
+  if (BOOTLOG_EXPAND) BOOTLOG_EXPAND.setAttribute("aria-expanded", "false");
+  if (toTerminal) focusTerminal();
+  else if (BOOTLOG_EXPAND) BOOTLOG_EXPAND.focus();
+}
+
+if (BOOTLOG_EXPAND && BOOTLOG_OVERLAY) {
+  // 关闭按钮的 click 由键盘 Enter/Space 合成时 detail === 0；真实指针点击 detail >= 1。
+  // 用它区分「键盘导航到关闭按钮」与「鼠标点关闭」，以决定关闭后焦点去向。
+  BOOTLOG_EXPAND.addEventListener("click", (event) => {
+    if (BOOTLOG_OVERLAY.hidden) openBootLogOverlay();
+    else closeBootLogOverlay(event.detail !== 0);
+  });
+  if (BOOTLOG_OVERLAY_CLOSE) {
+    BOOTLOG_OVERLAY_CLOSE.addEventListener("click", (event) => {
+      closeBootLogOverlay(event.detail !== 0);
+    });
+  }
+  // Esc 只在浮层可见时用于关闭浮层：capture 阶段拦下，连 xterm/wterm 的 textarea
+  // keydown 都不让它到达，保证不会同时把 \x1b 送进 shell；浮层关闭时 Esc 原样进终端。
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !isBootLogOverlayOpen()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    closeBootLogOverlay(true);
+  }, true);
+  // 点浮层背景关闭：只认背景本身（点面板不关），关闭后焦点回终端。
+  BOOTLOG_OVERLAY.addEventListener("click", (event) => {
+    if (event.target === BOOTLOG_OVERLAY) closeBootLogOverlay(true);
+  });
 }
 
 /** 终端与启动清单只在真正拿到内核配置后显示；内核未启动的路径保持隐藏。 */
 function setRuntimeInfoVisible(visible) {
   if (META_EL) META_EL.hidden = !visible;
   if (BOOTLOG_EL) BOOTLOG_EL.hidden = !visible;
+  // 清单不存在时「查看全部」没有意义：与清单同步显隐。
+  if (BOOTLOG_EXPAND) BOOTLOG_EXPAND.hidden = !visible;
   syncChromeHeight();
 }
 
@@ -255,7 +345,7 @@ if (NOTICE) {
   NOTICE.addEventListener("mousedown", (event) => event.preventDefault());
   NOTICE.addEventListener("click", () => {
     hideNotice();
-    if (term) term.focus();
+    focusTerminal();
   });
 }
 
@@ -297,7 +387,7 @@ if (COLLAPSE_BTN && SHELL) {
       requestAnimationFrame(() => {
         refitTerminal();
         // 展开后容器重新出现，焦点还给终端，直接敲键就能输入。
-        if (term) term.focus();
+        focusTerminal();
       });
     }
   });
@@ -365,7 +455,7 @@ function closeCard() {
   state.reason = null;
   syncState();
   MAIN.classList.remove("is-blocked");
-  if (term) term.focus();
+  focusTerminal();
 }
 
 function reload() {
@@ -1129,7 +1219,7 @@ function initXtermTerminal() {
   // 网格永远停在 80×24，容器/窗口变化都不会生效。
   term.loadAddon(fit);
   fit.fit();
-  term.focus();
+  focusTerminal();
 
   // 输入法（IME）组合态补偿：中文拼音输入法下 keydown 带 keyCode=229、且没有 keypress，
   // xterm 因此一个字节也不发；Space/Enter 还会被输入法拿去选候选，整条命令被吞。
@@ -1239,7 +1329,7 @@ async function initWtermTerminal() {
     instance.onData = wtermPendingOnData;
     wtermPendingOnData = null;
   }
-  instance.focus();
+  focusTerminal();
 
   // Safari 空 compositionend 补偿：在 #terminal 上以 capture 阶段监听，早于 wterm 在
   // textarea 上的 target 阶段 handleCompositionEnd，因此提交前还能读到库尚未
@@ -1540,7 +1630,7 @@ function finishSetup() {
   outputBuffer = "";
   if (term) {
     term.reset();
-    term.focus();
+    focusTerminal();
   }
   writeShell("\n").catch(() => {});
   run.resolve(run.failures);
@@ -1677,7 +1767,7 @@ function markReady(offline) {
   const parts = [offline ? "离线（可敲命令）" : "就绪"];
   if (!state.coi) parts.push("单核（性能受限）");
   setStage("ready", parts.join(" · "));
-  if (term) term.focus();
+  focusTerminal();
 }
 
 function checkWisp(timeoutMs) {
@@ -1968,7 +2058,7 @@ async function boot() {
       showNetCard();
     }
   }
-  if (term) term.focus();
+  focusTerminal();
 }
 
 function errorSummary(err) {
@@ -2239,11 +2329,11 @@ function initDiag() {
 
   copyBtn.addEventListener("click", () => {
     copyDiagLog();
-    if (term) term.focus();
+    focusTerminal();
   });
   downloadBtn.addEventListener("click", () => {
     downloadDiagLog();
-    if (term) term.focus();
+    focusTerminal();
   });
   // 与 #sandbox-notice 一致：mousedown 不抢焦点（也不影响 details 的展开/折叠），
   // 动作结束后把焦点还给 xterm，否则用户继续打字会“完全没反应”。
@@ -2251,7 +2341,7 @@ function initDiag() {
     el.addEventListener("mousedown", (event) => event.preventDefault());
   }
   summary.addEventListener("click", () => {
-    if (term) term.focus();
+    focusTerminal();
   });
 
   document.body.appendChild(root);
