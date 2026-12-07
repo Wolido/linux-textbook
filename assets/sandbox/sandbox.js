@@ -1464,6 +1464,13 @@ function imeKeyDown(event) {
   // 任何新的 keydown 都不能沿用上一轮的首键 pending 与一次性吞事件标记。
   imePendingKey = null;
   imeSwallowInput = false;
+  // 组合中按 Escape 取消：必须早于下面的 isComposing 早退判断（浏览器未必把
+  // 组合态写进合成事件的 isComposing），并吞掉按键，不让它变成 xterm 的 ESC 字节。
+  if (event.key === "Escape" && (event.isComposing === true || imeComposing)) {
+    // Escape 取消组合：本次组合被取消，compositionend 不得再发任何字节。
+    imeCancelled = true;
+    return false;
+  }
   if (event.isComposing !== true && event.keyCode !== 229) return true;
   // 组合态的修饰键组合不能当成字符补发：
   // ⌘/Alt 组合（含 ⌘V 粘贴）交给系统，一个字节都不补发；
@@ -1481,10 +1488,6 @@ function imeKeyDown(event) {
     // 组合进行中的 Ctrl 组合同样意味着本次组合被接管（同上，不计入 imeForwarded）。
     if (event.isComposing === true || imeComposing) imeTakenOver = true;
     return false;
-  }
-  if (event.key === "Escape" && (event.isComposing === true || imeComposing)) {
-    // Escape 取消组合：下一次 compositionstart 属于旧组合（45/30）。
-    imeCancelled = true;
   }
   const data = imeKeyData(event);
   if (data) {
@@ -1544,6 +1547,8 @@ function imeCompositionEnd(event) {
   const pending = imePendingKey;
   const composingText = imeComposingText;
   const takenOver = imeTakenOver;
+  // 本组合是否已被取消（Escape / window.blur）：读一次即消费，状态复位后不再残留。
+  const cancelled = imeCancelled;
   imeForwarded = 0;
   imeComposing = false;
   imePendingKey = null;
@@ -1551,12 +1556,27 @@ function imeCompositionEnd(event) {
   imePendingTextInput = false;
   imeTakenOver = false;
   imeCancelled = false;
+  // 组合中失焦（textarea.blur()）：浏览器已取消组合，textarea 不再是活动元素，
+  // 绝不能把 preedit 当提交写进 shell，也不做三源回退。
+  if (document.activeElement !== event.target) {
+    if (event.target.value) event.target.value = "";
+    imeSwallowInput = true;
+    return;
+  }
+  // 组合被 Escape 取消：同上，一个字节也不发（状态已复位，下一轮 compositionstart 从 0 计数）。
+  if (cancelled) {
+    if (event.target.value) event.target.value = "";
+    imeSwallowInput = true;
+    return;
+  }
   // 提交文本取值：event.data 非空优先；否则回退本次组合最后一次 compositionupdate 的文本；
   // 仍为空再回退 compositionend 时刻的 textarea 值（真实 Safari 会出现 data="" 的形态）。
   // 例外：组合内发生过 Ctrl/Meta/Alt 接管时不得回退（那会把被取消的组合文本写进 shell）。
   let data = typeof event.data === "string" ? event.data : "";
   if (!data && !takenOver) data = composingText;
   if (!data && !takenOver && typeof event.target.value === "string") data = event.target.value;
+  // 触屏零宽空格占位符不是用户输入，视为空文本（与 wterm 补偿一致）。
+  if (data === "\u200B") data = "";
   // 决策顺序（不看时间）：
   //   1. 组合内已逐键转发过字符 → 提交文本丢弃；
   //   2. 提交文本与首键 pending 完全相等 → 首键字节已发，丢弃；
