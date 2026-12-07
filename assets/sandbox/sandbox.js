@@ -86,6 +86,10 @@ let imeSwallowInput = false;
 // 不使用墙钟时间窗：同一轮组合绝不双发；data 非空时完全交给 wterm 自己处理。
 let wtermCompositionText = "";
 let wtermCommitHandled = false;
+// 本轮组合是否进行中、是否已被 Escape 取消（均为结构性一次性状态，compositionstart 清零）。
+// 被取消（或已失焦）的组合不得把 preedit 当成提交写进 shell。
+let wtermComposing = false;
+let wtermCompositionCancelled = false;
 let echoUnknownNoticeShown = false;
 let diag = null;
 
@@ -1243,6 +1247,8 @@ async function initWtermTerminal() {
   TERMINAL_EL.addEventListener("compositionstart", wtermEmptyCommitStart, true);
   TERMINAL_EL.addEventListener("compositionupdate", wtermEmptyCommitUpdate, true);
   TERMINAL_EL.addEventListener("compositionend", wtermEmptyCommitEnd, true);
+  // 组合中按 Escape 取消：capture 阶段先于库与 compositionend 记下这个一次性状态位。
+  TERMINAL_EL.addEventListener("keydown", wtermEmptyCommitKeydown, true);
 
   // 容器尺寸变化由库自带的 autoResize（ResizeObserver 观察容器 + 字号探针，含
   // visualViewport/滚动条处理）负责 fit，变化时经 instance.onResize → applyShellResize
@@ -1254,6 +1260,15 @@ function wtermEmptyCommitStart(event) {
   if (!isTerminalTextarea(event.target)) return;
   wtermCompositionText = "";
   wtermCommitHandled = false;
+  wtermComposing = true;
+  wtermCompositionCancelled = false;
+}
+
+/** 组合中按 Escape：记下「本轮组合已被取消」，compositionend 补偿不得再发字节。 */
+function wtermEmptyCommitKeydown(event) {
+  if (!isTerminalTextarea(event.target)) return;
+  if (event.key !== "Escape") return;
+  if (event.isComposing === true || wtermComposing) wtermCompositionCancelled = true;
 }
 
 function wtermEmptyCommitUpdate(event) {
@@ -1271,6 +1286,12 @@ function wtermEmptyCommitEnd(event) {
   if (!isTerminalTextarea(event.target)) return;
   const updateText = wtermCompositionText;
   wtermCompositionText = "";
+  const cancelled = wtermCompositionCancelled;
+  wtermCompositionCancelled = false;
+  wtermComposing = false;
+  // 组合中失焦（textarea.blur()）：浏览器已取消组合，绝不能把 preedit 当提交写进 shell。
+  if (document.activeElement !== event.target) return;
+  if (cancelled) return;
   if (wtermCommitHandled) return;
   if (event.data) {
     // 非空 data 由 wterm 自己提交，本补偿不得再发（也不许重复补偿）。
@@ -1278,6 +1299,8 @@ function wtermEmptyCommitEnd(event) {
     return;
   }
   let text = typeof event.target.value === "string" ? event.target.value : "";
+  // pointer: coarse 下 wterm 用零宽空格占位空闲态，它不用户输入，视为空文本。
+  if (text === "\u200B") text = "";
   if (!text) text = updateText;
   // 空 data 且完全没有 preedit：不发任何字节。
   if (!text) return;
