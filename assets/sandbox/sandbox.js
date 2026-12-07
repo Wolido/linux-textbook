@@ -80,6 +80,12 @@ let imePendingTextInput = false;
 // compositionend 之后，下一条匹配的 insertCompositionText / isComposing input 属于
 // 同一次提交的重复写入，吞掉一次；由下一条 keydown 复位（结构性一次性标记，无定时器）。
 let imeSwallowInput = false;
+// 仅 wterm 模式的 Safari 空 compositionend 补偿：wterm 只认 e.data，Safari 某些路径给空串，
+// 候选文本会整体丢失。wtermCompositionText 记录本轮最后一次 compositionupdate 的 data；
+// wtermCommitHandled 是「本轮已提交/已转发」状态位（compositionstart 清零、提交后置位），
+// 不使用墙钟时间窗：同一轮组合绝不双发；data 非空时完全交给 wterm 自己处理。
+let wtermCompositionText = "";
+let wtermCommitHandled = false;
 let echoUnknownNoticeShown = false;
 let diag = null;
 
@@ -1241,9 +1247,52 @@ async function initWtermTerminal() {
   }
   instance.focus();
 
+  // Safari 空 compositionend 补偿：在 #terminal 上以 capture 阶段监听，早于 wterm 在
+  // textarea 上的 target 阶段 handleCompositionEnd，因此提交前还能读到库尚未
+  // resetInputValue() 的 textarea.value。仅 wterm 模式注册，xterm 路径行为不变。
+  TERMINAL_EL.addEventListener("compositionstart", wtermEmptyCommitStart, true);
+  TERMINAL_EL.addEventListener("compositionupdate", wtermEmptyCommitUpdate, true);
+  TERMINAL_EL.addEventListener("compositionend", wtermEmptyCommitEnd, true);
+
   // 容器尺寸变化由库自带的 autoResize（ResizeObserver 观察容器 + 字号探针，含
   // visualViewport/滚动条处理）负责 fit，变化时经 instance.onResize → applyShellResize
   // 同步 shell。这里不再额外挂观察者，避免重复 fit/shell.resize。
+}
+
+/** wterm 空状态：新一轮组合从 0 开始，清掉上一轮的 update 文本与已提交标记。 */
+function wtermEmptyCommitStart(event) {
+  if (!isTerminalTextarea(event.target)) return;
+  wtermCompositionText = "";
+  wtermCommitHandled = false;
+}
+
+function wtermEmptyCommitUpdate(event) {
+  if (!isTerminalTextarea(event.target)) return;
+  wtermCompositionText = typeof event.data === "string" ? event.data : "";
+}
+
+/**
+ * wterm 的 handleCompositionEnd 只在 e.data 非空时 onData，空串会丢掉整段候选。
+ * 这里只补 data 为空的形态：优先取 textarea.value（此刻库还没 resetInputValue），
+ * 为空再回退最后一次 compositionupdate 的 data；两者都没有时一个字节也不发。
+ * 拿到文本时走既有输入通路（sendImeData → handleTermData → FIFO 写队列）。
+ */
+function wtermEmptyCommitEnd(event) {
+  if (!isTerminalTextarea(event.target)) return;
+  const updateText = wtermCompositionText;
+  wtermCompositionText = "";
+  if (wtermCommitHandled) return;
+  if (event.data) {
+    // 非空 data 由 wterm 自己提交，本补偿不得再发（也不许重复补偿）。
+    wtermCommitHandled = true;
+    return;
+  }
+  let text = typeof event.target.value === "string" ? event.target.value : "";
+  if (!text) text = updateText;
+  // 空 data 且完全没有 preedit：不发任何字节。
+  if (!text) return;
+  wtermCommitHandled = true;
+  sendImeData(text);
 }
 
 async function initTerminal() {
