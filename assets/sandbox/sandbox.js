@@ -1,4 +1,5 @@
-/* Linux 实验沙箱：页面逻辑。依赖 xterm.js、addon-fit.js 与 cases.js。 */
+/* Linux 实验沙箱：页面逻辑。默认终端层是 @wterm/dom（?term=xterm 回退 xterm.js），
+   依赖 addon-fit.js（仅 xterm 回退路径）与 cases.js。 */
 (function () {
 "use strict";
 
@@ -30,8 +31,21 @@ const state = {
   error: null
 };
 
+// 终端层选择：默认 wterm；?term=xterm 回退到现有 xterm 实现（两套互斥，只初始化其中一个）。
+const TERM_KIND = new URLSearchParams(location.search).get("term") === "xterm" ? "xterm" : "wterm";
+
 let term = null;
+// 仅 xterm 模式：FitAddon 实例。
 let fit = null;
+// 仅 wterm 模式：WTerm 实例与 init 完成标志。
+let wterm = null;
+let wtermReady = false;
+// init() 之前 write() 会丢数据：先按序缓存，init 后 flush。
+let wtermEarly = [];
+let wtermPendingOnData = null;
+// shell 最近一次获知的 cols/rows，只在变化时调 shell.resize。
+let shellCols = 0;
+let shellRows = 0;
 let shell = null;
 let kernel = null;
 let shellAlive = false;
@@ -80,6 +94,7 @@ const metaInfo = {
 };
 
 const sandbox = {
+  termKind: TERM_KIND,
   stage: state.stage,
   reason: state.reason,
   coi: state.coi,
@@ -94,6 +109,17 @@ const sandbox = {
     }
     const text = String(cmd).replace(/\r?\n$/, "");
     return writeShell(text + "\n");
+  },
+  // 同步返回终端可见文本：xterm 用内部行 DOM，wterm 优先用行网格（避免混入
+  // textarea 与 .term-announcements），取不到再退整个 #terminal。
+  screenText() {
+    if (TERM_KIND === "xterm") {
+      const rows = TERMINAL_EL.querySelector(".xterm-rows");
+      if (rows) return rows.innerText || "";
+    }
+    const grid = TERMINAL_EL.querySelector(".term-grid");
+    if (grid) return grid.innerText || "";
+    return TERMINAL_EL.innerText || "";
   }
 };
 window.__sandbox = sandbox;
@@ -170,6 +196,9 @@ function recordBootPhase(label, startedAt, status) {
     line.dataset.status = phaseStatus;
     line.textContent = mark + " " + label + " (" + ms + " ms)";
     BOOTLOG_EL.appendChild(line);
+    // 清单只有 3 行高（窄屏更明显）：始终滚到最新阶段，否则会标 WARN/FAIL 的
+    // 「网络/内核/shell/回显」等后段阶段全被藏在滚动区外。
+    BOOTLOG_EL.scrollTop = BOOTLOG_EL.scrollHeight;
   }
   return ms;
 }
@@ -220,6 +249,24 @@ if (NOTICE) {
   });
 }
 
+// 折叠/展开、提示条出现等造成容器尺寸变化后统一重算：两套终端各走自己的 fit。
+function refitTerminal() {
+  if (fit) {
+    try {
+      fit.fit();
+    } catch (err) {
+      /* 布局尚未完成时忽略 */
+    }
+  }
+  if (wterm) {
+    try {
+      wterm.fit();
+    } catch (err) {
+      /* 布局尚未完成时忽略 */
+    }
+  }
+}
+
 if (COLLAPSE_BTN && SHELL) {
   COLLAPSE_BTN.addEventListener("click", () => {
     const collapsed = SHELL.getAttribute("data-collapsed") === "1";
@@ -230,14 +277,10 @@ if (COLLAPSE_BTN && SHELL) {
       SHELL.setAttribute("data-collapsed", "1");
       COLLAPSE_BTN.setAttribute("aria-expanded", "false");
     }
-    // 展开后容器尺寸变了：等下一帧再 fit，避免 xterm 按 0 高度计算。
-    if (collapsed && fit) {
+    // 展开后容器尺寸变了：等下一帧再 fit，避免终端按 0 高度计算。
+    if (collapsed && (fit || wterm)) {
       requestAnimationFrame(() => {
-        try {
-          fit.fit();
-        } catch (err) {
-          /* 布局尚未完成时忽略 */
-        }
+        refitTerminal();
         // 展开后容器重新出现，焦点还给终端，直接敲键就能输入。
         if (term) term.focus();
       });
@@ -555,7 +598,7 @@ async function forceEchoOn() {
 }
 
 /** 回显自检：发现被关闭就尝试恢复，并把结果变成页面可见的提示。 */
-async function ensureEchoOn(reason, notifyUnknown) {
+async function ensureEchoOn(reason, notifyUnknown, quietRestore) {
   if (!shell || !kernel || !shellAlive) return null;
   const before = await readEchoState();
   if (before === null) {
@@ -569,7 +612,11 @@ async function ensureEchoOn(reason, notifyUnknown) {
   const ok = await forceEchoOn();
   if (ok) {
     console.warn("[sandbox] 回显曾被关闭，已自动恢复（" + reason + "）");
-    showNotice("检测到终端回显被关闭，已自动恢复。现在输入应当可以正常显示。", "info");
+    // ?cmd= 流程会主动关回显再恢复：这是预期行为，不弹“异常”提示。提示条出现会改变
+    // 终端高度并触发 SIGWINCH，让 shell 在未换行输出处重绘提示符、擦掉刚打印的内容。
+    if (!quietRestore) {
+      showNotice("检测到终端回显被关闭，已自动恢复。现在输入应当可以正常显示。", "info");
+    }
   } else {
     showNotice("终端回显仍处于关闭状态，敲键可能看不见。请点“重启干净环境”恢复。", "error");
   }
@@ -1034,8 +1081,19 @@ const ANSI_DARK = {
   brightWhite: "#ffffff"
 };
 
-function initTerminal() {
-  const ansi = document.documentElement.getAttribute("data-theme") === "dark" ? ANSI_DARK : ANSI_LIGHT;
+// ANSI 16 色（xterm 主题对象与 wterm 的 --term-color-N 共用这一份来源）。
+const ANSI_ORDER = [
+  "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+  "brightBlack", "brightRed", "brightGreen", "brightYellow",
+  "brightBlue", "brightMagenta", "brightCyan", "brightWhite"
+];
+
+function currentAnsiPalette() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? ANSI_DARK : ANSI_LIGHT;
+}
+
+function initXtermTerminal() {
+  const ansi = currentAnsiPalette();
   term = new Terminal({
     fontSize: 13,
     fontFamily: '"SFMono-Regular", "Fira Code", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace',
@@ -1095,6 +1153,106 @@ function initTerminal() {
       /* 忽略 */
     }
   });
+}
+
+// wterm 适配层：共享逻辑只用到 write/reset/focus/cols/rows/onData 这几个成员。
+function wtermWrite(text) {
+  const value = String(text);
+  if (!value) return;
+  if (!wtermReady) {
+    wtermEarly.push(value);
+    return;
+  }
+  wterm.write(value);
+}
+
+const wtermAdapter = {
+  get cols() {
+    return wterm ? wterm.cols : 80;
+  },
+  get rows() {
+    return wterm ? wterm.rows : 24;
+  },
+  write(text) {
+    wtermWrite(text);
+  },
+  reset() {
+    // wterm 没有公开 reset()：RIS 复位 + 清滚动区/清屏/回家，语义对齐 xterm 的 reset()。
+    wtermWrite("\x1bc\x1b[3J\x1b[2J\x1b[H");
+  },
+  focus() {
+    if (wterm) wterm.focus();
+  },
+  // xterm 的 input(data, wasUserInput) 会走 onData 通路（即 handleTermData）；wterm 没有
+  // 公开 API，这里直接调同一个 handler，保证 sendImeData 在两种终端上语义一致。
+  input(data) {
+    handleTermData(data);
+  },
+  // 共享接线统一用 term.onData(fn)；wterm 的 onData 是可写实例属性。
+  onData(handler) {
+    if (wterm) wterm.onData = handler;
+    else wtermPendingOnData = handler;
+  }
+};
+
+/** 尺寸变化后同步 shell：cols/rows 任一变化就立即生效，与 xterm 路径语义一致。 */
+function applyShellResize(cols, rows) {
+  if (!shell || !shellAlive) return;
+  if (cols === shellCols && rows === shellRows) return;
+  shellCols = cols;
+  shellRows = rows;
+  try {
+    shell.resize(cols, rows);
+  } catch (err) {
+    /* 忽略 resize 失败 */
+  }
+}
+
+async function initWtermTerminal() {
+  // 字号/行高只由 CSS 定义（sandbox.css 的 --term-font-size / --term-row-height），这里不再覆盖。
+  const style = TERMINAL_EL.style;
+  // 主题色：前景/背景/光标/选区走 CSS 变量（见 sandbox.css），ANSI 16 色用与 xterm 相同的常量。
+  const ansi = currentAnsiPalette();
+  ANSI_ORDER.forEach((name, index) => {
+    style.setProperty("--term-color-" + index, ansi[name]);
+  });
+
+  const moduleUrl = new URL("assets/sandbox/wterm/bundle.mjs", document.baseURI).href;
+  const { WTerm } = await import(moduleUrl);
+  const instance = new WTerm(TERMINAL_EL, {
+    scrollbackLines: 5000,
+    autoResize: true,
+    cursorBlink: true,
+    renderer: "dom",
+    announceOutput: false
+  });
+  // 先挂 onResize：init() 内如果因容器尺寸改变了 cols/rows 也会回调（此时 shell 还没起，不会误调）。
+  instance.onResize = (cols, rows) => applyShellResize(cols, rows);
+  await instance.init();
+  wterm = instance;
+  wtermReady = true;
+
+  const early = wtermEarly;
+  wtermEarly = [];
+  for (const text of early) wtermWrite(text);
+  if (wtermPendingOnData) {
+    instance.onData = wtermPendingOnData;
+    wtermPendingOnData = null;
+  }
+  instance.focus();
+
+  // 容器尺寸变化由库自带的 autoResize（ResizeObserver 观察容器 + 字号探针，含
+  // visualViewport/滚动条处理）负责 fit，变化时经 instance.onResize → applyShellResize
+  // 同步 shell。这里不再额外挂观察者，避免重复 fit/shell.resize。
+}
+
+async function initTerminal() {
+  if (TERM_KIND === "xterm") {
+    initXtermTerminal();
+    return;
+  }
+  term = wtermAdapter;
+  await initWtermTerminal();
 }
 
 function isTerminalTextarea(node) {
@@ -1362,6 +1520,80 @@ function scanSetupBuffer() {
   sendSetupStep();
 }
 
+// 输出节流参数：每 16ms（一帧）或累计 256KiB 就让出一次主线程。
+const OUTPUT_YIELD_MS = 16;
+const OUTPUT_YIELD_BYTES = 256 * 1024;
+// 共用一条 MessageChannel：setTimeout 在后台标签页会被节流到 1s，MessagePort 不会。
+let yieldChannel = null;
+let yieldResolvers = [];
+
+function yieldToHost() {
+  if (typeof MessageChannel !== "function") {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return new Promise((resolve) => {
+    if (!yieldChannel) {
+      yieldChannel = new MessageChannel();
+      yieldChannel.port1.onmessage = () => {
+        const pending = yieldResolvers;
+        yieldResolvers = [];
+        for (const fn of pending) fn();
+      };
+    }
+    yieldResolvers.push(resolve);
+    yieldChannel.port2.postMessage(0);
+  });
+}
+
+/** 一段 shell 输出：诊断记录 + live/buffer 分流（与阶段一 pipeTo 内的逻辑一致）。 */
+function deliverShellText(text) {
+  if (!text) return;
+  if (diag) diagLogEcho(text, outputMode);
+  if (outputMode === "live") {
+    handleLiveText(text);
+  } else {
+    outputBuffer += text;
+    scanSetupBuffer();
+  }
+}
+
+/** shell 输出泵：reader.read() 循环，按时间/字节节流。 */
+async function pumpShellOutput(decoder) {
+  const reader = shell.output.getReader();
+  let bytesSinceYield = 0;
+  let yieldedAt = performance.now();
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (!value || !value.length) continue;
+      bytesSinceYield += value.length;
+      deliverShellText(decoder.decode(value, { stream: true }));
+      if (
+        bytesSinceYield >= OUTPUT_YIELD_BYTES ||
+        performance.now() - yieldedAt >= OUTPUT_YIELD_MS
+      ) {
+        bytesSinceYield = 0;
+        yieldedAt = performance.now();
+        await yieldToHost();
+      }
+    }
+    deliverShellText(decoder.decode());
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch (err) {
+      /* 已释放时忽略 */
+    }
+  }
+}
+
+/** wterm → shell 输入。不做本地回显：guest pty 的 echo 会经输出流回显，本地再写就双发。 */
+function handleTermData(data) {
+  if (diag) diagLogOnData(data);
+  if (shellAlive) writeShell(data).catch(() => {});
+}
+
 function runCase(caseDef) {
   outputMode = "buffer";
   outputBuffer = "";
@@ -1505,7 +1737,7 @@ async function boot() {
   setStage("booting", "启动中");
 
   const termStart = performance.now();
-  initTerminal();
+  await initTerminal();
   recordBootPhase("初始化终端", termStart);
   setStage("booting", "启动中");
 
@@ -1598,22 +1830,16 @@ async function boot() {
   }
   recordBootPhase("启动 shell", shellStart);
   shellAlive = true;
+  // 无条件按当前终端尺寸同步一次：pty 可能继承了更早的内核 console 尺寸（例如启动清单
+  // 占位后网格变小），不能假定 spawn 的尺寸就是最终网格。之后再按变化去重。
+  shellCols = 0;
+  shellRows = 0;
+  applyShellResize(term.cols, term.rows);
   shell.ended.then(handleShellEnd, handleShellEnd);
 
-  const decoder = new TextDecoder();
-  shell.output.pipeTo(new WritableStream({
-    write(chunk) {
-      const text = decoder.decode(chunk, { stream: true });
-      if (!text) return;
-      if (diag) diagLogEcho(text, outputMode);
-      if (outputMode === "live") {
-        handleLiveText(text);
-      } else {
-        outputBuffer += text;
-        scanSetupBuffer();
-      }
-    }
-  })).catch((err) => {
+  // 输出流改成 reader.read() 循环 + MessageChannel 让出任务：wterm 的 write 是同步的，
+  // 大输出（seq 20000 等）需要每 16ms / 256KiB 把主线程让回一次渲染。
+  pumpShellOutput(new TextDecoder()).catch((err) => {
     setTimeout(() => {
       if (shellExitShown) return;
       if (shell && shell.exitCode !== null && shell.exitCode !== undefined) return;
@@ -1623,10 +1849,7 @@ async function boot() {
     }, 200);
   });
 
-  term.onData((data) => {
-    if (diag) diagLogOnData(data);
-    if (shellAlive) writeShell(data).catch(() => {});
-  });
+  term.onData(handleTermData);
 
   // 案例先跑，?cmd= 后跑；两者都结束后才把控制权交给学生。
   const caseId = params.get("case");
@@ -1667,7 +1890,9 @@ async function boot() {
   // 就绪前统一自检一次：覆盖 ?cmd= 超时、命令 exit、case setup 失败等所有退出路径。
   if (shellAlive) {
     const echoStart = performance.now();
-    const echoOk = await ensureEchoOn("就绪前自检", true);
+    // 只有本次真的执行过 ?cmd=（会主动关回显再恢复）才静默；普通启动出现回显关闭
+    // 属于真实异常，要照常提示。
+    const echoOk = await ensureEchoOn("就绪前自检", true, commands.length > 0);
     recordBootPhase("回显自检", echoStart, echoOk === true ? "ok" : "warn");
   }
 

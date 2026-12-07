@@ -330,7 +330,12 @@ code,
   font-size: 0.72rem;
   line-height: 1.45;
   color: var(--sb-muted);
+  /* 固定 3 行高度（超出滚动）：启动清单增行不改变终端网格尺寸，避免 SIGWINCH 让
+     shell 重绘提示符、擦掉当前行的未换行输出。高度按整行高倍数算（3 行 + 2 个行间距），
+     否则最后一行会被截掉半行，WARN/FAIL 阶段就看不全了。 */
+  height: calc(3 * 1.45 * 0.72rem + 2 * 0.05rem);
   overflow-x: auto;
+  overflow-y: auto;
   transition: opacity 0.3s ease;
 }
 
@@ -379,6 +384,26 @@ code,
 
 #terminal .xterm-viewport {
   background-color: transparent !important;
+}
+
+/* wterm 终端层：vendor 的 .wterm 自带深色默认、padding、圆角与阴影，这里按沙箱外壳覆写。
+   颜色变量只落在 #terminal.wterm（id 选择器压过 .wterm 内的默认值），不会影响 xterm。
+   ANSI 16 色由 sandbox.js 按主题常量写成 --term-color-0..15 行内变量，与 xterm 共用一份来源。 */
+#terminal.wterm {
+  --term-fg: var(--sb-term-fg);
+  --term-bg: var(--sb-term-bg);
+  --term-cursor: var(--sb-term-cursor);
+  --term-selection-bg: var(--sb-term-selection);
+  --term-font-family: var(--sb-mono);
+  --term-font-size: 13px;
+  /* 行高跟随字号：始终 = 字号 × 1.2（13px → 15.6px），避免两处各写硬编码。 */
+  --term-row-height: calc(var(--term-font-size) * 1.2);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#terminal.wterm ::selection {
+  background: var(--sb-term-selection);
 }
 
 .sandbox-main.is-blocked #terminal {
