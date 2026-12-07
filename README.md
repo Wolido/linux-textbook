@@ -101,7 +101,7 @@ perl tools/serve.pl                # 同样监听 http://127.0.0.1:8766/sandbox.
 
 服务器需要发送 COOP/COEP 响应头并支持 Range 请求，`python3 -m http.server` 做不到，所以必须用 `tools/serve.py` 或 `tools/serve.pl`。端口 8766 被占用时会自动顺延，终端里会打印实际地址。
 
-页面支持几个可选参数：`?case=<id>` 准备某一节的实验素材，`?cmd=<命令>` 在 shell 就绪后按顺序执行命令，`?distro=debian-tools|debian|alpine|<相对路径>` 指定镜像，`?net=0` 关闭联网，`?cpus=4` 调整核数（默认 2，最多 4）。
+页面支持几个可选参数：`?case=<id>` 准备某一节的实验素材，`?cmd=<命令>` 在 shell 就绪后按顺序执行命令，`?distro=debian-tools|debian|alpine|<相对路径>` 指定镜像，`?net=0` 关闭联网，`?cpus=<1-4>` 调整核数（默认 4，最多 4），`?theme=dark` 切换深色主题。内存档位不需要参数：桌面固定 2048 MiB，移动端固定 512 MiB，由 SDK `isMobile()` 判定。
 
 ### 书里的入口在哪
 

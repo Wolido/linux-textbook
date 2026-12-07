@@ -1,42 +1,61 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Linux 实验沙箱 - Linux操作系统与数据库教材</title>
+  <script>
+    // 首屏之前定主题，避免 ?theme=dark 时先闪一下浅色。
+    (function () {
+      try {
+        var theme = new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (err) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="assets/sandbox/xterm.css">
   <link rel="stylesheet" href="assets/sandbox/sandbox.css">
 </head>
 <body>
-  <header class="sandbox-header">
-    <div class="sandbox-heading">
-      <h1 id="sandbox-title">Linux 实验沙箱</h1>
-      <span id="sandbox-status" class="sandbox-status" data-stage="boot" aria-live="polite">准备中</span>
+  <div id="sandbox-shell" class="sandbox-shell">
+    <header class="sandbox-header">
+      <button type="button" id="sandbox-collapse" class="sandbox-collapse" aria-label="折叠 / 展开终端" aria-expanded="true" aria-controls="sandbox-main" title="折叠 / 展开终端">▾</button>
+      <div class="sandbox-heading">
+        <h1 id="sandbox-title">Linux 实验沙箱</h1>
+        <span id="sandbox-status" class="sandbox-status" data-stage="boot" aria-live="polite">准备中</span>
+      </div>
+      <nav class="sandbox-actions" aria-label="沙箱操作">
+        <button type="button" id="sandbox-restart" class="sandbox-btn">重启干净环境</button>
+        <a class="sandbox-btn sandbox-btn-link" href="index.html">返回章节</a>
+      </nav>
+    </header>
+
+    <main class="sandbox-main" id="sandbox-main">
+      <div class="sandbox-chrome">
+        <div id="sandbox-meta" class="sandbox-meta" data-transport="unknown" data-cpus="" data-memory-mib="" data-image="" hidden>unknown · ? cpus · ? MiB · 未知镜像</div>
+        <div id="sandbox-bootlog" class="sandbox-bootlog" role="log" aria-live="off" aria-label="启动清单" hidden></div>
+      </div>
+      <button type="button" id="sandbox-notice" class="sandbox-notice" data-kind="info" role="status" aria-live="polite" hidden></button>
+      <div class="sandbox-term-wrap">
+        <div id="terminal" aria-label="Linux 终端"></div>
+      </div>
+      <section id="sandbox-card" class="sandbox-card" data-reason="" hidden role="alert">
+        <h2 id="sandbox-card-title"></h2>
+        <div id="sandbox-card-body"></div>
+        <div id="sandbox-card-actions" class="sandbox-card-actions"></div>
+      </section>
+    </main>
+
+    <div class="sandbox-hints">
+      <span>粘贴用 ⌘V / Ctrl+Shift+V</span>
+      <span><code>sudo</code> 免密码</span>
+      <span>刷新即恢复初始状态</span>
+      <span id="sandbox-runtime-hint">命令在真 Linux 里执行</span>
+      <span id="sandbox-tools-hint">正在确认镜像里已装的工具</span>
     </div>
-    <nav class="sandbox-actions" aria-label="沙箱操作">
-      <button type="button" id="sandbox-restart" class="sandbox-btn">重启干净环境</button>
-      <a class="sandbox-btn sandbox-btn-link" href="index.html">返回章节</a>
-    </nav>
-  </header>
-
-  <main class="sandbox-main" id="sandbox-main">
-    <div id="terminal" aria-label="Linux 终端"></div>
-    <section id="sandbox-card" class="sandbox-card" data-reason="" hidden role="alert">
-      <h2 id="sandbox-card-title"></h2>
-      <div id="sandbox-card-body"></div>
-      <div id="sandbox-card-actions" class="sandbox-card-actions"></div>
-    </section>
-    <button type="button" id="sandbox-notice" class="sandbox-notice" data-kind="info" role="status" aria-live="polite" hidden></button>
-  </main>
-
-  <div class="sandbox-hints">
-    <span>粘贴用 ⌘V / Ctrl+Shift+V</span>
-    <span><code>sudo</code> 免密码</span>
-    <span>刷新即恢复初始状态</span>
-    <span id="sandbox-runtime-hint">命令在真 Linux 里执行</span>
-    <span id="sandbox-tools-hint">正在确认镜像里已装的工具</span>
   </div>
-
 
   <footer class="sandbox-footer">
     <p>教材内容采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> 许可。本页沙箱聚合 <a href="https://github.com/pithings/unkernel" target="_blank" rel="noopener">unkernel</a> <span class="mono">0.3.0-261202-b033dc7</span>（MIT AND GPL-2.0-only）与 <span id="sandbox-license-distro">Linux 用户空间（含 GPL 组件）</span>。镜像不随书分发，由 <code>tools/fetch-image.sh</code> 下载并校验。</p>

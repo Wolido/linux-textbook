@@ -15,6 +15,11 @@ const TOOLS_HINT = document.getElementById("sandbox-tools-hint");
 const LICENSE_DISTRO = document.getElementById("sandbox-license-distro");
 const RESTART_BTN = document.getElementById("sandbox-restart");
 const NOTICE = document.getElementById("sandbox-notice");
+const SHELL = document.getElementById("sandbox-shell");
+const COLLAPSE_BTN = document.getElementById("sandbox-collapse");
+const META_EL = document.getElementById("sandbox-meta");
+const BOOTLOG_EL = document.getElementById("sandbox-bootlog");
+const CHROME_EL = document.querySelector(".sandbox-chrome");
 
 const state = {
   stage: "boot",
@@ -64,6 +69,16 @@ let imeSwallowInput = false;
 let echoUnknownNoticeShown = false;
 let diag = null;
 
+// 启动清单：每行一条真实阶段，ms 一律是 performance.now() 差值（不写死）。
+const bootLog = [];
+// 状态栏信息行四项：transport / cpus / 内存 MiB / 镜像文件名。
+const metaInfo = {
+  transport: "unknown",
+  cpus: null,
+  memoryMiB: null,
+  image: null
+};
+
 const sandbox = {
   stage: state.stage,
   reason: state.reason,
@@ -71,6 +86,8 @@ const sandbox = {
   transport: null,
   bootMs: null,
   error: null,
+  bootLog,
+  config: null,
   run(cmd) {
     if (!shell || !shellAlive) {
       return Promise.reject(new Error("终端还没有就绪"));
@@ -118,6 +135,62 @@ function syncState() {
   sandbox.error = state.error;
 }
 
+/** 状态栏信息行：文本与 data-* 同步刷新（transport 要等内核启动后才有值）。 */
+function renderMeta() {
+  if (!META_EL) return;
+  const transport = metaInfo.transport || "unknown";
+  const cpus = Number.isInteger(metaInfo.cpus) ? String(metaInfo.cpus) : "";
+  const memory = Number.isInteger(metaInfo.memoryMiB) ? String(metaInfo.memoryMiB) : "";
+  const image = metaInfo.image || "";
+  // 四个属性每次都完整覆写（未知时为空串），不留下静态初值或其他路径的旧值。
+  META_EL.dataset.transport = transport;
+  META_EL.dataset.cpus = cpus;
+  META_EL.dataset.memoryMib = memory;
+  META_EL.dataset.image = image;
+  META_EL.textContent = [
+    transport,
+    (cpus || "?") + " cpus",
+    (memory || "?") + " MiB",
+    image || "未知镜像"
+  ].join(" · ");
+}
+
+/** 记录一个启动阶段：先算真实耗时，再补一行清单并同步 window.__sandbox.bootLog。
+ * status: "ok"（默认）/ "warn" / "fail"；失败行用同宽（标记内 6 字符）的不同标记。
+ */
+function recordBootPhase(label, startedAt, status) {
+  const ms = Math.max(0, Math.round(performance.now() - startedAt));
+  const phaseStatus = status === "fail" || status === "warn" ? status : "ok";
+  const mark = phaseStatus === "fail" ? "[ FAIL ]" : phaseStatus === "warn" ? "[ WARN ]" : "[  OK  ]";
+  bootLog.push({ label, ms });
+  if (BOOTLOG_EL) {
+    const line = document.createElement("div");
+    line.className = "sandbox-bootlog-line";
+    line.dataset.ms = String(ms);
+    line.dataset.status = phaseStatus;
+    line.textContent = mark + " " + label + " (" + ms + " ms)";
+    BOOTLOG_EL.appendChild(line);
+  }
+  return ms;
+}
+
+/** 终端与启动清单只在真正拿到内核配置后显示；内核未启动的路径保持隐藏。 */
+function setRuntimeInfoVisible(visible) {
+  if (META_EL) META_EL.hidden = !visible;
+  if (BOOTLOG_EL) BOOTLOG_EL.hidden = !visible;
+  syncChromeHeight();
+}
+
+/** 把 chrome 的实际高度写给 .sandbox-card 定位用，卡片不压住状态行/启动清单。 */
+function syncChromeHeight() {
+  if (!MAIN || !CHROME_EL) return;
+  MAIN.style.setProperty("--sandbox-chrome-h", CHROME_EL.getBoundingClientRect().height + "px");
+}
+
+if (CHROME_EL && typeof ResizeObserver === "function") {
+  new ResizeObserver(syncChromeHeight).observe(CHROME_EL);
+}
+
 function setStage(stage, label) {
   state.stage = stage;
   STATUS.dataset.stage = stage;
@@ -144,6 +217,31 @@ if (NOTICE) {
   NOTICE.addEventListener("click", () => {
     hideNotice();
     if (term) term.focus();
+  });
+}
+
+if (COLLAPSE_BTN && SHELL) {
+  COLLAPSE_BTN.addEventListener("click", () => {
+    const collapsed = SHELL.getAttribute("data-collapsed") === "1";
+    if (collapsed) {
+      SHELL.removeAttribute("data-collapsed");
+      COLLAPSE_BTN.setAttribute("aria-expanded", "true");
+    } else {
+      SHELL.setAttribute("data-collapsed", "1");
+      COLLAPSE_BTN.setAttribute("aria-expanded", "false");
+    }
+    // 展开后容器尺寸变了：等下一帧再 fit，避免 xterm 按 0 高度计算。
+    if (collapsed && fit) {
+      requestAnimationFrame(() => {
+        try {
+          fit.fit();
+        } catch (err) {
+          /* 布局尚未完成时忽略 */
+        }
+        // 展开后容器重新出现，焦点还给终端，直接敲键就能输入。
+        if (term) term.focus();
+      });
+    }
   });
 }
 
@@ -873,19 +971,84 @@ function showUnknownCase(caseId) {
   });
 }
 
+function readThemeColor(name) {
+  const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || TERM_THEME_FALLBACK[theme][name] || "";
+}
+
+// 只在 CSS 变量缺失时使用：按主题各存一份，深色下不会回落到浅色值。
+const TERM_THEME_FALLBACK = {
+  light: {
+    "--sb-term-bg": "#fbfaf6",
+    "--sb-term-fg": "#1f2933",
+    "--sb-term-cursor": "#1668c1",
+    "--sb-term-selection": "#cfe2fb"
+  },
+  dark: {
+    "--sb-term-bg": "#0b0d10",
+    "--sb-term-fg": "#e6e8eb",
+    "--sb-term-cursor": "#7cc4ff",
+    "--sb-term-selection": "#2e4a66"
+  }
+};
+
+// xterm 的 16 色 ANSI 调色板：两套主题都显式写死，不依赖 xterm 默认的 tango 色。
+// 浅色每个颜色对 --sb-term-bg #fbfaf6 的对比度均 ≥ 4.5:1（见本轮自验表格）。
+const ANSI_LIGHT = {
+  black: "#1f2933",
+  red: "#a8231a",
+  green: "#1a6b3f",
+  yellow: "#7a5200",
+  blue: "#12559c",
+  magenta: "#7b2d8e",
+  cyan: "#0d5f6b",
+  white: "#666f7c",
+  brightBlack: "#4a5560",
+  brightRed: "#c62828",
+  brightGreen: "#146c33",
+  brightYellow: "#6b4a00",
+  brightBlue: "#0f5fb0",
+  brightMagenta: "#8e2b8e",
+  brightCyan: "#0a6b78",
+  brightWhite: "#5d6672"
+};
+
+// 深色对 --sb-term-bg #0b0d10 的对比度均 ≥ 4.4:1。
+const ANSI_DARK = {
+  black: "#a9b1bb",
+  red: "#ff8b80",
+  green: "#7ee08a",
+  yellow: "#f2cd6b",
+  blue: "#79b8ff",
+  magenta: "#e6a2f0",
+  cyan: "#63d9e8",
+  white: "#e6e8eb",
+  brightBlack: "#727e8b",
+  brightRed: "#ff6b5e",
+  brightGreen: "#4ad66d",
+  brightYellow: "#e8b24a",
+  brightBlue: "#4a9eff",
+  brightMagenta: "#d677e6",
+  brightCyan: "#33c9d6",
+  brightWhite: "#ffffff"
+};
+
 function initTerminal() {
+  const ansi = document.documentElement.getAttribute("data-theme") === "dark" ? ANSI_DARK : ANSI_LIGHT;
   term = new Terminal({
     fontSize: 13,
     fontFamily: '"SFMono-Regular", "Fira Code", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace',
     cursorBlink: true,
     convertEol: false,
     scrollback: 5000,
-    theme: {
-      background: "#0b0d10",
-      foreground: "#e6e8eb",
-      cursor: "#7cc4ff",
-      selectionBackground: "#2e4a66"
-    }
+    // 背景/前景/光标来自 CSS 主题变量，ANSI 16 色来自上面写死的两套调色板。
+    theme: Object.assign({
+      background: readThemeColor("--sb-term-bg"),
+      foreground: readThemeColor("--sb-term-fg"),
+      cursor: readThemeColor("--sb-term-cursor"),
+      selectionBackground: readThemeColor("--sb-term-selection")
+    }, ansi)
   });
   fit = new FitAddon.FitAddon();
   term.open(TERMINAL_EL);
@@ -1315,10 +1478,21 @@ async function probeImage(url) {
 
 async function boot() {
   const params = new URLSearchParams(location.search);
+
+  const imageStart = performance.now();
   const picked = await resolveDistro(params.get("distro"));
   const distro = picked.info;
-  const cpus = Math.max(1, Math.min(4, Number.parseInt(params.get("cpus") || "2", 10) || 2));
+  recordBootPhase("探测镜像", imageStart);
+
+  const requestedCpus = Math.max(1, Math.min(4, Number.parseInt(params.get("cpus") || "4", 10) || 4));
+  // 无 COI 时 SDK 拿不到 worker/共享内存，只能单核：meta 必须反映实际生效值。
+  const cpus = state.coi ? requestedCpus : 1;
   const netOn = params.get("net") !== "0";
+  const imageName = String(distro.url).split("/").pop();
+
+  metaInfo.cpus = cpus;
+  metaInfo.image = imageName;
+  renderMeta();
 
   if (picked.ok) {
     updateDistroUi(distro);
@@ -1330,23 +1504,37 @@ async function boot() {
 
   setStage("booting", "启动中");
 
+  const termStart = performance.now();
   initTerminal();
+  recordBootPhase("初始化终端", termStart);
   setStage("booting", "启动中");
 
   let createKernel;
+  let sdkIsMobile = null;
+  const sdkStart = performance.now();
   try {
     const moduleUrl = new URL("assets/sandbox/dist/web.mjs", document.baseURI).href;
-    ({ createKernel } = await import(moduleUrl));
+    ({ createKernel, isMobile: sdkIsMobile } = await import(moduleUrl));
   } catch (err) {
     showKernelError("无法加载 SDK：" + (err && err.message ? err.message : String(err)));
     return;
   }
+  recordBootPhase("加载 SDK", sdkStart);
+
+  // 桌面档 2048 / 移动端 512，与 SDK autoMemoryMiB 的移动端降档语义一致。
+  const memoryMiB = sdkIsMobile && sdkIsMobile() ? 512 : 2048;
+  metaInfo.memoryMiB = memoryMiB;
+  renderMeta();
+  sandbox.config = { memoryMiB, cpus, transport: null, image: imageName };
 
   let offline = !netOn;
   let netAvailable = false;
   if (netOn) {
     setStage("booting", "检查网络");
+    const netStart = performance.now();
     netAvailable = await checkWisp(4000);
+    // 探测失败不能记 OK：同屏状态已是离线，清单要跟着标黄。
+    recordBootPhase("检查网络", netStart, netAvailable ? "ok" : "warn");
     if (!netAvailable) {
       offline = true;
       setStage("booting", "离线启动");
@@ -1357,7 +1545,7 @@ async function boot() {
 
   const options = {
     distro: distro.url,
-    memoryMiB: 512,
+    memoryMiB,
     worker: state.coi
   };
   if (state.coi) {
@@ -1391,16 +1579,24 @@ async function boot() {
   }
 
   kernel = vm;
-  state.bootMs = Math.round(performance.now() - started);
+  // 内核已真正启动：从这里开始，状态行与启动清单才有可信值。
+  setRuntimeInfoVisible(true);
+  // 同一个数值同时写 bootMs 与清单行，避免两次 performance.now() 带来的 1ms 漂移。
+  state.bootMs = recordBootPhase("启动内核", started);
   state.transport = vm.transport || null;
+  metaInfo.transport = state.transport || "unknown";
+  renderMeta();
+  if (sandbox.config) sandbox.config.transport = metaInfo.transport;
   syncState();
 
+  const shellStart = performance.now();
   try {
     shell = await vm.spawn(undefined, undefined, { cols: term.cols, rows: term.rows });
   } catch (err) {
     showKernelError("内核已启动，但打不开 shell：" + errorSummary(err));
     return;
   }
+  recordBootPhase("启动 shell", shellStart);
   shellAlive = true;
   shell.ended.then(handleShellEnd, handleShellEnd);
 
@@ -1439,25 +1635,41 @@ async function boot() {
   if (caseId) {
     caseDef = (window.SANDBOX_CASE_MAP || {})[caseId] || null;
     if (caseDef) {
+      const caseStart = performance.now();
       caseFailures = await runCase(caseDef);
+      recordBootPhase("执行场景预置", caseStart, caseFailures && caseFailures.length ? "fail" : "ok");
     }
   }
 
   const commands = params.getAll("cmd").filter((cmd) => cmd !== "");
-  let echoRestored = false;
-  if (commands.length && shellAlive) await disableEcho();
-  for (let i = 0; i < commands.length; i += 1) {
-    const cmd = commands[i];
-    if (!shellAlive) break;
-    setStage("booting", "执行命令 " + (i + 1) + "/" + commands.length);
-    const last = i === commands.length - 1;
-    const result = await runVisibleCommand(cmd, STOP_TIMEOUT_MS, last);
-    if (last && result.code !== "timeout" && result.code !== "exit") echoRestored = true;
-    if (result.code === "timeout" || result.code === "exit") break;
+  if (commands.length) {
+    const cmdStart = performance.now();
+    let echoRestored = false;
+    let cmdStatus = "ok";
+    if (shellAlive) await disableEcho();
+    for (let i = 0; i < commands.length; i += 1) {
+      const cmd = commands[i];
+      if (!shellAlive) break;
+      setStage("booting", "执行命令 " + (i + 1) + "/" + commands.length);
+      const last = i === commands.length - 1;
+      const result = await runVisibleCommand(cmd, STOP_TIMEOUT_MS, last);
+      if (last && result.code !== "timeout" && result.code !== "exit") echoRestored = true;
+      if (result.code === "timeout" || result.code === "exit") {
+        // 超时 / shell 退出不能记成 OK：按实际结果标黄或标红。
+        cmdStatus = result.code === "timeout" ? "warn" : "fail";
+        break;
+      }
+    }
+    if (shellAlive && !echoRestored) await restoreEcho();
+    // 记录移出 shellAlive 判断：shell 已退出时同样要留下失败行，否则清单全 OK 与错误卡片矛盾。
+    recordBootPhase("执行预置命令", cmdStart, shellAlive ? cmdStatus : "fail");
   }
-  if (commands.length && shellAlive && !echoRestored) await restoreEcho();
   // 就绪前统一自检一次：覆盖 ?cmd= 超时、命令 exit、case setup 失败等所有退出路径。
-  if (shellAlive) await ensureEchoOn("就绪前自检", true);
+  if (shellAlive) {
+    const echoStart = performance.now();
+    const echoOk = await ensureEchoOn("就绪前自检", true);
+    recordBootPhase("回显自检", echoStart, echoOk === true ? "ok" : "warn");
+  }
 
   if (shellAlive) {
     markReady(offline);
