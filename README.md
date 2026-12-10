@@ -115,7 +115,9 @@ perl tools/serve.pl                # 同样监听 http://127.0.0.1:8766/sandbox.
 | 第 5 章 | 2 | 第 10 章 | 2 |
 | 第 6 章 | 3 | 第 11 章（DuckDB） | 0（正文说明原因） |
 
-第 2 章的 11 个「引导式练习」已经整块换成真终端入口（假终端引擎 `sim.js`/`sim.css` 已删除）：每个练习给一张卡片，按 `?case=` 布置好现场，再用 `?cmd=` 预置该练习前两三步命令，点开就能照正文接着敲；「看预期输出」本身是教学内容的地方，卡片前面保留一段静态终端转录。章末的自由练习入口则给想自己乱敲的人。
+第 2 章的 11 个「引导式练习」已经整块换成真终端入口（假终端引擎 `sim.js`/`sim.css` 已删除）：每个练习给一张卡片，按 `?case=` 布置好现场，点开就能照正文接着敲；「看预期输出」本身是教学内容的地方，卡片前面保留一段静态终端转录。章末的自由练习入口则给想自己乱敲的人。
+
+`?cmd=` 的预置能力仍在（`sandbox.html?cmd=<命令>` 会把命令按顺序敲进去），但**教材卡片一律不用**：练习的一切都由学生自己敲，卡片只做零预操作。
 
 实验现场写在 `assets/sandbox/cases-chNN.js` 里，每条由若干条 setup 命令组成，刷新即恢复。写新入口的规范在 `AUTHORING.md`（放在 `linux-textbook-work/sandbox/`，不随书分发）。
 
@@ -161,7 +163,7 @@ UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh 
 - **Docker 跑不了**：第九章 Docker 仍然是纯演示，沙箱里没有 Docker daemon。
 - **镜像里的软件**：默认 `debian-tools` 已装好 vim、git、python3、sqlite3、iproute2 等，不需要再 `apt-get install`。只有在用官方 `debian.erofs` 或 Alpine 时，才需要联网后 `sudo apt-get install -y <包名>`（`sudo` 免密码）。
 - **联网依赖官方 Wisp**：连不上 `wss://wisp.unkernel.dev` 时会自动离线启动，终端仍可用，但装包、访问外网会失败。页面会明确标出「离线」。
-- **提示符与家目录和书上示例不同**：书里的静态转录统一写 `student@debian:~$`、`/home/student`，沙箱里实际是 `~ ⇒`（在 `/home/user`，登录用户 `user`）。命令本身完全一致，只是提示符样式与家目录名字不同；`cd ~`、`$HOME` 在任何一边都指向各自的家目录，照着书敲不会出错。
+- **提示符与家目录和书上示例不同**：书里的静态转录统一写 `student@debian:~$`、`/home/student`，沙箱里的提示符是 `user@debian:~$`（用户名绿、路径蓝，`$` 随身份），家目录仍是 `/home/user`、登录用户 `user`。命令本身完全一致，只是提示符里的用户名与家目录名字不同；`cd ~`、`$HOME` 在任何一边都指向各自的家目录，照着书敲不会出错。
 - **需要新版浏览器**：内核依赖 JSPI，建议 Chrome/Edge 137+、Firefox 153+、Safari 27+。浏览器不满足时页面会给出说明，不会白屏。
 
 ### 关于 coi-serviceworker 的位置（与 SPEC §1 的偏离）

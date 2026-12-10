@@ -508,7 +508,7 @@ format = "via [🐍 $version](bold green) "</code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">在真终端里走一遍会话的生死</p>
   <p>沙箱镜像里已经装好了 tmux，默认就落在 <code>~/sandbox-lab/tmux</code> 这个练习目录里。先敲一条 <code>which tmux</code> 确认它在，然后自己起会话：<code>tmux new -s demo</code> 进去，随便跑个命令；按 <code>Ctrl-b</code> 松开、再按 <code>d</code> 脱离出来；接着 <code>tmux attach -t demo</code> 就回到刚才那个会话里——SSH 断了再回来，走的就是这一步。</p>
-  <p><a class="btn" href="sandbox.html?case=c4-tmux&amp;cmd=which%20tmux" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c4-tmux" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。沙箱刷新即恢复初始状态，会话不会跨刷新保留，脱离和接回当场演示一遍就够。</p>
 </div>
 
@@ -870,8 +870,8 @@ project/README.md</span></code></pre>
 
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">在真终端里把三份数据打成包</p>
-  <p>沙箱里已经替你放好 <code>~/sandbox-lab/tar/data/</code>，里面是三份材料测试数据（<code>sample-a.csv</code>、<code>sample-b.csv</code>、<code>sample-c.csv</code>）。终端一打开就按顺序跑两条：<code>tar czf data.tar.gz data</code> 先把整个目录打成压缩包，<code>tar tzf data.tar.gz</code> 再把包里的东西列出来——你在上面正文里看到的 <code>-c</code>、<code>-z</code>、<code>-f</code>、<code>-t</code>，这一次是自己敲出来的结果，不是印在纸上的。</p>
-  <p><a class="btn" href="sandbox.html?case=c4-tar&amp;cmd=tar%20czf%20data.tar.gz%20data&amp;cmd=tar%20tzf%20data.tar.gz" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p>沙箱里已经替你放好 <code>~/sandbox-lab/tar/data/</code>，里面是三份材料测试数据（<code>sample-a.csv</code>、<code>sample-b.csv</code>、<code>sample-c.csv</code>）。打开终端后自己按顺序敲两条：先敲 <code>tar czf data.tar.gz data</code> 把整个目录打成压缩包，再敲 <code>tar tzf data.tar.gz</code> 把包里的东西列出来——你在上面正文里看到的 <code>-c</code>、<code>-z</code>、<code>-f</code>、<code>-t</code>，这一次是自己敲出来的结果，不是印在纸上的。</p>
+  <p><a class="btn" href="sandbox.html?case=c4-tar" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，<code>data/</code> 会重新生成，<code>data.tar.gz</code> 也会消失。</p>
 </div>
 

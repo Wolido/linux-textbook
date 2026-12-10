@@ -202,8 +202,8 @@
 
     <div class="sandbox-cta">
       <p class="sandbox-cta-title">在真终端里把这一圈走完</p>
-      <p><code>~/sandbox-lab/vim</code> 里放着两个文件：<code>notes.txt</code>（三条实验记录）和 <code>README.txt</code>。终端先替你跑一条 <code>ls -l notes.txt</code>，看清它在、多大；然后把 <code>vim notes.txt</code> 自己敲进去：按 <code>i</code> 进入插入模式改两行，按 <code>Esc</code> 回到正常模式，再按 <code>:wq</code> 保存退出；想扔掉改动就走，按 <code>:q!</code>。</p>
-      <p><a class="btn" href="sandbox.html?case=c6-vim&amp;cmd=ls%20-l%20notes.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p><code>~/sandbox-lab/vim</code> 里放着两个文件：<code>notes.txt</code>（三条实验记录）和 <code>README.txt</code>。打开终端后先自己敲 <code>ls -l notes.txt</code>，看清它在、多大；再把 <code>vim notes.txt</code> 敲进去：按 <code>i</code> 进入插入模式改两行，按 <code>Esc</code> 回到正常模式，再按 <code>:wq</code> 保存退出；想扔掉改动就走，按 <code>:q!</code>。</p>
+      <p><a class="btn" href="sandbox.html?case=c6-vim" target="_blank" rel="noopener">打开实验终端 →</a></p>
       <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，改过的 <code>notes.txt</code> 会退回原来的三行。</p>
     </div>
 
@@ -297,8 +297,8 @@
 
     <div class="sandbox-cta">
       <p class="sandbox-cta-title">在真终端里改一张主机表</p>
-      <p><code>~/sandbox-lab/vim/hosts.txt</code> 是实验室的内网主机表，五行，其中三行的地址还停在旧网段 <code>192.168.1.x</code>。终端先 <code>cat hosts.txt</code> 让你看一眼原样，然后自己敲 <code>vim hosts.txt</code>，在正常模式里输 <code>:%s/192.168.1./192.168.10./g</code> 回车，三行一起挪到新网段，最后 <code>:wq</code> 存下来。</p>
-      <p><a class="btn" href="sandbox.html?case=c6-sub&amp;cmd=cat%20hosts.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p><code>~/sandbox-lab/vim/hosts.txt</code> 是实验室的内网主机表，五行，其中三行的地址还停在旧网段 <code>192.168.1.x</code>。先在终端里敲 <code>cat hosts.txt</code> 看一眼原样，然后自己敲 <code>vim hosts.txt</code>，在正常模式里输 <code>:%s/192.168.1./192.168.10./g</code> 回车，三行一起挪到新网段，最后 <code>:wq</code> 存下来。</p>
+      <p><a class="btn" href="sandbox.html?case=c6-sub" target="_blank" rel="noopener">打开实验终端 →</a></p>
       <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，替换过的地址会退回旧网段。</p>
     </div>
 
@@ -393,8 +393,8 @@
 
     <div class="sandbox-cta">
       <p class="sandbox-cta-title">在真终端里看看 .vimrc 落在哪儿</p>
-      <p>沙箱的家目录里已经放好上面这份 <code>~/.vimrc</code>，八条配置都配着注释。终端先 <code>cat ~/.vimrc</code> 把它打出来对一遍，再自己敲 <code>vim ~/.vimrc</code>，试着改一行、删一行；退出还是 <code>:wq</code> 或 <code>:q!</code>。</p>
-      <p><a class="btn" href="sandbox.html?case=c6-vimrc&amp;cmd=cat%20~/.vimrc" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p>沙箱的家目录里已经放好上面这份 <code>~/.vimrc</code>，八条配置都配着注释。先自己敲 <code>cat ~/.vimrc</code> 把它打出来对一遍，再敲 <code>vim ~/.vimrc</code>，试着改一行、删一行；退出还是 <code>:wq</code> 或 <code>:q!</code>。</p>
+      <p><a class="btn" href="sandbox.html?case=c6-vimrc" target="_blank" rel="noopener">打开实验终端 →</a></p>
       <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，改坏的配置不会留下来。</p>
     </div>
 

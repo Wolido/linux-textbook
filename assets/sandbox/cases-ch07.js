@@ -88,7 +88,12 @@
         "cd sandbox-lab/net",
         writeFile("hosts-notes.txt", [
           "/etc/hosts 是系统的静态名字映射表，一行一条：IP 主机名 [别名]",
-          "这个 case 只做只读准备；真正的那次写入由入口命令在你眼前执行。",
+          "这个 case 只做只读准备；真正的那次写入，自己敲下面这条命令（与正文那一行逐字一致）：",
+          "",
+          "  sudo sh -c 'grep -q lab.local /etc/hosts || echo \"10.0.2.99 lab.local\" >> /etc/hosts'; getent hosts lab.local",
+          "",
+          "最后那半条 getent hosts lab.local 就是查询，应回到：10.0.2.99       lab.local",
+          "想再查一遍，只敲：getent hosts lab.local",
           "",
           "查一条映射：",
           "  getent hosts lab.local      # 只看解析结果",

@@ -122,7 +122,7 @@
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-1 · 先跟终端打个招呼</p>
   <p class="sandbox-cta-desc">第一个练习只有两条命令，先熟悉一下「输入命令、回车、看结果」这个节奏。现场已经准备好了你自己的家目录：里面放着 <code>Documents</code>、<code>Downloads</code> 和 <code>ai-materials</code>，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-home&amp;cmd=pwd&amp;cmd=ls" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-home" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -209,7 +209,7 @@
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-2 · 拼错一个字母：有时翻脸，有时沉默</p>
   <p class="sandbox-cta-desc">同样是把文件复制到拼错的 <code>bakup</code>，结果可能完全不同：文件一多，它当场报错；只有一个文件时，它却一声不响。现场已经准备好了 <code>~/data</code>（两个 <code>.csv</code> 加一个 <code>notes.csv</code>）和建好的 <code>~/backup</code>，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-copy&amp;cmd=cp%20~/data/%2A.csv%20backup/&amp;cmd=cp%20~/data/%2A.csv%20bakup/&amp;cmd=cp%20~/data/%2A.csv%20bakup" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-copy" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -418,7 +418,7 @@
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-3 · 命令名只是名字，真正跑的是文件</p>
   <p class="sandbox-cta-desc">先看自己用的是哪个 Shell，再用同一条 <code>which</code> 问两个不同的命令：它们背后各自对应磁盘上的哪个文件？现场就是一台干净的 Debian 加一个家目录，不需要额外准备文件，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-home&amp;cmd=echo%20%24SHELL&amp;cmd=which%20python3&amp;cmd=which%20ls" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-home" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -484,7 +484,7 @@
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-4 · 变量删了，它还在</p>
   <p class="sandbox-cta-desc">亲手走一遍 <code>source</code> 的坑：往 <code>~/.bashrc</code> 加一句变量定义，再把它删掉重新加载，看看变量会不会跟着消失。现场已经准备好了 <code>~/.bashrc</code>（正常内容，不含 <code>MY_VAR</code>），点开就能照着敲；删那一行要在终端里自己敲 <code>vim ~/.bashrc</code> 或 <code>nano ~/.bashrc</code> 动手。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-bashrc&amp;cmd=echo%20%27export%20MY_VAR%3D%22hello%22%27%20%3E%3E%20~/.bashrc&amp;cmd=source%20~/.bashrc&amp;cmd=echo%20%24MY_VAR" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-bashrc" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -570,7 +570,7 @@
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-5 · 给长命令起个短名字</p>
   <p class="sandbox-cta-desc">定义别名、使用别名、反查别名，最后把一个危险命令变成会先问一句的命令。现场家目录里已经放好 <code>notes.txt</code> 和 <code>.bashrc</code>，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-alias&amp;cmd=alias%20ll%3D%27ls%20-la%27&amp;cmd=ll&amp;cmd=alias%20ll" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-alias" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -1029,7 +1029,7 @@ epochs = 50</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-6 · 位置感：pwd、ls、cd 一起用</p>
   <p class="sandbox-cta-desc">连着敲这一串命令，看提示符里的目录一路变化，三种 <code>ls</code> 给出三种信息粒度，<code>cd -</code> 又把你送回原地。现场已经布置好 <code>~/ai-materials</code> 这棵树（<code>data/</code>、<code>models/</code>、<code>notebooks/</code>、<code>README.md</code>、<code>train.py</code>），点开终端就停在里面。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-tools&amp;cmd=cd%20~/ai-materials&amp;cmd=ls%20-F&amp;cmd=ls%20-a" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-tools" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -1116,7 +1116,7 @@ epochs = 50</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-7 · 三个通配符，三种匹配</p>
   <p class="sandbox-cta-desc"><code>*</code>、<code>?</code>、<code>{}</code> 各管一种匹配。现场已经在 <code>~/ai-materials</code> 里放好 <code>result_001.log</code> 到 <code>result_010.log</code>，点开就能照着敲；<code>{}</code> 那一步会当场建出三个 txt 文件。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-glob&amp;cmd=ls%20%2A.log&amp;cmd=ls%20result_00%3F.log&amp;cmd=touch%20result_%7BA%2CB%2CC%7D.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-glob" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -1170,7 +1170,7 @@ epochs = 50</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-8 · find 跨目录找人</p>
   <p class="sandbox-cta-desc">当文件散落在多层子目录里，通配符就不够用了。现场准备了 <code>~/ai-materials/logs/</code> 里两个新日志，和 <code>~/experiments/old/</code> 里一个一个月没动过的旧日志，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-find&amp;cmd=find%20.%20-name%20%22%2A.log%22&amp;cmd=find%20.%20-name%20%22%2A.log%22%20-mtime%20-7" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-find" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -1323,7 +1323,7 @@ epochs = 50</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-9 · 一行命令胜过一百次点击</p>
   <p class="sandbox-cta-desc">这一组练的是「静默地写文件」：先看有哪些日志，再用一条命令把准确率汇总进一个新文件，最后把文件读出来。现场已经放好从 <code>result_001.log</code> 到 <code>result_100.log</code> 一百个日志，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-batch&amp;cmd=ls%20result_%2A.log&amp;cmd=grep%20%22Final%20Accuracy%22%20result_%2A.log%20%3E%20accuracy_summary.txt&amp;cmd=cat%20accuracy_summary.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-batch" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -1397,7 +1397,7 @@ epochs = 50</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-10 · 把管道一段段接起来</p>
   <p class="sandbox-cta-desc">从「找出收敛次数」走到「按次数排好序的错误清单」，把管道一段段接起来，最后看一眼写进文件的结果。现场已经在 <code>~/ai-materials</code> 里放好十个 <code>result_*.log</code>（其中两个提前中断）和一份 200 行的 <code>access.log</code>，点开就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-pipe&amp;cmd=grep%20%22Convergence%20reached%22%20%2A.log%20%7C%20wc%20-l&amp;cmd=grep%20-h%20%22error%22%20%2A.log%20%7C%20sort%20%7C%20uniq%20-c%20%7C%20sort%20-nr%20%3E%20error_summary.txt&amp;cmd=cat%20error_summary.txt" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-pipe" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -1525,7 +1525,7 @@ epochs = 50</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">练习 2-11 · 动手前先看清位置</p>
   <p class="sandbox-cta-desc">按「先看清位置 → 再看清单 → 再动手 → 再确认」走一遍，把安全操作的习惯固化成肌肉记忆。现场在 <code>~/ai-materials</code> 里放好十个 <code>result_*.log</code> 和一个空的 <code>logs/</code>；顺带埋了个坑——<code>data/</code> 里也有一个叫 <code>logs</code> 的东西，但它是普通文件，位置站错了 <code>mv</code> 就会顶回来。点开先 <code>pwd</code>，就能照着敲。</p>
-  <p><a class="btn" href="sandbox.html?case=c2-move&amp;cmd=pwd&amp;cmd=ls%20%2A.log&amp;cmd=mv%20%2A.log%20logs/" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c2-move" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -1579,8 +1579,8 @@ epochs = 50</span></code></pre>
 
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">自由练习：自己找几条命令试试</p>
-  <p class="sandbox-cta-desc">这里没有预设文件，只有一台干净的 Debian。开场先替你敲 <code>uname -a</code> 和 <code>ls -la ~</code>，之后就在同一个标签页里继续：创建目录、写文件、接管道，想看什么就敲什么。</p>
-  <p><a class="btn" href="sandbox.html?cmd=uname%20-a&amp;cmd=ls%20-la%20~" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-desc">这里没有预设文件，只有一台干净的 Debian。先自己敲 <code>uname -a</code> 和 <code>ls -la ~</code>，然后就在同一个标签页里继续：创建目录、写文件、接管道，想看什么就敲什么。</p>
+  <p><a class="btn" href="sandbox.html" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 

@@ -549,7 +549,7 @@ alice:x:1001:1001:Alice,,,:/home/alice:/bin/bash</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">在真终端里把权限问题走一遍</p>
   <p class="sandbox-cta-desc">现场有 644 的 <code>hello.sh</code>、755 的 <code>run.sh</code>，还有一个权限 000 的 <code>data/private.key</code>。先 <code>ls -l</code> 看权限位，再敲一次 <code>./hello.sh</code> 撞上 Permission denied；想看看「不可读」是什么样，就敲 <code>cat data/private.key</code>。</p>
-  <p><a class="btn" href="sandbox.html?case=c3-perm&amp;cmd=ls%20-l%20hello.sh&amp;cmd=./hello.sh" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c3-perm" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -631,7 +631,7 @@ alice:x:1001:1001:Alice,,,:/home/alice:/bin/bash</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">看看这台机器上装了什么</p>
   <p class="sandbox-cta-desc">查询不需要联网，也不会改动系统。先看 <code>sqlite3</code> 在仓库里的版本，再把已安装的包列前几行；真正装包（<code>sudo apt install</code>）要从仓库下载，需要网络，就留给你在自己的机器上做。</p>
-  <p><a class="btn" href="sandbox.html?cmd=apt-cache%20policy%20sqlite3&amp;cmd=apt%20list%20--installed%202%3E/dev/null%20%7C%20head%20-5" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 
@@ -897,7 +897,7 @@ alice:x:1001:1001:Alice,,,:/home/alice:/bin/bash</span></code></pre>
 <div class="sandbox-cta">
   <p class="sandbox-cta-title">把一个自己写的程序放进 PATH</p>
   <p class="sandbox-cta-desc">现场已经在 <code>~/bin/hello</code> 放好了一个可执行脚本。先 <code>echo $PATH</code> 确认默认路径里没有 <code>~/bin</code>；再照正文把 <code>export PATH=$HOME/bin:$PATH</code> 敲一遍，然后直接敲 <code>hello</code>，它就能跑起来了。</p>
-  <p><a class="btn" href="sandbox.html?case=c3-path&amp;cmd=echo%20$PATH" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p><a class="btn" href="sandbox.html?case=c3-path" target="_blank" rel="noopener">打开实验终端 →</a></p>
   <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
 </div>
 

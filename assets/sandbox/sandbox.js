@@ -652,8 +652,13 @@ function shellPtsPath() {
   return "/dev/pts/" + shell.pts;
 }
 
-/** 直接读 pty 设备标志，不依赖前台进程是否在消费 stdin。 */
-async function readEchoState() {
+/**
+ * 直接读 pty 设备标志，不依赖前台进程是否在消费 stdin。
+ * 返回 { echo, icanon }，读不到 / 解析失败返回 null（未知）。
+ * 注意：交互式 bash 的 readline 会把 pty 置成 `-icanon -icrnl -echo` 并自行负责回显，
+ * 因此 `-icanon` 是正常编辑态，不能单看 echo 位就判定回显故障。
+ */
+async function readPtyFlags() {
   const dev = shellPtsPath();
   if (!dev || !kernel) {
     console.warn("[sandbox] 回显自检跳过：拿不到 pty 路径");
@@ -673,11 +678,24 @@ async function readEchoState() {
     return null;
   }
   const tokens = stdout.split(/\s+/);
-  if (tokens.indexOf("echo") === -1 && tokens.indexOf("-echo") === -1) {
+  const hasEcho = tokens.indexOf("echo") !== -1;
+  const hasNoEcho = tokens.indexOf("-echo") !== -1;
+  const hasIcanon = tokens.indexOf("icanon") !== -1;
+  const hasNoIcanon = tokens.indexOf("-icanon") !== -1;
+  if ((!hasEcho && !hasNoEcho) || (!hasIcanon && !hasNoIcanon)) {
     console.warn("[sandbox] 回显自检失败：无法解析 stty 输出 " + JSON.stringify(stdout.slice(0, 200)));
     return null;
   }
-  return tokens.indexOf("echo") !== -1 && tokens.indexOf("-echo") === -1;
+  return {
+    echo: hasEcho && !hasNoEcho,
+    icanon: hasIcanon && !hasNoIcanon,
+  };
+}
+
+/** 布尔视图：只关心 pty 的 ECHO 位（forceEchoOn 校验用）；完整标志见 readPtyFlags。 */
+async function readEchoState() {
+  const flags = await readPtyFlags();
+  return flags === null ? null : flags.echo;
 }
 
 /** 回显兜底：直接对 pty 设备执行 stty，不经过当前前台进程的 stdin。 */
@@ -702,10 +720,17 @@ async function forceEchoOn() {
   return (await readEchoState()) === true;
 }
 
-/** 回显自检：发现被关闭就尝试恢复，并把结果变成页面可见的提示。 */
+/**
+ * 回显自检：只有「规范模式读入却看不见回显」（ECHO 关 且 ICANON 开，真故障）时才兜底恢复。
+ * 读到 `-icanon`（readline 编辑态）一律视为正常，不对 pty 做任何 stty 写入、不弹恢复提示。
+ * 返回三态：
+ *   true  正常（+echo 规范模式，或 -icanon 的 readline 编辑态）；
+ *   false 仍异常（真故障且 forceEchoOn 恢复失败）；
+ *   null  未知（拿不到 / 解析不了 pty 标志）。
+ */
 async function ensureEchoOn(reason, notifyUnknown, quietRestore) {
   if (!shell || !kernel || !shellAlive) return null;
-  const before = await readEchoState();
+  const before = await readPtyFlags();
   if (before === null) {
     if (notifyUnknown && !echoUnknownNoticeShown) {
       echoUnknownNoticeShown = true;
@@ -713,7 +738,8 @@ async function ensureEchoOn(reason, notifyUnknown, quietRestore) {
     }
     return null;
   }
-  if (before !== false) return before;
+  if (!before.icanon) return true;
+  if (before.echo) return true;
   const ok = await forceEchoOn();
   if (ok) {
     console.warn("[sandbox] 回显曾被关闭，已自动恢复（" + reason + "）");
@@ -1880,6 +1906,93 @@ async function probeImage(url) {
   }
 }
 
+/**
+ * 教材沙箱身份配置：主机名成 `debian`、提示符成 `user@debian:~$`（用户名绿、路径蓝，$ 随身份）。
+ * 必须在 spawn shell **之前** 完成：shell 是 login shell，bash 一启动就读 /etc/profile.d/*.sh，
+ * 晚一步就会先闪一下镜像自带的 `~ ⇒`。任何一步失败只记一条 WARN，不阻塞启动，终端照常可用。
+ */
+async function configureGuestIdentity(vm) {
+  const started = performance.now();
+  const script = [
+    // 不用 set -e：三步（/etc/hostname、hostname、/etc/hosts、PS1）必须互相独立降级——
+    // 任何一步失败都不能拦住后面的 PS1 重写（否则提示符会退回镜像自带的 `~ ⇒`）。
+    // 失败只累积 fail 标记并以非 0 退出码返回（page 侧记一条 WARN），stderr 里写明是哪一步。
+    "fail=0",
+    "printf 'debian\\n' > /etc/hostname || { echo 'hostname-file: 写 /etc/hostname 失败' >&2; fail=1; }",
+    "hostname debian || { echo 'sethostname: hostname debian 失败' >&2; fail=1; }",
+    // 幂等补 /etc/hosts：缺 `127.0.1.1 debian` 时 sudo 会报 unable to resolve host。
+    // 先写临时文件、校验通过才用 cp 写回 /etc/hosts（cp 不先截断目标，失败时原文件一字不动）。
+    "if [ -f /etc/hosts ]; then",
+    "  grep -vE '^127\\.0\\.1\\.1([[:space:]]|$)' /etc/hosts > /tmp/hosts.sandbox || true",
+    // 原文件末尾无换行时补一个，避免新行粘在最后一行后面。
+    "  if [ -s /tmp/hosts.sandbox ] && [ -n \"$(tail -c 1 /tmp/hosts.sandbox)\" ]; then printf '\\n' >> /tmp/hosts.sandbox; fi",
+    "  printf '127.0.1.1 debian\\n' >> /tmp/hosts.sandbox || { echo 'hosts-rewrite: 追加 127.0.1.1 debian 失败' >&2; fail=1; }",
+    // 校验不仅要求非空、仍含 localhost，还要求新行真的追加上了（printf 失败不能静默产出缺 127.0.1.1 的版本）。
+    "  if [ ! -s /tmp/hosts.sandbox ] || ! grep -q localhost /tmp/hosts.sandbox || ! grep -q '^127\\.0\\.1\\.1 debian$' /tmp/hosts.sandbox; then",
+    "    echo 'hosts-rewrite: 校验失败（空 / 丢 localhost / 缺 127.0.1.1 debian），未改动 /etc/hosts' >&2",
+    "    fail=1",
+    "  elif ! cp /tmp/hosts.sandbox /etc/hosts; then",
+    "    echo 'hosts-rewrite: 写 /etc/hosts 失败（原文件保留）' >&2",
+    "    fail=1",
+    "  fi",
+    "  rm -f /tmp/hosts.sandbox",
+    "fi",
+    // 镜像自带的 kw-prompt.sh 只有 `~ ⇒`，整体重写成带用户名与主机名的常规提示符。
+    // 放最后且不受前面失败影响：只要能写，提示符就是新的。
+    "if ! cat > /etc/profile.d/kw-prompt.sh <<'EOF'",
+    "# 教材沙箱提示符：user@debian:~$（用户名绿、路径蓝）",
+    "PS1='\\[\\e[1;32m\\]\\u@\\h\\[\\e[0m\\]:\\[\\e[1;34m\\]\\w\\[\\e[0m\\]\\$ '",
+    "EOF",
+    "then",
+    "  echo 'prompt: 写 /etc/profile.d/kw-prompt.sh 失败' >&2",
+    "  fail=1",
+    "fi",
+    "exit $fail",
+  ].join("\n") + "\n";
+  // SDK 的 timeout 只约束「等 guest tty server 开会话」；脚本本身挂住的话 await 会永不返回，
+  // 页面就卡在 booting。这里自己加一道运行期硬超时：signal 让 SDK 能杀进程，Promise.race
+  // 保证即使实现不理会 signal，也不会把启动卡死（失败照旧只记 WARN，不阻塞 spawn）。
+  const timeoutMs = 8000;
+  const controller = new AbortController();
+  let abortTimer = null;
+  const timeout = new Promise((_, reject) => {
+    abortTimer = setTimeout(() => {
+      controller.abort();
+      reject(new Error("运行超过 " + timeoutMs + "ms，已中止"));
+    }, timeoutMs);
+  });
+  try {
+    // 以 root 身份直接跑（exec 默认按镜像里的默认用户降权，写 /etc 会 Permission denied）；
+    // 不用 `sudo -n sh -c` 是为了少一次 sudo 启动（约几百 ms，会拖到 ?cmd= 的首屏时间）。
+    const running = vm.exec("sh", ["-c", script], {
+      user: "root",
+      timeout: timeoutMs,
+      signal: controller.signal,
+    });
+    // abort 后 SDK 侧的迟到拒绝要吞掉，否则会变成 unhandledrejection。
+    running.catch(() => {});
+    const result = await Promise.race([running, timeout]);
+    if (!result || result.exitCode !== 0) {
+      const stderr = result && result.stderr ? String(result.stderr).slice(0, 200) : "";
+      // stderr 带步骤标签（hostname-file / sethostname / hosts-rewrite / prompt），方便定位是哪里降级。
+      console.warn("[sandbox] 配置提示符失败：exitCode=" + (result ? result.exitCode : "null") + " stderr=" + JSON.stringify(stderr));
+      recordBootPhase("配置提示符", started, "warn");
+      return false;
+    }
+    recordBootPhase("配置提示符", started);
+    return true;
+  } catch (err) {
+    const reason = controller.signal.aborted
+      ? "运行超过 " + timeoutMs + "ms，已中止（AbortController）"
+      : errorSummary(err);
+    console.warn("[sandbox] 配置提示符失败：" + reason);
+    recordBootPhase("配置提示符", started, "warn");
+    return false;
+  } finally {
+    if (abortTimer !== null) clearTimeout(abortTimer);
+  }
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
 
@@ -1993,6 +2106,9 @@ async function boot() {
   if (sandbox.config) sandbox.config.transport = metaInfo.transport;
   syncState();
 
+  // 主机名与提示符要在 bash 读 /etc/profile 之前就位，所以放在 spawn 之前；失败只记 WARN。
+  await configureGuestIdentity(vm);
+  // shellStart 放在身份配置之后：否则「配置提示符」与「启动 shell」把同一段时间算两遍。
   const shellStart = performance.now();
   try {
     shell = await vm.spawn(undefined, undefined, { cols: term.cols, rows: term.rows });
@@ -2063,7 +2179,8 @@ async function boot() {
   if (shellAlive) {
     const echoStart = performance.now();
     // 只有本次真的执行过 ?cmd=（会主动关回显再恢复）才静默；普通启动出现回显关闭
-    // 属于真实异常，要照常提示。
+    // 属于真实异常，要照常提示。ensureEchoOn 的三态：true=正常（含 readline -icanon 编辑态）、
+    // false=真故障且恢复失败、null=未知，只有后两者才记 warn。
     const echoOk = await ensureEchoOn("就绪前自检", true, commands.length > 0);
     recordBootPhase("回显自检", echoStart, echoOk === true ? "ok" : "warn");
   }
