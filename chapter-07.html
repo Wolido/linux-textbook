@@ -392,6 +392,13 @@
 
     <p>如果第四步能通但第五步不通，问题通常在 DNS；如果第三步就不通，问题在本地网络或网关；如果第三步通但第四步不通，可能是路由器、NAT 或上层网络故障。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">照一张故障工单，把上不了网的工作站查一遍</p>
+      <p class="sandbox-cta-desc">现场在 <code>~/sandbox-lab/net/net-notes.txt</code>：一张 2026-12-15 的故障工单，报的是一台工作站上不了网。先敲 <code>cat net-notes.txt</code>，再按工单顺序敲 <code>ip link</code>、<code>ip addr</code>、<code>ip route</code>、<code>cat /etc/resolv.conf</code>、<code>cat /proc/net/dev</code>（<code>hostname -I</code> 也顺手看一眼）。沙箱里没装 <code>ping</code>，正文那五步里的三次 ping 在这里换成看路由和收发计数；读数自己抄下来：先按默认状态抄一份健康基线，再把地址栏加上 <code>&amp;net=0</code> 打开一次，对照着看断在哪一层。</p>
+      <p><a class="btn" href="sandbox.html?case=c7-net" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
     <h2 id="dns域名解析">DNS：域名解析</h2>
 
     <p>记住一串 IP 地址对人不友好，DNS（Domain Name System）就是互联网的“电话簿”，负责把人类可读的域名翻译成机器需要的 IP 地址。</p>

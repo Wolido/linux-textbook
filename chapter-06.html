@@ -343,6 +343,13 @@
 
     <p>分屏对于改配置特别实用。你可以把原始配置和备份配置并排放在一起，一眼看出改了哪些地方，避免把 <code>True</code> 错写成 <code>False</code>。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里把脚本和配置并排打开</p>
+      <p><code>~/sandbox-lab/vim</code> 里放着同一个电池材料训练项目的 <code>train.py</code> 和 <code>config.yaml</code>。先敲 <code>ls -l</code> 认一下这两个文件，再用 <code>vim -o train.py config.yaml</code> 上下分屏打开：在 vim 里敲 <code>:split</code> 或 <code>:vsplit</code> 再分一屏，用 <code>Ctrl-w w</code> 在窗口间跳，敲 <code>:set number</code> 让行号出来；收尾时用 <code>:q</code> 关掉当前窗口，最后 <code>:qa!</code> 一起退出。</p>
+      <p><a class="btn" href="sandbox.html?case=c6-split" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，分屏和改过的文件都不会留下。</p>
+    </div>
+
     <h2 id="配置vimrc">配置 .vimrc</h2>
 
     <p>刚装好的 Vim 非常朴素：没有语法高亮、没有行号、Tab 键可能显示为 8 个空格。这些默认设置对写代码很不友好。好在 Vim 有一个配置文件 <code>.vimrc</code>，放在你的家目录下，可以一次性把它调教成顺手的工具。</p>

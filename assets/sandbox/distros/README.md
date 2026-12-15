@@ -7,7 +7,7 @@
 
 | 文件 | 大小（字节） | sha256 | 说明 |
 | --- | ---: | --- | --- |
-| `debian-tools.erofs` | 103,170,048 | `47cae0d4cc3e797fe1f4fa833f5312ed4d7a690dc79a56df61384d6c6b2133b4` | **默认**。Debian 13 用户空间，已装 vim、git、python3、sqlite3、iproute2、procps、less、tree、file、nano 等 |
+| `debian-tools.erofs` | 155,750,400 | `b589f8639fa706fee8fe80d94fa04329f7557830062f5ce32e8a1d39361e685f` | **默认**。Debian 13 用户空间，已装 vim、git、python3、sqlite3、iproute2、procps、less、tree、file、nano、DuckDB CLI v2.0.1 与 Python duckdb 模块 2.0.1（无 pandas）等 |
 | `debian.erofs` | 77,791,232 | `3287d779063081d036e1e616ef0b41c601736ad46ad778ad048644a26eaa7450` | unkernel 官方 Debian 13 镜像；没有 vim/git/python3/sqlite3/iproute2 |
 | `alpine.erofs` | 4,046,848 | `2826402c876e22d1ac0fa07d9324eb66273234aaaf8e81b8b8521db517e3c395` | Alpine 精简镜像，只适合先确认终端能跑起来 |
 
@@ -21,7 +21,7 @@
   - 基于上面的官方 `debian.erofs`，在 chroot 里补装
     `vim git python3 sqlite3 iproute2 procps less tree file nano`，
     再用 zstd 重新打包成 erofs。
-  - 下载目录：<https://github.com/Wolido/linux-textbook/releases/download/sandbox-v1/>
+  - 下载目录：<https://github.com/Wolido/linux-textbook/releases/download/sandbox-v2/>
 
 ## 页面如何选择镜像
 
@@ -49,7 +49,7 @@ debian；仍失败再退回 Alpine，并明确提示「功能受限」。
 
 ```sh
 bash tools/fetch-image.sh              # 默认 debian-tools；源不可用时回落官方 debian
-bash tools/fetch-image.sh debian-tools # 只下载带工具的教材镜像（约 98 MB）
+bash tools/fetch-image.sh debian-tools # 只下载带工具的教材镜像（约 149 MB）
 bash tools/fetch-image.sh debian       # 官方 debian（约 78 MB）
 bash tools/fetch-image.sh alpine       # 只下载 alpine（约 4 MB）
 bash tools/fetch-image.sh all          # 三种都尝试下载

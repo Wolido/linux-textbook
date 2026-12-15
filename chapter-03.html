@@ -230,6 +230,13 @@
 
     <p>说到 root，有一个有趣的文化注脚：美剧《疑犯追踪》（Person of Interest）里有一位代号 "Root" 的天才黑客，她的故事和 root 这个概念有种奇妙的呼应。感兴趣的读者可以看延伸阅读：<a href="cases/case-person-of-interest.html">《疑犯追踪》：当"Root"成为 AI 的化身</a>。</p>
 
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">用真终端看清当前身份和 sudo</p>
+  <p class="sandbox-cta-desc">现场已经在 <code>~/sandbox-lab/identity/</code> 备好 <code>lab-notes.txt</code> 和权限 000 的 <code>deploy-checklist.txt</code>。先敲 <code>whoami</code>、<code>id</code> 看自己是谁，再敲 <code>sudo id</code>：沙箱里的 sudo 免密码，直接就会看到 uid=0(root)。接着对比一下：<code>cat deploy-checklist.txt</code> 会吃一个 Permission denied，换成 <code>sudo cat deploy-checklist.txt</code> 就能读出里面的部署清单。</p>
+  <p><a class="btn" href="sandbox.html?case=c3-identity" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
+
     <h2 id="创建与管理用户">创建与管理用户</h2>
 
     <p>开学的第二周，实验室来了个新同学，叫 Alice。导师把你叫到一边："服务器上给她开个账号吧，她明天要跑数据。"</p>
@@ -480,6 +487,13 @@ alice:x:1001:1001:Alice,,,:/home/alice:/bin/bash</span></code></pre>
     <p>注意到组权限里有一个 <code>s</code> 而不是 <code>x</code>，这叫做 SGID 位。它让在该目录下新建的文件自动继承目录的所属组，而不是创建者的主组。这样小组成员上传的新数据天然就属于 <code>lab_group</code>，省去了后续手动改组的麻烦。SGID 属于稍微进阶一点的设置，这里只做概念提及，具体配置可以查阅系统管理文档。</p>
 
     <p>最后提醒一点：<code>chown</code> 是系统级操作，普通用户不能把自己的文件改成别人所有，也不能把别人的文件改成自己所有。如果在共享服务器上遇到权限问题，先别急着 <code>sudo chown</code> 一切，最好联系管理员确认正确的所有权应该是什么。</p>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">在真终端里调权限、看所有权</p>
+  <p class="sandbox-cta-desc">现场 <code>~/sandbox-lab/shared/</code> 里有权限 664 的 <code>dataset.csv</code>、644 的 <code>train.sh</code>，以及权限 775 的共享目录 <code>lab_shared/</code>，一开始都归当前用户所有。先 <code>ls -l</code> 看清权限位，再按正文的符号法敲 <code>chmod go-w dataset.csv</code> 和 <code>chmod u+x train.sh</code>，每次 <code>ls -l</code> 验证，并敲 <code>./train.sh</code> 确认脚本能跑；最后试一下 <code>sudo chown root:root dataset.csv</code>，看所有者变成 root，想改回来就用 <code>sudo chown $USER:users dataset.csv</code>。</p>
+  <p><a class="btn" href="sandbox.html?case=c3-shared" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
     <h3 id="权限实战一个脚本从打不开到能运行">权限实战：一个脚本从“打不开”到“能运行”</h3>
 

@@ -346,6 +346,13 @@ alias ll='eza -l'</code></pre>
 
 <p>顺带说一句：eza、bat、fd、ripgrep、trash-cli 这几个都不在教材沙箱的默认镜像里，所以这里不给你演示假输出。想跟着敲，可以先在沙箱里装两个体积小的：<code>sudo apt-get install -y fd-find ripgrep</code>（需要网络，装包要等几十秒到几分钟，刷新沙箱后就没了）。</p>
 
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">真终端里用 grep / find / awk 做筛选和统计</p>
+  <p class="sandbox-cta-desc">沙箱里没有 eza、bat、fd、rg（ripgrep）这些现代替代品，这里不给你演示假输出；但现场已经备好 <code>~/sandbox-lab/tools/</code> 的 <code>logs/app.log</code>、<code>scores.csv</code>、源码树 <code>src/</code> 和 <code>docs/notes.md</code>。先 <code>cd ~/sandbox-lab/tools</code>，再用 <code>grep ERROR logs/app.log</code> 挑出错误行、用 <code>find . -name '*.c'</code> 找 C 源文件、用 <code>awk -F, 'NR&gt;1 {sum+=$3; n++} END {print sum/n}' scores.csv</code> 算出平均分——这些都是原书命令在沙箱里的真实输出。</p>
+  <p><a class="btn" href="sandbox.html?case=c4-text" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
+
 <h2 id="终端美化与文件管理">终端美化与文件管理</h2>
 
 <p>前两节讲了 Shell 和文件命令——都是关于“做什么”和“怎么做”。但终端还有一个容易被忽略的维度：它长什么样、好不好看、好不好找东西。</p>
@@ -606,6 +613,13 @@ format = "via [🐍 $version](bold green) "</code></pre>
 <li><code>&</code> 和 <code>Ctrl+Z</code> 是日常便利，不离开当前终端就能临时切换，但别用它替代 tmux。</li>
 <li>两者可以一起用：在 tmux 里用 <code>Ctrl+Z</code> 暂停训练是常态操作，不矛盾。</li>
 </ol>
+
+<div class="sandbox-cta">
+  <p class="sandbox-cta-title">在真终端里把前台任务停住、放后台、再拉回来</p>
+  <p class="sandbox-cta-desc">现场 <code>~/sandbox-lab/jobs/train-sim.sh</code> 是一个模拟训练脚本，每秒钟打印一行 <code>Epoch</code>，一共 120 行，不联网。先 <code>cd ~/sandbox-lab/jobs</code> 并敲 <code>./train-sim.sh</code>，看到几行 Epoch 后按 <code>Ctrl+Z</code> 把它挂起；再敲 <code>jobs</code> 会看到 <code>Stopped</code>，敲 <code>bg</code> 让它在后台继续跑，敲 <code>fg</code> 把它拉回前台；最后按 <code>Ctrl+C</code> 结束（如果已经在后台，用 <code>kill %1</code> 也行）。</p>
+  <p><a class="btn" href="sandbox.html?case=c4-jobs" target="_blank" rel="noopener">打开实验终端 →</a></p>
+  <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存，刷新即恢复原样。</p>
+</div>
 
 <h2 id="定时任务">定时任务：让服务器替你守夜</h2>
 

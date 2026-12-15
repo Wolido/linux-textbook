@@ -75,6 +75,48 @@
         ]),
         "ls -l .vimrc"
       ]
+    },
+    {
+      id: "c6-split",
+      title: "第六章：分屏对照 train.py 与 config.yaml",
+      setup: [
+        'cd "$HOME"',
+        "mkdir -p sandbox-lab",
+        "rm -rf sandbox-lab/vim",
+        "mkdir -p sandbox-lab/vim",
+        "cd sandbox-lab/vim",
+        writeFile("train.py", [
+          "import yaml",
+          "import torch",
+          "from torch.utils.data import DataLoader",
+          "",
+          "",
+          "def main():",
+          "    with open(\"config.yaml\", encoding=\"utf-8\") as f:",
+          "        cfg = yaml.safe_load(f)",
+          "    batch_size = cfg[\"data\"][\"batch_size\"]",
+          "    learning_rate = cfg[\"train\"][\"learning_rate\"]",
+          "    print(f\"batch_size={batch_size} lr={learning_rate}\")",
+          "",
+          "",
+          "if __name__ == \"__main__\":",
+          "    main()"
+        ]),
+        writeFile("config.yaml", [
+          "model:",
+          "  name: resnet18",
+          "  num_classes: 3",
+          "data:",
+          "  train: data/raw/train",
+          "  val: data/raw/val",
+          "  batch_size: 32",
+          "train:",
+          "  learning_rate: 0.001",
+          "  epochs: 100",
+          "  device: cuda:0"
+        ]),
+        "ls -l train.py config.yaml"
+      ]
     }
   ];
 })();

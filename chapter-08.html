@@ -193,6 +193,13 @@
 
     <p>对科研脚本来说，JSON 几乎一统天下。训练参数、查询条件、模型输入，都可以序列化成 JSON 放进请求体。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">看自己发出去的请求：方法、请求头、请求体</p>
+      <p class="sandbox-cta-desc">打开入口后，本地 perl 服务已经起好，只监听 <code>127.0.0.1:8080</code>，不联网；它的 <code>/echo</code> 会把请求体原样回显。先敲 <code>curl -v http://127.0.0.1:8080/data.json</code>，盯住 <code>&gt;</code> 开头的请求行和请求头；再敲 <code>curl -i -X POST -d 'material=LiFePO4' http://127.0.0.1:8080/echo</code>，或者换成 <code>curl -v -X POST -d 'material=LiFePO4' http://127.0.0.1:8080/echo</code>，看方法、<code>Content-Type</code>、<code>Content-Length</code> 和请求体各长什么样。观察单在 <code>~/sandbox-lab/web/methods-notes.txt</code>。</p>
+      <p><a class="btn" href="sandbox.html?case=c8-methods" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
     <h2 id="网络状态码">网络状态码</h2>
 
     <p>服务器收到请求后，会用状态码告诉客户端结果。状态码是三位数字，第一位代表类别。</p>

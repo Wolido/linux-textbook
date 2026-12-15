@@ -3,7 +3,7 @@
 #
 # 用法：
 #   bash tools/fetch-image.sh              # 默认：debian-tools；源不可用时回落官方 debian
-#   bash tools/fetch-image.sh debian-tools # 只下载带工具的教材镜像（约 98 MB）
+#   bash tools/fetch-image.sh debian-tools # 只下载带工具的教材镜像（约 149 MB）
 #   bash tools/fetch-image.sh debian       # 官方 debian 镜像（约 78 MB）
 #   bash tools/fetch-image.sh alpine       # 精简 alpine（约 4 MB）
 #   bash tools/fetch-image.sh all          # 三种都尝试下载
@@ -18,7 +18,7 @@ set -eu
 
 VERSION="0.3.0-261202-b033dc7"
 UNKERNEL_DEFAULT_BASE="https://github.com/pithings/unkernel/releases/download/v${VERSION}"
-SANDBOX_DEFAULT_BASE="https://github.com/Wolido/linux-textbook/releases/download/sandbox-v1"
+SANDBOX_DEFAULT_BASE="https://github.com/Wolido/linux-textbook/releases/download/sandbox-v2"
 
 UNKERNEL_BASE="${UNKERNEL_MIRROR:-$UNKERNEL_DEFAULT_BASE}"
 SANDBOX_BASE="${SANDBOX_IMAGE_BASE:-$SANDBOX_DEFAULT_BASE}"
@@ -36,7 +36,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 DEST="$ROOT/assets/sandbox/distros"
 mkdir -p "$DEST"
 
-SHA_TOOLS="47cae0d4cc3e797fe1f4fa833f5312ed4d7a690dc79a56df61384d6c6b2133b4"
+SHA_TOOLS="b589f8639fa706fee8fe80d94fa04329f7557830062f5ce32e8a1d39361e685f"
 SHA_DEBIAN="3287d779063081d036e1e616ef0b41c601736ad46ad778ad048644a26eaa7450"
 SHA_ALPINE="2826402c876e22d1ac0fa07d9324eb66273234aaaf8e81b8b8521db517e3c395"
 
@@ -106,7 +106,7 @@ fetch_image() {
 }
 
 fetch_tools() {
-  fetch_image debian-tools "$SHA_TOOLS" "103,170,048 字节" "$SANDBOX_BASE"
+  fetch_image debian-tools "$SHA_TOOLS" "155,750,400 字节" "$SANDBOX_BASE"
 }
 
 fetch_debian() {

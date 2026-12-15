@@ -59,6 +59,9 @@ let commandWait = null;
 let echoFilter = null;
 let outputMode = "live";
 let outputBuffer = "";
+// setup 收尾清屏后，最后一步 marker 的换行可能与 shell 提示符分块到达：
+// 在首个非换行字符前剥掉前导 \r/\n，状态位跨 chunk 保持，不依赖定时器。
+let stripSetupLeadingEol = false;
 // 写入串行化：同一 tick 的 onData 合并成一次 shell.write，按 FIFO 顺序 await。
 let shellQueue = null;
 let shellWriting = false;
@@ -590,6 +593,13 @@ function releaseEchoFilter() {
 }
 
 function handleLiveText(text) {
+  if (stripSetupLeadingEol) {
+    let start = 0;
+    while (start < text.length && (text[start] === "\r" || text[start] === "\n")) start += 1;
+    if (start >= text.length) return;
+    text = text.slice(start);
+    stripSetupLeadingEol = false;
+  }
   if (!echoFilter) {
     term.write(text);
     return;
@@ -909,8 +919,8 @@ function distroInfo(raw) {
       url: "assets/sandbox/distros/debian-tools.erofs",
       name: "Debian 13 · 含常用工具",
       title: "Linux 实验沙箱 · Debian 13（含常用工具）",
-      runtimeHint: "命令在真 Linux（Debian 13 · 含 vim/git/python3/sqlite3）里执行",
-      toolsHint: "默认镜像已装好 vim、git、python3、sqlite3、iproute2 等工具，不需要再 apt-get install",
+      runtimeHint: "命令在真 Linux（Debian 13 · 含 vim/git/python3/sqlite3/DuckDB）里执行",
+      toolsHint: "默认镜像已装好 vim、git、python3、sqlite3、iproute2、DuckDB CLI 与 Python duckdb 模块（无 pandas）等工具，不需要再 apt-get install",
       license: "Debian 13 用户空间（含 vim/git/python3/sqlite3 等工具，含 GPL 组件）",
       hasTools: true
     };
@@ -1053,7 +1063,7 @@ function showImageCard(distro, tried, explicit) {
   }
   body.push("在仓库根目录运行：");
   body.push({ pre: "bash tools/fetch-image.sh" });
-  body.push("默认会下载 debian-tools.erofs（约 98 MB，含 vim/git/python3/sqlite3 等工具）；如果该源不可用，会自动回落到官方 debian.erofs（约 78 MB）。两个镜像都会做 sha256 校验。");
+  body.push("默认会下载 debian-tools.erofs（约 149 MB，含 vim/git/python3/sqlite3/DuckDB 等工具）；如果该源不可用，会自动回落到官方 debian.erofs（约 78 MB）。两个镜像都会做 sha256 校验。");
   body.push("国内网络可以换源：SANDBOX_IMAGE_BASE 只作用于 debian-tools，UNKERNEL_MIRROR 只作用于官方 debian。");
   body.push("想先用小镜像确认环境：bash tools/fetch-image.sh alpine（约 4 MB），然后在地址后加 ?distro=alpine。Alpine 功能较少，只适合先跑通终端。");
   body.push({ muted: "第 5/6/7/10 章（Git / Vim / 网络 / 数据库）建议使用 debian-tools；官方 debian 镜像需要联网后 apt-get install 对应软件。也可以直接双击 tools/启动沙箱.command 或 tools/启动沙箱.bat。" });
@@ -1666,19 +1676,22 @@ function imeInput(event) {
   if (event.target.value) event.target.value = "";
 }
 
-function finishSetup() {
+function finishSetup(tail) {
   const run = setupRun;
   if (!run) return;
   setupRun = null;
   run.done = true;
   if (run.timer) clearTimeout(run.timer);
+  // tail 仅由最后一步 marker 或空 setup 传入；超时路径不传，丢弃卡住步骤的缓冲输出。
+  const keep = typeof tail === "string" ? tail : "";
   outputMode = "live";
   outputBuffer = "";
+  stripSetupLeadingEol = true;
   if (term) {
     term.reset();
     focusTerminal();
+    if (keep) handleLiveText(keep);
   }
-  writeShell("\n").catch(() => {});
   run.resolve(run.failures);
 }
 
@@ -1686,7 +1699,8 @@ function sendSetupStep() {
   const run = setupRun;
   if (!run || run.done) return;
   if (run.index >= run.commands.length) {
-    finishSetup();
+    // 空 setup 传入当前缓冲（可能已含启动 shell 的提示符）；非空时 outputBuffer 已是最后一步的 tail。
+    finishSetup(outputBuffer);
     return;
   }
   const cmd = run.commands[run.index];
@@ -1714,7 +1728,11 @@ function scanSetupBuffer() {
     run.failures.push({ index: run.index, cmd: run.commands[run.index], code });
   }
   run.index += 1;
-  outputBuffer = "";
+  // 最后一步保留 marker 之后的 tail（shell 自己的提示符可能同块到达），其余步骤继续清空。
+  outputBuffer =
+    run.index >= run.commands.length
+      ? outputBuffer.slice(match.index + match[0].length)
+      : "";
   sendSetupStep();
 }
 
@@ -1937,6 +1955,19 @@ async function configureGuestIdentity(vm) {
     "  fi",
     "  rm -f /tmp/hosts.sandbox",
     "fi",
+    // locale：镜像默认是 C（LANG 空、LC_CTYPE=POSIX），readline 在非 UTF-8 下会把多字节字符
+    // 拆成 `ESC + (字节 & 0x7F)` 的 meta 序列（`0xBD & 0x7F = '='` 命中 `\M-=`
+    // = possible-completions），提交中文就变成列出全部候选。LC_ALL 优先于 LANG，两个都要显式设。
+    // 整体覆盖写（幂等，不追加）。镜像里没有 /etc/default/locale，按「不存在就别造」不新建。
+    "if ! cat > /etc/profile.d/sandbox-locale.sh <<'EOF'",
+    "# 教材沙箱 locale：必须是 UTF-8，否则 readline 会把多字节字符拆成 meta 序列",
+    "export LANG=C.UTF-8",
+    "export LC_ALL=C.UTF-8",
+    "EOF",
+    "then",
+    "  echo 'locale: 写 /etc/profile.d/sandbox-locale.sh 失败' >&2",
+    "  fail=1",
+    "fi",
     // 镜像自带的 kw-prompt.sh 只有 `~ ⇒`，整体重写成带用户名与主机名的常规提示符。
     // 放最后且不受前面失败影响：只要能写，提示符就是新的。
     "if ! cat > /etc/profile.d/kw-prompt.sh <<'EOF'",
@@ -1974,7 +2005,7 @@ async function configureGuestIdentity(vm) {
     const result = await Promise.race([running, timeout]);
     if (!result || result.exitCode !== 0) {
       const stderr = result && result.stderr ? String(result.stderr).slice(0, 200) : "";
-      // stderr 带步骤标签（hostname-file / sethostname / hosts-rewrite / prompt），方便定位是哪里降级。
+      // stderr 带步骤标签（hostname-file / sethostname / hosts-rewrite / locale / prompt），方便定位是哪里降级。
       console.warn("[sandbox] 配置提示符失败：exitCode=" + (result ? result.exitCode : "null") + " stderr=" + JSON.stringify(stderr));
       recordBootPhase("配置提示符", started, "warn");
       return false;

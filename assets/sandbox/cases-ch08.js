@@ -124,6 +124,62 @@
         "curl -fsS -d 'material=LiFePO4' http://127.0.0.1:8080/echo",
         "ls -l mini-httpd.pl site/ server.pid"
       ])
+    },
+    {
+      id: "c8-methods",
+      title: "第八章：看请求方法、请求头与请求体（curl -v / -X POST / /echo）",
+      setup: [
+        'cd "$HOME"',
+        "mkdir -p sandbox-lab/web/site",
+        "cd sandbox-lab/web"
+      ].concat(siteFiles(), [
+        writeFile("methods-notes.txt", [
+          "请求方法 / 请求头 / 请求体 观察单",
+          "本地服务已由入口起好：只监听 127.0.0.1:8080，不联网。",
+          "页面在 site/index.html，JSON 数据在 site/data.json，服务不解析 JSON、只把请求体原样回显。",
+          "",
+          "下面的命令都可以直接粘贴；每敲一条，先停手看屏幕，再把读数抄到横线处。",
+          "",
+          "1) 先看 GET 发出去的请求行和请求头",
+          "   curl -v http://127.0.0.1:8080/data.json",
+          "   盯住 > 开头的行：请求行 > GET /data.json HTTP/1.1，",
+          "   以及请求头里的 Host: 127.0.0.1:8080、User-Agent、Accept: */*。",
+          "   （> 是你发出的请求，< 是服务器回来的响应，别混在一起。）",
+          "   读数：请求行 = ____________________    Host = ____________________",
+          "",
+          "2) 只取 POST 的正文（/echo 把请求体原样回显）",
+          "   curl -s -X POST -d 'material=LiFePO4' http://127.0.0.1:8080/echo",
+          "   屏幕上出现的 material=LiFePO4，就是你放进请求体的内容。",
+          "",
+          "3) 给 POST 加上响应头，对照着看响应",
+          "   curl -i -X POST -d 'material=LiFePO4' http://127.0.0.1:8080/echo",
+          "   -i 会把状态行和响应头一起打出来，最后一行仍是回显的请求体。",
+          "",
+          "4) 用 -v 看 POST 请求本身：方法、请求头、请求体",
+          "   curl -v -X POST -d 'material=LiFePO4' http://127.0.0.1:8080/echo",
+          "   请求行：> POST /echo HTTP/1.1",
+          "   请求头：> Content-Type: application/x-www-form-urlencoded",
+          "           > Content-Length: 16",
+          "   请求体：material=LiFePO4（-d 默认按表单格式发送，16 是字节数）",
+          "   读数：方法 = ______    Content-Type = ____________________    Content-Length = ______",
+          "",
+          "5) 换一种请求体格式：用 -H 把 Content-Type 改成 JSON",
+          "   curl -v -X POST -H 'Content-Type: application/json' -d '{\"material\":\"LiFePO4\",\"batch\":7}' http://127.0.0.1:8080/echo",
+          "   请求头里 Content-Type 变成 application/json，Content-Length 跟着新请求体变长；",
+          "   回显的仍是原样正文。注意这个 perl 服务不解析 JSON，只负责回显；",
+          "   真实 API 才会读取 JSON 字段，再把处理结果写进响应体。",
+          "",
+          "收尾对照：",
+          "  - 方法：GET 取数据、POST 交数据，请求行第一行的动词跟着变",
+          "  - 请求头：-H 加的 Content-Type 会出现在 > 开头的请求头里",
+          "  - 请求体：-d 带的内容原样进正文，长度记在 Content-Length"
+        ]),
+        writeFile("mini-httpd.pl", httpdSource()),
+        "chmod 755 mini-httpd.pl"
+      ], serveLocal(), [
+        '[ "$(curl -s -X POST -d \'material=LiFePO4\' http://127.0.0.1:8080/echo)" = "material=LiFePO4" ]',
+        "ls -l mini-httpd.pl site/ server.pid methods-notes.txt"
+      ])
     }
   ];
 })();

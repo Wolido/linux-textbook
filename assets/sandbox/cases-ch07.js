@@ -12,20 +12,37 @@
   window.SANDBOX_CASES_CH07 = [
     {
       id: "c7-net",
-      title: "第七章：观察网络接口与路由（ip addr / ip route）",
+      title: "第七章：按 2026-12-15 故障工单排查一台工作站（ip link / ip addr / ip route）",
       setup: [
         'cd "$HOME"',
         "mkdir -p sandbox-lab/net",
         "cd sandbox-lab/net",
         writeFile("net-notes.txt", [
-          "本章观察命令（在终端里逐条试）：",
-          "  ip addr          # 看网卡、IP 地址与状态",
-          "  ip route         # 看默认路由",
-          "  cat /etc/resolv.conf",
-          "  hostname -I",
-          "  cat /proc/net/dev",
+          "说明：这份工单对应的机器在沙箱里默认拿到的是健康基线（联网态），先抄一份默认读数；再把地址栏加 &net=0 打开，就是它断网后的样子，两态对照着填读数栏。",
+          "故障工单 WG-2026-1215-017",
+          "报障日期：2026-12-15    报障人：材料三组 李工（3F-12 工位）",
+          "设备：工作站 lab-ws-07（Debian）",
+          "症状：浏览器打不开任何网站，同屋其他机器正常；要求先别重启，按顺序留痕。",
           "",
-          "沙箱默认通过 Wisp 连接外网；?net=0 时离线，只能观察本机接口。"
+          "排查顺序（逐条敲，把输出填进下面的读数栏，不要照抄别人的数）：",
+          "  1. cat net-notes.txt            # 先确认工单内容",
+          "  2. ip link                      # 接口在不在、状态是 UP 还是 DOWN",
+          "  3. ip addr                      # 接口有没有拿到地址",
+          "  4. ip route                     # 默认路由指向哪里",
+          "  5. cat /etc/resolv.conf         # DNS 服务器配的是谁",
+          "  6. cat /proc/net/dev            # lo 与 eth0 的收发计数（看有没有在动）",
+          "  7. hostname -I                  # 只看本机地址（可选）",
+          "  备注：沙箱里没装 ping；正文那五步里的三次 ping，在这里用上面的路由和计数观察替代。",
+          "",
+          "读数栏（对着屏幕自己抄）：",
+          "  ip link        接口状态：________________",
+          "  ip addr        inet 地址：________________",
+          "  ip route       默认路由：________________",
+          "  resolv.conf    nameserver：________________",
+          "  /proc/net/dev  eth0 收发计数：________________",
+          "",
+          "离线对照：在地址栏加上 &net=0 重新打开，这台机器只剩 lo 接口，没有默认路由；",
+          "再敲同样几条命令，对比“接口缺失 / 没有地址 / 没有路由”分别是哪一步。"
         ]),
         "cat net-notes.txt"
       ]

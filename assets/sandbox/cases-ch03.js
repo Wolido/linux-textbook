@@ -51,6 +51,66 @@
         "chmod +x bin/hello",
         "ls -l bin/hello"
       ]
+    },
+    {
+      id: "c3-identity",
+      title: "第三章：当前身份与 sudo（~/sandbox-lab/identity 现场）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf sandbox-lab/identity",
+        "mkdir -p sandbox-lab/identity",
+        "cd sandbox-lab/identity",
+        writeFile("lab-notes.txt", [
+          "课题组服务器账号说明（2026-12）",
+          "普通用户：user（uid 1000），日常登录用这个账号。",
+          "管理员：root（uid 0），不直接登录，需要时用 sudo 临时借权限。",
+          "sudo 已配置为免密：敲 sudo id 不需要输密码，看到 uid=0(root) 即为生效。",
+          "权限为 000 的文件普通用户连读都读不了，需要 sudo cat 查看。"
+        ]),
+        writeFile("deploy-checklist.txt", [
+          "部署清单：",
+          "service: train-sim",
+          "port: 8080",
+          "data_dir: /srv/train-sim/data",
+          "note: 该文件当前权限 000，普通用户请用 sudo cat 查看。"
+        ]),
+        "chmod 000 deploy-checklist.txt",
+        "ls -l lab-notes.txt deploy-checklist.txt"
+      ]
+    },
+    {
+      id: "c3-shared",
+      title: "第三章：所有权与共享目录（shared/ 里的 dataset.csv、train.sh 与 lab_shared/）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf sandbox-lab/shared",
+        "mkdir -p sandbox-lab/shared/lab_shared",
+        "cd sandbox-lab/shared",
+        writeFile("dataset.csv", [
+          "sample_id,phase,li_ratio,ni_ratio,mn_ratio,voltage_mv,capacity_mah",
+          "A-01,layered,0.512,0.301,0.187,3850,162.4",
+          "A-02,layered,0.498,0.312,0.190,3820,158.7",
+          "A-03,spinel,0.455,0.355,0.190,3790,151.2",
+          "A-04,spinel,0.441,0.368,0.191,3760,147.9"
+        ]),
+        writeFile("train.sh", [
+          "#!/bin/bash",
+          'echo "Starting training..."',
+          'echo "dataset: dataset.csv"',
+          'echo "epochs: 1 (demo run in sandbox)"',
+          'echo "Done."'
+        ]),
+        writeFile("lab_shared/README.txt", [
+          "课题组共享目录",
+          "上传材料测试数据前先确认文件所有者和权限，避免别人改不动或误改。",
+          "约定：数据文件 664，脚本 644 需要执行时再 chmod u+x，共享目录 775。"
+        ]),
+        "chmod 664 dataset.csv",
+        "chmod 644 train.sh",
+        "chmod 775 lab_shared",
+        "ls -l dataset.csv train.sh",
+        "ls -ld lab_shared"
+      ]
     }
   ];
 })();

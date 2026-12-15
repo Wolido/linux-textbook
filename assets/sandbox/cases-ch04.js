@@ -80,6 +80,27 @@
         ]),
         "ls -l data"
       ]
+    },
+    {
+      id: "c4-jobs",
+      title: "第四章：任务控制现场（train-sim.sh 持续打印 Epoch 进度）",
+      setup: [
+        'cd "$HOME"',
+        "rm -rf sandbox-lab/jobs",
+        "mkdir -p sandbox-lab/jobs",
+        "cd sandbox-lab/jobs",
+        writeFile("train-sim.sh", [
+          "#!/bin/bash",
+          'echo "train-sim started: 120 epochs, 1 epoch per second"',
+          "for i in $(seq 1 120); do",
+          '  printf "Epoch %3d/120  loss=0.%03d  lr=0.001\\n" "$i" "$((997 - i * 8))"',
+          "  sleep 1",
+          "done",
+          'echo "train-sim finished"'
+        ]),
+        "chmod 755 train-sim.sh",
+        "ls -l train-sim.sh"
+      ]
     }
   ];
 })();

@@ -339,6 +339,13 @@ no changes added to commit (use "git add" and/or "git commit -a")</span>
       <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新就回到刚布置好的样子，<code>.git</code> 不会留下。</p>
     </div>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里看懂一次提交前的现场</p>
+      <p>沙箱里备好了 <code>~/sandbox-lab/git-commit</code>：<code>train.py</code> 已经改过但还没暂存，旁边多了一个没被跟踪的 <code>eval.py</code>，<code>logs/</code> 里那份训练日志被 <code>.gitignore</code> 挡住了。进去先敲 <code>git status --short</code>，看看 <code>M train.py</code> 和 <code>?? eval.py</code> 的区别，再试着把 <code>eval.py</code> 加入暂存区并提交一次。</p>
+      <p><a class="btn" href="sandbox.html?case=c5-commit" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，暂存区和提交都会退回刚布置好的样子。</p>
+    </div>
+
     <h2 id="查看历史与回退">查看历史与回退</h2>
 
     <p>提交几次之后，仓库里就有了一段历史。Git 提供了好几个命令来查看和回溯这段历史。</p>
@@ -454,7 +461,7 @@ index 3a4b5c6..7d8e9f0 100644
 
     <p>本地仓库只能你自己用。如果要和导师、同学协作，或者只是给自己做个异地备份，就需要远程仓库。</p>
 
-    <p>这一节往下的 <code>git push</code>、<code>git fetch</code>、<code>git pull</code> 都要连到一台真实的远程机器和你自己的账号：沙箱里网络走的是受限代理，也没有你的 GitHub 密钥和仓库权限，做不了。与其给你一段假输出，不如留给你在自己机器上照着敲。</p>
+    <p>这一节往下的 <code>git push</code>、<code>git fetch</code>、<code>git pull</code> 要连到真实的 GitHub，需要账号、密钥和仓库权限，沙箱里做不了真实 push。不过沙箱可以用本地裸仓库模拟远程，把同一套 push/fetch/pull 命令跑一遍（本节末尾有卡片）；真实的 GitHub 操作留到自己的机器上做。</p>
 
     <h3 id="远程仓库是什么">远程仓库是什么</h3>
 
@@ -528,6 +535,13 @@ branch 'main' set up to track 'origin/main'.</span>
 
     <p>如果你更喜欢 HTTPS 地址，也可以。GitHub 现在支持 Personal Access Token 代替密码，但配置起来比 SSH 密钥麻烦一点。对于已经在用 SSH 登录服务器的读者，直接复用 SSH 密钥是最顺手的方案。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里把提交推到“远程”</p>
+      <p>沙箱里没有你的 GitHub 账号，所以这里用 <code>~/sandbox-lab/git-remote/origin.git</code> 这个本地裸仓库充当“远程”，工作仓库 <code>battery-ml</code> 已经让 <code>origin</code> 指向它，本地比它多一个提交。进去先敲 <code>git remote -v</code> 看清地址只是本地路径，再敲 <code>git push origin main</code>，走的是同一套 <code>git push</code> 命令，全程只在本地，不联网。</p>
+      <p><a class="btn" href="sandbox.html?case=c5-remote" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，裸仓库和工作仓库都会退回到“本地领先一个提交”的原样。</p>
+    </div>
+
     <h2 id="分支安全地试错">分支：安全地试错</h2>
 
     <p>分支是 Git 的灵魂。前面几节我们一直在 <code>main</code> 分支上工作，这是仓库的默认主干。但真正做项目时，你应该养成一个新习惯：不要在 main 上直接做实验。</p>
@@ -587,6 +601,13 @@ Fast-forward
       <figcaption>图5.4 分支创建、独立开发与合并</figcaption>
     </figure>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里开一条实验分支再合并回来</p>
+      <p>沙箱里的 <code>~/sandbox-lab/git-branch</code> 目前只有 <code>main</code> 一条分支，里面是能跑通的训练脚本。先敲 <code>git branch</code> 看一眼，再敲 <code>git switch -c experiment/new-loss</code> 开新分支，随便改点 <code>train.py</code> 并提交，最后切回 <code>main</code> 用 <code>git merge</code> 把它快进合并进来。</p>
+      <p><a class="btn" href="sandbox.html?case=c5-branch" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，新建的分支和提交都不会留下。</p>
+    </div>
+
     <h3 id="冲突来了怎么办">冲突来了怎么办</h3>
 
     <p>合并并不总是顺利的。如果两个分支同时修改了同一个文件的同一处，Git 就不知道应该保留哪个版本，于是产生冲突（conflict）。</p>
@@ -609,6 +630,13 @@ Fast-forward
 </code></pre>
 
     <p>冲突听起来吓人，其实它是 Git 在保护你。如果没有 Git，两个人的修改可能会悄无声息地互相覆盖。冲突逼着你们面对面（至少面对代码）决定怎么处理，反而更安全。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里亲手解一次冲突</p>
+      <p>沙箱里的 <code>~/sandbox-lab/git-conflict</code> 当前停在 <code>main</code>，<code>main</code> 和 <code>experiment/new-loss</code> 都改过 <code>train.py</code> 里 <code>learning_rate</code> 那一行，就等你来合。敲 <code>git merge experiment/new-loss</code> 触发冲突，再用 <code>cat train.py</code> 看冲突标记：<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> 到 <code>=======</code> 是当前分支（<code>main</code>）的内容，<code>=======</code> 到 <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; experiment/new-loss</code> 是要合进来的分支内容。用 <code>nano</code> 或 <code>vim</code> 把文件改成你想要的版本，再 <code>git add train.py</code>、<code>git commit</code> 收尾。</p>
+      <p><a class="btn" href="sandbox.html?case=c5-conflict" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。刷新即恢复初始状态，合并到一半的冲突现场会退回两条分支各改各的样子。</p>
+    </div>
 
     <h2 id="协作fork与pullrequest">协作：Fork 与 Pull Request</h2>
 

@@ -79,7 +79,7 @@
 
     <p>上一章我们认识了 SQLite 和 PostgreSQL：一个轻便到只用一个文件，一个稳重到能撑起整个实验室。但在真实的科研现场，你还会遇到另一类场景——仪器吐出来的 CSV 有十几个 G，pandas 读完内存就报警；你想用 SQL 做分析，却不想配置数据库服务器；课题组共享的 Parquet 数据集就躺在文件服务器上，你却不知道从何下手。这一章要聊的 DuckDB，正是为这类“本地、大批量、分析型”任务而生的。</p>
 
-    <p>先说明一件事：这一章的练习请在本地做，本书的浏览器沙箱里没有 DuckDB。它不在 Debian 的默认软件源里，得用 <code>pip install duckdb</code> 装，包体积很大；就算装上了，在浏览器沙箱里跑分析查询也很慢。与其给你一段看着像那么回事的假输出，不如承认这块做不了——装到自己的笔记本上，跟下面的命令走一遍，收获是一样的。</p>
+    <p>先说明一件事：默认的浏览器沙箱镜像现在自带 DuckDB 命令行客户端（CLI）和 Python 的 <code>duckdb</code> 模块，这一章的练习可以直接在浏览器终端里做。不过沙箱里的数据要小一点：桌面端内存只有 2048 MiB、移动端 512 MiB，真正的大数据分析还是要在自己的本地机器上做。另外，正文后面用 <code>pip install duckdb</code> 装 Python 库、下载 CLI 预编译二进制的说明依然有效，在自己的电脑上装一遍，处理真实实验数据时用得上。</p>
 
     <h2 id="为什么科研需要duckdb">为什么科研需要 DuckDB？</h2>
 
@@ -183,6 +183,13 @@ Enter ".help" for usage hints.</span>
 
     <p>DuckDB 的默认提示符是 <code>D</code>，SQL 语法和 SQLite、PostgreSQL 高度一致。第十章里练过的查询语句，大部分都能直接复用。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里敲第一条 DuckDB 查询</p>
+      <p class="sandbox-cta-desc">现场 <code>~/sandbox-lab/duckdb/</code> 已经备好一份小素材 <code>samples.csv</code>。先敲 <code>duckdb --version</code> 看看版本，再 <code>cd ~/sandbox-lab/duckdb</code> 并敲 <code>duckdb</code> 进入交互界面（提示符末尾是 <code>D</code>，不带文件名时显示为 <code>memory D</code>），敲一句 <code>SELECT 42;</code>，退出敲 <code>.quit</code>。不想进交互界面也可以直接跑 <code>duckdb :memory: "SELECT 42;"</code>。刷新即恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c11-cli" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
     <h2 id="直接查询csv和parquet">直接查询 CSV 和 Parquet</h2>
 
     <p>DuckDB 最吸引人的地方，可能是它能直接对文件运行 SQL，而不需要先把数据“导入”数据库。</p>
@@ -231,6 +238,13 @@ Enter ".help" for usage hints.</span>
 </code></pre>
 
     <p>导入之后，你就可以像操作普通数据库表一样做索引、聚合、JOIN。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里直接查 CSV，再写成 Parquet</p>
+      <p class="sandbox-cta-desc">现场 <code>~/sandbox-lab/duckdb/samples.csv</code> 是一份材料实验测量数据，真实字段有 <code>sample_id</code>、<code>composition</code>、<code>yield_MPa</code>、<code>hardness_GPa</code>、<code>test_date</code>。先 <code>cd ~/sandbox-lab/duckdb</code>，敲 <code>duckdb :memory: "SELECT composition, AVG(yield_MPa) AS avg_yield FROM 'samples.csv' GROUP BY composition ORDER BY avg_yield DESC;"</code> 看各成分的平均屈服强度；再用 <code>duckdb :memory: "COPY (SELECT composition, AVG(yield_MPa) AS avg_yield FROM 'samples.csv' GROUP BY composition) TO 'result.parquet';"</code> 生成 Parquet（DuckDB 内置支持，不用装扩展），最后 <code>duckdb :memory: "SELECT * FROM 'result.parquet';"</code> 查回来。刷新即恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c11-csv" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h2 id="与python集成">与 Python 集成</h2>
 
@@ -284,6 +298,13 @@ print(df)
 </code></pre>
 
     <p>DuckDB 会在背后管理内存和临时文件，你只需要关心 SQL 怎么写。这种“内存不够也能跑”的能力，是 pandas 直接读取难以做到的。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里从 Python 调 DuckDB</p>
+      <p class="sandbox-cta-desc">现场还是同一个 <code>~/sandbox-lab/duckdb/samples.csv</code>，镜像里装的是 Python 的 <code>duckdb</code> 模块（没有 pandas，<code>fetchdf()</code> 在这里用不了）。第一条命令在终端里敲 <code>python3 -c "import duckdb; print(duckdb.__version__); print(duckdb.sql('SELECT 42').fetchall())"</code>，看到版本号和 <code>[(42,)]</code>；再 <code>cd ~/sandbox-lab/duckdb</code> 后敲 <code>python3</code> 进交互，<code>import duckdb</code>，用 <code>duckdb.sql("SELECT composition, AVG(yield_MPa) FROM 'samples.csv' GROUP BY composition").fetchall()</code> 查询，<code>fetchall()</code> 返回的是元组列表，退出敲 <code>exit()</code>。刷新即恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c11-python" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h2 id="什么时候用duckdb什么时候不用">什么时候用 DuckDB，什么时候不用</h2>
 

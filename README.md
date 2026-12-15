@@ -92,7 +92,7 @@ linux-textbook/
 也可以手动启动，两种方式任选其一：
 
 ```sh
-bash tools/fetch-image.sh          # 首次运行，默认下载 debian-tools（约 98 MB）
+bash tools/fetch-image.sh          # 首次运行，默认下载 debian-tools（约 149 MB）
 
 # 有 Python 3 时
 python3 tools/serve.py             # 默认 http://127.0.0.1:8766/sandbox.html
@@ -111,11 +111,11 @@ perl tools/serve.pl                # 同样监听 http://127.0.0.1:8766/sandbox.
 
 | 章 | 入口 | 章 | 入口 |
 | --- | ---: | --- | ---: |
-| 第 2 章（含 11 个练习与章末自由练习） | 15 | 第 7 章 | 4 |
-| 第 3 章 | 3 | 第 8 章 | 3 |
-| 第 4 章 | 2 | 第 9 章（Docker） | 0（正文说明原因） |
-| 第 5 章 | 2 | 第 10 章 | 2 |
-| 第 6 章 | 3 | 第 11 章（DuckDB） | 0（正文说明原因） |
+| 第 2 章（含 11 个练习与章末自由练习） | 12 | 第 7 章 | 5 |
+| 第 3 章 | 5 | 第 8 章 | 4 |
+| 第 4 章 | 4 | 第 9 章（Docker） | 0（正文说明原因） |
+| 第 5 章 | 6 | 第 10 章 | 6 |
+| 第 6 章 | 4 | 第 11 章（DuckDB） | 3 |
 
 第 2 章的 11 个「引导式练习」已经整块换成真终端入口（假终端引擎 `sim.js`/`sim.css` 已删除）：每个练习给一张卡片，按 `?case=` 布置好现场，点开就能照正文接着敲；「看预期输出」本身是教学内容的地方，卡片前面保留一段静态终端转录。章末的自由练习入口则给想自己乱敲的人。
 
@@ -128,17 +128,17 @@ perl tools/serve.pl                # 同样监听 http://127.0.0.1:8766/sandbox.
 镜像不在 git 里，所以有两种发法：
 
 1. **打包发**：把整个仓库连同 `assets/sandbox/distros/*.erofs` 一起压缩（U 盘、群文件都行）。学生解压后双击启动脚本，全程离线。
-2. **走 Release（已发布）**：[Release `sandbox-v1`](https://github.com/Wolido/linux-textbook/releases/tag/sandbox-v1) 里只有沙箱镜像资产 `debian-tools.erofs`，**不是教材下载包**；学生仍要从仓库获取教材（clone 或 Download ZIP），启动脚本首次运行时会从该 Release 拉镜像（带 sha256 校验，实测 10 秒 / 98 MB，`curl` 走的是 Range 支持的资产地址；Windows 下自动下载需要 `bash`）。
+2. **走 Release（已发布）**：[Release `sandbox-v2`](https://github.com/Wolido/linux-textbook/releases/tag/sandbox-v2) 里只有沙箱镜像资产 `debian-tools.erofs`，**不是教材下载包**；学生仍要从仓库获取教材（clone 或 Download ZIP），启动脚本首次运行时会从该 Release 拉镜像（带 sha256 校验，资产约 149 MB，`curl` 走的是 Range 支持的资产地址；Windows 下自动下载需要 `bash`）。
 
 > 下载失败（断网、Release 资产被删）时，页面自动回落到 unkernel 官方 Debian 镜像——能用，但没有 vim / git / python3 / sqlite3 / ip，第 5、6、10 章要现场 `apt-get install`。换镜像源用 `SANDBOX_IMAGE_BASE`。
 
 ### 镜像从哪来
 
-系统镜像不放进 git（体积大、更新频繁），而是由 `tools/fetch-image.sh` 下载并校验 sha256。默认使用本教材维护的 `debian-tools.erofs`（约 98 MB），它基于 unkernel 官方 Debian 13 镜像，在 chroot 里补装 vim、git、python3、sqlite3、iproute2、procps、less、tree、file、nano 后用 zstd 重新打包：
+系统镜像不放进 git（体积大、更新频繁），而是由 `tools/fetch-image.sh` 下载并校验 sha256。默认使用本教材维护的 `debian-tools.erofs`（约 149 MB），它基于 unkernel 官方 Debian 13 镜像，在 chroot 里补装 vim、git、python3、sqlite3、iproute2、procps、less、tree、file、nano、DuckDB CLI 与 Python duckdb 模块（无 pandas）后用 zstd 重新打包：
 
 | 镜像 | 大小 | 说明 |
 | --- | ---: | --- |
-| `debian-tools.erofs` | 103,170,048 字节 | **默认**，Debian 13 + vim/git/python3/sqlite3/iproute2 等 |
+| `debian-tools.erofs` | 155,750,400 字节 | **默认**，Debian 13 + vim/git/python3/sqlite3/iproute2/DuckDB 等（无 pandas） |
 | `debian.erofs` | 77,791,232 字节 | unkernel 官方 Debian 13；没有上述工具 |
 | `alpine.erofs` | 4,046,848 字节 | 小镜像，功能受限，适合先确认环境 |
 
@@ -161,9 +161,9 @@ UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh 
 
 ### 限制
 
-- **刷新即恢复初始状态**：v1 不做持久化，关掉页面或刷新后，自己创建的文件都会消失。这也能保证每次实验从干净状态开始。
+- **刷新即恢复初始状态**：当前镜像不做持久化，关掉页面或刷新后，自己创建的文件都会消失。这也能保证每次实验从干净状态开始。
 - **Docker 跑不了**：第九章 Docker 仍然是纯演示，沙箱里没有 Docker daemon。
-- **镜像里的软件**：默认 `debian-tools` 已装好 vim、git、python3、sqlite3、iproute2 等，不需要再 `apt-get install`。只有在用官方 `debian.erofs` 或 Alpine 时，才需要联网后 `sudo apt-get install -y <包名>`（`sudo` 免密码）。
+- **镜像里的软件**：默认 `debian-tools` 已装好 vim、git、python3、sqlite3、iproute2、DuckDB CLI 与 Python duckdb 模块（无 pandas）等，不需要再 `apt-get install`。只有在用官方 `debian.erofs` 或 Alpine 时，才需要联网后 `sudo apt-get install -y <包名>`（`sudo` 免密码）。
 - **联网依赖官方 Wisp**：连不上 `wss://wisp.unkernel.dev` 时会自动离线启动，终端仍可用，但装包、访问外网会失败。页面会明确标出「离线」。
 - **提示符与家目录和书上示例不同**：书里的静态转录统一写 `student@debian:~$`、`/home/student`，沙箱里的提示符是 `user@debian:~$`（用户名绿、路径蓝，`$` 随身份），家目录仍是 `/home/user`、登录用户 `user`。命令本身完全一致，只是提示符里的用户名与家目录名字不同；`cd ~`、`$HOME` 在任何一边都指向各自的家目录，照着书敲不会出错。
 - **需要新版浏览器**：内核依赖 JSPI，建议 Chrome/Edge 137+、Firefox 153+、Safari 27+。浏览器不满足时页面会给出说明，不会白屏。

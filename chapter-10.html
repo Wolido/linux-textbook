@@ -337,6 +337,13 @@ S005|李芳</span>
 
     <p>这条语句会跳过前 20 行，再返回 10 行。写脚本批量处理数据时，分页查询能避免一次性加载太多内容。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里自己筛样品</p>
+      <p class="sandbox-cta-desc">现场 <code>materials.db</code> 里有 <code>samples</code>（12 条样品，字段含 <code>yield_strength</code>、<code>elongation</code>）和 <code>measurements</code> 两张表。先敲 <code>.tables</code>、<code>.schema samples</code> 看清结构，再用 <code>SELECT ... WHERE ... ORDER BY ... LIMIT ... OFFSET ...</code> 自己筛。刷新即恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c10-select" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
     <h3 id="聚合数数求平均">聚合：数数、求平均</h3>
 
     <p>除了列出原始行，SQL 还能直接做统计。假设我们有一张记录硬度测试结果的 <code>measurements</code> 表，常见的聚合函数有 <code>COUNT</code>、<code>AVG</code>、<code>MAX</code>、<code>MIN</code>、<code>SUM</code>。</p>
@@ -350,11 +357,25 @@ S005|李芳</span>
 
     <p>最后一条查询在 SQLite 中演示，把样品表和测试结果表 JOIN 起来，按成分类型分组，计算每类合金的平均硬度。这条语句使用标准 SQL 写法，在 PostgreSQL 中同样可以直接运行。<code>GROUP BY</code> 通常和聚合函数一起用，否则意义不大。</p>
 
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里自己算分组统计</p>
+      <p class="sandbox-cta-desc">同一个 <code>materials.db</code> 里的 <code>samples</code> 和 <code>measurements</code> 已经按主外键关联好，4 种 <code>composition_type</code> 的样品数和硬度都有差别。自己敲 <code>COUNT</code>、<code>AVG</code>、<code>MAX</code>、<code>MIN</code>，再用 <code>GROUP BY composition_type</code> 和 <code>HAVING</code> 把平均硬度偏低的组筛掉。刷新即恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c10-aggregate" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
+
     <h3 id="update与delete">UPDATE 与 DELETE</h3>
 
     <p>前面已经见过 <code>UPDATE</code> 和 <code>DELETE</code>。这里再强调一次：永远先写 <code>WHERE</code>，再写 <code>SET</code> 或 <code>DELETE</code>。一个实用的习惯是，先用 <code>SELECT ... WHERE ...</code> 验证条件，确认只影响目标行，再把 <code>SELECT</code> 换成 <code>UPDATE</code> 或 <code>DELETE</code>。</p>
 
     <p>另外，如果你一次要改很多行，可以用 <code>BEGIN</code> 开启一个事务，确认无误后再 <code>COMMIT</code>；如果发现错了，用 <code>ROLLBACK</code> 撤销。SQLite 默认每条语句就是一个事务，但显式控制事务能让你更安心。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里练一次安全的改和删</p>
+      <p class="sandbox-cta-desc">现场 <code>materials.db</code> 的 <code>samples</code> 表有 12 条记录，其中 2 条 <code>name</code> 以 <code>TMP-</code> 开头、<code>researcher</code> 是“待复核”的临时记录。先用 <code>SELECT ... WHERE</code> 看清原值，再用带 <code>WHERE</code> 的 <code>UPDATE</code> / <code>DELETE</code> 改一条、删一条，最后查 <code>changes()</code> 或重新 <code>SELECT</code> 确认；也可以试试 <code>BEGIN</code>、<code>ROLLBACK</code>。刷新后数据库恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c10-modify" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h2 id="表之间的关系与join">表之间的关系与 JOIN</h2>
 
@@ -429,6 +450,13 @@ S005|李芳</span>
 </code></pre>
 
     <p>结果把基本信息和性能数据自然地关联在了一起，而原始数据仍然分散在各自的表里，方便维护。</p>
+
+    <div class="sandbox-cta">
+      <p class="sandbox-cta-title">在真终端里把两张表接起来</p>
+      <p class="sandbox-cta-desc">现场 <code>materials.db</code> 里有 12 条 <code>samples</code> 和 18 条 <code>measurements</code>，并且有 3 个样品还没有测试记录。先用 <code>.schema</code> 或 <code>PRAGMA table_info(samples)</code>、<code>PRAGMA foreign_key_list(measurements)</code> 看主键和外键，再自己敲 <code>INNER JOIN</code> 与 <code>LEFT JOIN</code>，看看哪些行会配不上、<code>hardness</code> 变成 <code>NULL</code>。刷新即恢复原样。</p>
+      <p><a class="btn" href="sandbox.html?case=c10-join" target="_blank" rel="noopener">打开实验终端 →</a></p>
+      <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
+    </div>
 
     <h2 id="postgresql多人共享的数据库">PostgreSQL：多人共享的数据库</h2>
 
