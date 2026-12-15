@@ -41,7 +41,9 @@ linux-textbook/
 ├── index.html               # 封面与全书目录
 ├── preface.html             # 序言
 ├── sandbox.html             # 实验沙箱（真 Linux 终端）
-├── coi-serviceworker.min.js # 线上静态托管时补 COOP/COEP（必须在根目录）
+├── coi-serviceworker.min.js # 补 COOP/COEP 响应头（Service Worker scope 必须在根目录）
+├── 打开教材.command             # macOS 双击启动（缺镜像时自动下载）
+├── 打开教材.bat                 # Windows 双击启动（自动下载需 bash）
 ├── chapter-01.html ~ 11     # 各章正文
 ├── extended-reading.html    # 延伸阅读索引
 ├── cases/                   # 延伸阅读案例
@@ -62,7 +64,7 @@ linux-textbook/
 两种读法，按需要选：
 
 - **只想读书**：直接双击 `index.html`，用 `file://` 打开即可离线阅读，章节链接都能用。
-- **想边读边敲**：双击仓库根目录的 `打开教材.command`（macOS）或 `打开教材.bat`（Windows）。它会检查镜像、启动本地服务器并打开 `http://127.0.0.1:<端口>/index.html`，书里的「打开实验终端 →」就能用；端口被占用会自动顺延。
+- **想边读边敲**：双击仓库根目录的 `打开教材.command`（macOS）或 `打开教材.bat`（Windows）。它会检查镜像、启动本地服务器并打开 `http://127.0.0.1:<端口>/index.html`，书里的「打开实验终端 →」就能用；端口被占用会自动顺延。macOS 缺镜像时会自动下载；Windows 同样会启动服务器，但自动下载镜像需要 `bash`（Git for Windows 或 WSL），没有 bash 时脚本会提示手动下载 `debian-tools.erofs` 放到 `assets/sandbox/distros/`。
 
 `file://` 下沙箱为什么不启动：沙箱需要 COOP/COEP 跨源隔离响应头，只有本地服务器能发，`file://` 页面拿不到这些头。
 
@@ -83,7 +85,7 @@ linux-textbook/
 - macOS：双击根目录 `打开教材.command`（推荐，打开教材首页；也可以双击 `tools/启动沙箱.command` 直接进沙箱）
 - Windows：双击根目录 `打开教材.bat`（推荐；也可以双击 `tools/启动沙箱.bat` 直接进沙箱）
 
-脚本会检查镜像、缺了就下载，然后启动一个只监听 `127.0.0.1` 的本地服务器，并自动打开 `index.html`（`tools/启动沙箱.*` 打开 `sandbox.html`）。
+脚本会检查镜像、缺了就下载，然后启动一个只监听 `127.0.0.1` 的本地服务器，并自动打开 `index.html`（`tools/启动沙箱.*` 打开 `sandbox.html`）。macOS 双击脚本在缺镜像时会自动下载；Windows 双击 `打开教材.bat` 同样会启动服务器，但自动下载镜像需要 `bash`（Git for Windows 或 WSL）；没有 bash 时脚本会提示手动下载 `debian-tools.erofs` 放到 `assets/sandbox/distros/`。
 
 启动脚本会优先使用 Python 3；如果机器上没有可用的 Python 3，会自动退回系统自带的 Perl 5（macOS 不用另装）。Python 3 与 Perl 任选其一即可，Windows 上推荐安装 Python 3。
 
@@ -126,7 +128,7 @@ perl tools/serve.pl                # 同样监听 http://127.0.0.1:8766/sandbox.
 镜像不在 git 里，所以有两种发法：
 
 1. **打包发**：把整个仓库连同 `assets/sandbox/distros/*.erofs` 一起压缩（U 盘、群文件都行）。学生解压后双击启动脚本，全程离线。
-2. **走 Release（已发布）**：镜像在 [Release `sandbox-v1`](https://github.com/Wolido/linux-textbook/releases/tag/sandbox-v1)，学生的 `tools/fetch-image.sh` 会带 sha256 校验自动下载（实测 10 秒 / 98 MB，`curl` 走的是 Range 支持的资产地址）。
+2. **走 Release（已发布）**：[Release `sandbox-v1`](https://github.com/Wolido/linux-textbook/releases/tag/sandbox-v1) 里只有沙箱镜像资产 `debian-tools.erofs`，**不是教材下载包**；学生仍要从仓库获取教材（clone 或 Download ZIP），启动脚本首次运行时会从该 Release 拉镜像（带 sha256 校验，实测 10 秒 / 98 MB，`curl` 走的是 Range 支持的资产地址；Windows 下自动下载需要 `bash`）。
 
 > 下载失败（断网、Release 资产被删）时，页面自动回落到 unkernel 官方 Debian 镜像——能用，但没有 vim / git / python3 / sqlite3 / ip，第 5、6、10 章要现场 `apt-get install`。换镜像源用 `SANDBOX_IMAGE_BASE`。
 
@@ -166,9 +168,9 @@ UNKERNEL_MIRROR=https://your-mirror.example/unkernel/ bash tools/fetch-image.sh 
 - **提示符与家目录和书上示例不同**：书里的静态转录统一写 `student@debian:~$`、`/home/student`，沙箱里的提示符是 `user@debian:~$`（用户名绿、路径蓝，`$` 随身份），家目录仍是 `/home/user`、登录用户 `user`。命令本身完全一致，只是提示符里的用户名与家目录名字不同；`cd ~`、`$HOME` 在任何一边都指向各自的家目录，照着书敲不会出错。
 - **需要新版浏览器**：内核依赖 JSPI，建议 Chrome/Edge 137+、Firefox 153+、Safari 27+。浏览器不满足时页面会给出说明，不会白屏。
 
-### 关于 coi-serviceworker 的位置（与 SPEC §1 的偏离）
+### 为什么 coi-serviceworker 放在仓库根目录
 
-SPEC §1 原先把 `coi-serviceworker.min.js` 列在 `assets/sandbox/` 下。但 Service Worker 的 scope 不能超过脚本所在目录：如果脚本放在 `assets/sandbox/`，它最多只能控制这个子目录，控制不到根目录的 `sandbox.html`，GitHub Pages 这类不能自定义 `Service-Worker-Allowed` 的静态托管就会一直退化为单核。为保证「线上托管可用」（SPEC §0/§2），本仓库把这个文件放在**仓库根目录**（唯一副本，`assets/sandbox/` 下不再保留），页面按根路径注册、优先使用 scope `/`。这是有意偏离 §1 的文件路径，能力优先。
+Service Worker 的 scope 不能超过脚本所在目录：如果脚本放在 `assets/sandbox/`，它最多只能控制这个子目录，控制不到根目录的 `sandbox.html`。因此 `coi-serviceworker.min.js` 只保留在**仓库根目录**（`assets/sandbox/` 下不再保留），页面按根路径注册、优先使用 scope `/`。当前教材通过本地服务器分发，未使用 GitHub Pages；将来若做静态托管，这样的放置也能直接工作。
 
 ## 贡献
 
