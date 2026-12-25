@@ -540,6 +540,13 @@ hr {
   .page-footer .footer-separator {
     display: none;
   }
+
+  /* 窄屏下宽表格在表内横向滚动，避免撑破整页宽度 */
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 
 /* Print */
