@@ -378,7 +378,7 @@
 
     <p>还是以材料数据 Server 为例。模型通过接口知道 <code>material_info</code> 支持 LiFePO4、Si、Fe2O3，调用时要传化学式 <code>formula</code>，返回结果里的 <code>structure</code> 表示晶体结构，<code>usage</code> 表示用途。这样它查回 LiFePO4 的时候，就能看出“橄榄石型”落在 <code>structure</code> 字段上，不用靠人去猜。反过来，如果只给模型一个光秃秃的网址 <code>http://lab/api/v1/query</code>，它既不知道参数叫什么，也不知道返回的数字单位是 eV 还是 meV，能力和上下文缺了任何一样，这件事都办不成。</p>
 
-    <p>至于 MCP 和 Host 各自负责到哪一步，这里也得说清楚。MCP 负责按统一格式把工具信息和配套上下文送到 Host 手里。至于怎么把这些内容放进模型的对话、什么时候发起调用，则由 Host 自己决定；官方对两边的定位也是这个意思。</p>
+    <p>MCP 负责按统一格式把工具信息和配套上下文送到 Host 手里，至于怎么把这些内容放进模型的对话、什么时候发起调用，则由 Host 自己决定。</p>
 
     <h3 id="hostclientserver和模型各管哪一段">MCP 里是谁在调用谁</h3>
 
@@ -449,11 +449,11 @@
 
     <p>stdio 这种传输方式里，所谓标准输入（stdin）和标准输出（stdout）是每个程序进程自带的两个通道，和图形界面的聊天软件并不冲突。真实使用 MCP 时，Host 会在后台用代码把 Server 作为子进程启动起来，两个程序接着通过进程管道自动互发 JSON 消息。用户全程只在聊天框或编辑器里说话，屏幕上不会弹出终端，甚至完全感知不到 MCP 的存在。</p>
 
-    <p>Client 把请求写到子进程的 stdin，再从 stdout 读响应。消息按换行分隔，一行一条 JSON-RPC 消息，消息体内部不能出现换行。这里有一条规矩要记住：stdout 专门用来传协议 JSON 消息，所以调试和日志只能写到 stderr，免得混进数据里让 Client 解析出错。想关闭 Server 时，把子进程的 stdin 关掉就行，EOF 会让单进程循环自然结束。这种传输从头到尾不经过网卡，也不需要公网 API。</p>
+    <p>Client 把请求写到子进程的 stdin，再从 stdout 读响应。消息按换行分隔，一行一条 JSON-RPC 消息，消息体内部不能出现换行。stdout 专门用来传协议 JSON 消息，所以调试和日志只能写到 stderr，免得混进数据里让 Client 解析出错。想关闭 Server 时，把子进程的 stdin 关掉就行，EOF 会让单进程循环自然结束。这种传输从头到尾不经过网卡，也不需要公网 API。</p>
 
     <p>Streamable HTTP 用于 Server 部署在远程服务器上的场景。Client 通过一个 HTTP 网址，用 POST 请求把消息发过去。Server 可以直接回一份 JSON，也可以在这条请求对应的流式响应里持续返回内容。和本地 stdio 相比，它多了一层网络部署与访问控制，但上面跑的还是同一套发现能力和调用工具的消息。旧教程里见过的 HTTP+SSE 双端点写法已经是旧方案，现在新接的一般是 Streamable HTTP。</p>
 
-    <p>接工具之前，有几条安全上的底线值得记住。本地 stdio Server 与 Host 共享同一个信任域，拥有当前用户的全部权限，它本身并不构成沙箱。一键接入来路不明的本地 Server 之前，务必看清完整的启动命令，对要 <code>sudo</code>、要 <code>rm -rf</code> 或者索要敏感环境变量的安装说明多留个心眼；官方也建议客户端把完整的命令参数展示给用户确认。</p>
+    <p>本地 stdio Server 与 Host 共享同一个信任域，拥有当前用户的全部权限，它本身并不构成沙箱。一键接入来路不明的本地 Server 之前，务必看清完整的启动命令，对要 <code>sudo</code>、要 <code>rm -rf</code> 或者索要敏感环境变量的安装说明多留个心眼；官方也建议客户端把完整的命令参数展示给用户确认。</p>
 
     <p>工具描述和返回内容也都可能成为攻击面。工具描述投毒、同名假工具，以及网页或文件里夹带的提示注入，都可能诱导模型去做越权的事。涉及重要的写操作时，保留人工确认这一步，这也呼应了第 2 章讲过的安全意识。AI 应用在执行操作前弹出权限确认框，就是在替你守这一道关。</p>
 
@@ -577,7 +577,7 @@
   }
 }</code></pre>
 
-    <p>不过兼容性方面还有一条边界要说明。这里的 <code>mini_mcp.py</code> 是按现行无状态格式写的最小教学脚本，只实现了 <code>server/discover</code>、<code>tools/list</code>、<code>tools/call</code> 三个方法，没有旧版的 <code>initialize</code> 握手。真实客户端如果还在按旧版握手来连，未必能和它直接配通；要正式接入，建议用官方 Python SDK，几行代码就能声明一个标准 Server。</p>
+    <p><code>mini_mcp.py</code> 是按现行无状态格式写的最小教学脚本，只实现了 <code>server/discover</code>、<code>tools/list</code>、<code>tools/call</code> 三个方法，没有旧版的 <code>initialize</code> 握手。真实客户端如果还在按旧版握手来连，未必能和它直接配通；要正式接入，建议用官方 Python SDK，几行代码就能声明一个标准 Server。</p>
 
     <p>网络协议一直在演化，从 HTTP 到 HTTPS，从 REST API 到 MCP，背后的思路都是把“怎么传话、按什么格式传”定成标准，把“怎么理解、怎么决策”留给应用和模型。以后再碰到新的协议名字，也可以先按这两层拆开来看。</p>
 
