@@ -577,9 +577,29 @@
   }
 }</code></pre>
 
-    <p><code>mini_mcp.py</code> 是按现行无状态格式写的最小教学脚本，只实现了 <code>server/discover</code>、<code>tools/list</code>、<code>tools/call</code> 三个方法，没有旧版的 <code>initialize</code> 握手。真实客户端如果还在按旧版握手来连，未必能和它直接配通；要正式接入，建议用官方 Python SDK，几行代码就能声明一个标准 Server。</p>
+    <p><code>mini_mcp.py</code> 是按现行无状态格式写的最小教学脚本，只实现了 <code>server/discover</code>、<code>tools/list</code>、<code>tools/call</code> 三个方法，没有旧版的 <code>initialize</code> 握手。真实客户端如果还在按旧版握手来连，未必能和它直接配通；要正式接客户端用，自己逐行解析协议容易漏细节，用 FastMCP 这类现成的库来写会省事得多。</p>
 
-    <p>网络协议一直在演化，从 HTTP 到 HTTPS，从 REST API 到 MCP，背后的思路都是把“怎么传话、按什么格式传”定成标准，把“怎么理解、怎么决策”留给应用和模型。以后再碰到新的协议名字，也可以先按这两层拆开来看。</p>
+    <p>真要自己写一个能接进桌面客户端的 Server，我比较推荐用 FastMCP。它是 Prefect 团队维护的第三方 Python 库，用 <code>pip install fastmcp</code> 安装（需要 Python 3.11 以上），官方文档在 <a href="https://gofastmcp.com" target="_blank" rel="noopener">gofastmcp.com</a>。用官方底层库写 Server，像上面的 <code>mini_mcp.py</code> 那样得自己处理消息循环、检查参数和拼错误响应；FastMCP 把这些都包起来了，你只管写普通 Python 函数就行。</p>
+
+<pre><code>from fastmcp import FastMCP
+
+mcp = FastMCP("材料性质查询")
+
+@mcp.tool
+def material_info(formula: str) -> dict:
+    """按化学式查询材料的基本性质，例如 LiFePO4。"""
+    table = {
+        "LiFePO4": {"name": "磷酸铁锂", "structure": "橄榄石型", "usage": "锂离子电池正极材料"},
+        "Si": {"name": "硅", "structure": "金刚石立方结构", "usage": "半导体与太阳能电池"},
+    }
+    return table.get(formula, {"found": False, "formula": formula})
+
+if __name__ == "__main__":
+    mcp.run()</code></pre>
+
+    <p>你只给函数写了 docstring 和类型标注（比如 <code>formula: str</code>），FastMCP 就会自动生成工具描述和参数格式（<code>inputSchema</code>）；函数返回一个字典（<code>dict</code>）时，它也会同时给出文本说明和结构化的 <code>structuredContent</code>。末尾的 <code>mcp.run()</code> 不带参数，默认就在 stdio 上把服务跑起来，在后台等客户端来连接，你同样不用自己碰终端协议细节。</p>
+
+    <p>想挂进桌面客户端，最省事的是用它自带的命令 <code>fastmcp install claude-desktop server.py</code>（用 Cursor 就把 <code>claude-desktop</code> 换成 <code>cursor</code>，<code>server.py</code> 换成你自己的文件名），它会替你写好配置文件。手动改 JSON 配置时，<code>command</code> 最好直接填装了 FastMCP 的那个 Python 解释器的绝对路径，免得桌面软件调到一个没装 FastMCP 的系统 Python。抄网上代码时还要认准第一行 <code>from fastmcp import FastMCP</code>；有些老教程写 <code>from mcp.server.fastmcp import FastMCP</code>，那是并进了旧版官方 SDK 的另一套写法，在现在的环境里不一定能直接跑。</p>
 
     <footer class="page-footer">
       <div class="prev">
