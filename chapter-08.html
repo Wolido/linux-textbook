@@ -362,49 +362,47 @@
 
     <h2 id="mcp模型上下文协议">MCP：模型上下文协议</h2>
 
-    <p>前面说的 HTTP 和 API，都是“人先读文档、写好代码，再让代码调用服务”。到了 AI 应用里，需求变了：模型需要在运行时知道“对面有哪些工具、要什么参数”，并把调用结果带回对话。MCP（Model Context Protocol，模型上下文协议）就是为这种上下文与工具交换设计的统一协议。它由 Anthropic 在 2024 年 11 月提出，迭代很快；截至 2026 年 12 月，现行正式版是 <code>2026-07-28</code>（此前依次有 <code>2024-11-05</code>、<code>2025-03-26</code>、<code>2025-06-18</code>、<code>2025-11-25</code>）。这一节以稳定的核心概念和现行规范为准，提到旧版教程时会标出差别。</p>
+    <p>前面讲的 HTTP 和 API，用法都是人先读文档、写好代码，再让代码去调用服务。到了 AI 应用里，这个前提变了。模型得在运行的时候才知道对面有哪些工具、每项要什么参数，调用结果还要带回对话里继续用。MCP（Model Context Protocol，模型上下文协议）就是为这件事制定的一套协议，让上下文和工具的交换有统一格式。它由 Anthropic 在 2024 年 11 月提出，之后改得很快。截至 2026 年 12 月，现行正式版是 <code>2026-07-28</code>，在它之前依次有 <code>2024-11-05</code>、<code>2025-03-26</code>、<code>2025-06-18</code> 和 <code>2025-11-25</code>。这一节按稳定的核心概念和现行规范来讲，碰到旧教程里的写法会标出来。</p>
 
-    <h3 id="为什么有了httpapi还要mcp">为什么有了 HTTP API，还要 MCP</h3>
+    <h3 id="为什么有了httpapi还要mcp">有了 HTTP API，为什么还要 MCP</h3>
 
     <p>传统 API 面向的是程序员：你在写代码时就已经查好文档，把接口地址、请求参数、认证方式写死在程序里。换一个数据源，就得改代码、再加一层适配。</p>
 
-    <p>AI 应用面对的却是对话里临时出现的需求：这一句要查材料性质，下一句要读实验记录，再下一句要跑一段计算。它希望在运行的时候先问一句“对面能做什么、每项工具要什么参数”，再由模型按情况选用，最后把结果喂回模型继续推理。MCP 把这套“发现能力 + 调用工具”的消息格式统一起来，Host 不必为每个 Server 各写一套适配代码。</p>
+    <p>AI 应用面对的却是对话里临时冒出来的需求。这一句要查材料性质，下一句要读实验记录，再下一句可能要算一段数据。应用没法提前把这些都写死，只能到了运行的时候先问一句对面能做什么、每项工具要什么参数，再由模型按眼前的情况选用，最后把结果带回去接着推理。MCP 统一的就是这套“先发现能力、再调用工具”的消息格式，Host 不用再为每个 Server 各写一套适配代码。</p>
 
-    <p>官方把 MCP 比作“AI 应用的 USB-C 接口”：外设和主机各守一个标准接口，插上就能用，不用两两定制。社区常把这个效果归纳为“M×N 变 M+N”（各种 AI 应用与各种工具不用一一配对），这是第三方总结的说法，不是规范原文。</p>
+    <p>官方把 MCP 比作“AI 应用的 USB-C 接口”。外设和主机各守一个标准，插上就能用，不必针对每一种组合单独做一根线。社区常把这个效果归纳成“M×N 变 M+N”，意思是各种 AI 应用和各类工具之间不用一一配对。这句话是第三方总结出来的，规范原文里并没有这样写。</p>
 
-    <h3 id="hostclientserver和模型各管哪一段">Host、Client、Server 和模型：各管哪一段</h3>
+    <h3 id="hostclientserver和模型各管哪一段">MCP 里是谁在调用谁</h3>
 
-    <p><strong>Host</strong> 是 AI 应用本体，官方举的例子有 Claude Desktop、Claude Code、VS Code (Copilot)、Cursor、ChatGPT。它负责界面、对话、权限和工具调用的确认。<strong>MCP Client</strong> 由 Host 为每个 Server 单独创建，一条连接一对一：Client 把 Host 路由来的调用转成协议报文发给 Server，再把响应带回来。<strong>MCP Server</strong> 是真正提供能力的程序，可以是一个本地 Python 脚本，也可以是远程服务。</p>
+    <p>Host 是 AI 应用本体，官方举的例子有 Claude Desktop、Claude Code、VS Code (Copilot)、Cursor 和 ChatGPT，界面、对话、权限以及工具调用的确认都由它负责。MCP Client 由 Host 为每个 Server 单独创建，一条连接对应一个 Client，两者是一对一的关系。Client 把 Host 路由过来的调用转成协议报文发给 Server，再把响应带回来。MCP Server 则是真正提供能力的程序，它可以是一个本地 Python 脚本，也可以是远程服务。</p>
 
-    <p>这里最容易搞错的一点是：<strong>决定调用哪个工具、给出什么参数的是大模型（LLM）</strong>，不是 Host 拍板，更不是 MCP Client 自己决定。MCP Client 只负责“传话与执行协议”，Server 则看不到完整对话，也看不到其他 Server 的存在。本地 stdio Server 与远程 Streamable HTTP Server 走的是同一套协议报文，差别只在消息怎么送过去。</p>
+    <p>这里最容易弄混的是分工。决定调用哪个工具、给出什么参数的，其实是大模型（LLM）；Host 负责把模型的这个决定交给对应的 Client 去执行，MCP Client 自己也不做选择，它只管按协议传话。Server 那边看到的只有请求本身，既看不到完整对话，也不知道其他 Server 的存在。本地 stdio Server 和远程 Streamable HTTP Server 用的是同一套协议报文，差别只在消息怎么送过去。</p>
 
     <figure>
       <img src="assets/images/chapter-08/fig-8.4-mcp-architecture.svg" alt="MCP 架构：Host 内的大模型与两个专属 MCP Client，分别一对一连接本地 stdio Server 与远程 Streamable HTTP Server">
-      <figcaption>图8.4 MCP 架构：Host 为每个 Server 配一个专属 Client，模型决定调用，Client 负责协议通信</figcaption>
+      <figcaption>图8.4 MCP 架构：Host 为每个 Server 配一个专属 Client，调用由模型决定，Client 负责协议通信</figcaption>
     </figure>
 
-    <h3 id="mcp和restapifunctioncalling是什么关系">MCP 和 REST API、function calling 是什么关系</h3>
+    <h3 id="mcp和restapifunctioncalling是什么关系">MCP、REST API 与 function calling 怎么配合</h3>
 
-    <p>先把三个容易混在一起的名字摆清楚：</p>
+    <p>这三个名字处在不同的层次上，凑在一起容易混。一个 MCP Server 内部，往往就是在调用本地函数、Python 脚本或者远端 REST API。本节后面要用的 <code>material_info</code> 工具，背后读的就是一张写死的材料表。MCP 统一的是 <code>tools/list</code>、<code>tools/call</code> 这类发现和调用的入口，底层的 API 该怎么写还怎么写，它并不取代那些接口。</p>
 
-    <ul>
-      <li><strong>MCP 与底层 API 不是替代关系。</strong>一个 MCP Server 内部，往往就是在调用一个本地函数、一段 Python 脚本或一个远端 REST API。本节一会儿要写的 <code>material_info</code> 工具，背后读的就是一张写死的材料表。MCP 统一的是 <code>tools/list</code>、<code>tools/call</code> 这类“发现 + 调用”的出口，而不是取代底层的接口。</li>
-      <li><strong>function calling 与 MCP 是接力关系。</strong>function calling（工具调用能力）发生在“模型 ↔ 模型 API”这一侧：模型输出一个结构化的调用决定，指定工具名和参数；MCP 发生在“Host 的 MCP Client ↔ MCP Server”这一侧：负责把这次调用按协议送达、把结果原样带回。模型先决定，MCP 再送话，两者配合而不是互斥。</li>
-      <li><strong>Agent Skills 与 MCP 互补。</strong>Skills 像给 AI 的操作手册或流程说明（例如 <code>SKILL.md</code>），教模型怎么把一件事做对；MCP 像给 AI 接的标准工具插座，提供能实际调用的能力。官方另有可经 Resources 承载的 Skills 扩展。</li>
-    </ul>
+    <p>function calling（工具调用能力）发生在模型和模型 API 这一侧。模型输出一个结构化的调用决定，里面写明工具名和参数。接下来轮到 MCP 接手：Host 里的 Client 把这次调用按协议送到 Server，再把结果原样带回。前一步由模型做决定，后一步由 MCP 负责送达，两件事前后衔接，并不互相排斥。</p>
 
-    <p>图 8.5 把一次 <code>material_info</code> 调用的完整来回画在四条泳道里，可以一眼看出哪几步属于模型侧、哪几步才是 MCP 干的活。</p>
+    <p>Agent Skills 和 MCP 也是互补的。Skills 更像是给 AI 的一份操作手册或流程说明（例如 <code>SKILL.md</code>），教模型怎么把一类事情做对；MCP 提供的则是能实际调用的工具接口。官方另外还有一个可以经 Resources 承载的 Skills 扩展。</p>
+
+    <p>图 8.5 把一次 <code>material_info</code> 调用的完整过程画成了四泳道时序图，哪几步在 Host 和模型侧、哪几步走 MCP 协议，对照着看就清楚了。</p>
 
     <figure>
       <img src="assets/images/chapter-08/fig-8.5-mcp-tool-call-flow.svg" alt="一次 material_info 工具调用的七步时序：用户提问、工具清单给模型、模型决定调用、MCP Client 发 tools/call、Server 返回结果、结果回传模型、回答用户">
       <figcaption>图8.5 一次 material_info 调用的四泳道时序：步骤 3、6、7 在 Host 与模型侧，步骤 4、5 才走 MCP 协议</figcaption>
     </figure>
 
-    <p>延伸阅读<a href="cases/case-ai-agent-cli.html">为什么 AI agent 离不开命令行？</a>把能力包装成文本接口、让调用方能读懂并组合，这跟 MCP 的思路是相通的；第八章在这里正好接上那条伏笔。</p>
+    <p>延伸阅读<a href="cases/case-ai-agent-cli.html">为什么 AI agent 离不开命令行？</a>里提到，把能力包装成文本接口，让调用方自己读懂再组合，这个思路和 MCP 是相通的，第八章前面埋下的伏笔在这里正好接上。</p>
 
-    <h3 id="server能提供什么toolsresourcesprompts">Server 能提供什么：Tools、Resources、Prompts</h3>
+    <h3 id="server能提供什么toolsresourcesprompts">Server 能提供哪几类能力</h3>
 
-    <p>Server 侧有三类稳定的核心原语，区别主要在“谁决定用”：</p>
+    <p>Server 侧有三类稳定的核心原语，区别主要在于由谁决定使用。</p>
 
     <table>
       <thead>
@@ -437,13 +435,13 @@
       </tbody>
     </table>
 
-    <p>客户端侧还有一个活跃的原语叫 <strong>Elicitation</strong>：Server 执行到一半发现缺条件时，可以通过客户端向用户追问或确认信息。与之相对，Roots、Sampling、Logging 在现行 <code>2026-07-28</code> 中已标为 Deprecated（按规范节奏，最早 2027-07-28 之后的版本才可能移除）。初学先抓住 Tools、Resources、Prompts 这三块就够了。</p>
+    <p>客户端侧还有一个活跃的原语叫 Elicitation。Server 执行到一半发现缺条件，就可以通过客户端向用户追问或者确认信息。另外三个原语 Roots、Sampling 和 Logging 在现行 <code>2026-07-28</code> 里已经标为 Deprecated；按规范的节奏，最早也要等到 2027-07-28 之后的版本才可能移除。初学阶段先把 Tools、Resources、Prompts 这三块抓住就够了。</p>
 
-    <h3 id="线上传的到底是什么jsonrpc20报文与版本演进">线上传的到底是什么：JSON-RPC 2.0 报文与版本演进</h3>
+    <h3 id="线上传的到底是什么jsonrpc20报文与版本演进">协议消息长什么样，版本又改过几轮</h3>
 
-    <p>MCP 的消息体是 JSON-RPC 2.0，一共三种：<strong>request</strong> 形如 <code>{"jsonrpc":"2.0","id":...,"method":...,"params":...}</code>（<code>id</code> 是字符串或数字，不为 null）；<strong>notification</strong> 没有 <code>id</code>，收到后绝不回 response；<strong>response</strong> 带着与请求相同的 <code>id</code>，要么给出 <code>result</code>，要么给出 <code>error:{"code":...,"message":...}</code>。靠 <code>id</code> 配对，就能把回包对上最初的请求。常见错误码有参数错误 <code>-32602</code>、协议版本不匹配 <code>-32022</code>。顺带一提，batching（一次塞多条 JSON-RPC）曾于 2025-03-26 引入、2025-06-18 移除；现行每次 POST 或每行 stdio 消息都只放一条。</p>
+    <p>MCP 的消息体用的是 JSON-RPC 2.0，一共三种消息。request 形如 <code>{"jsonrpc":"2.0","id":...,"method":...,"params":...}</code>，其中 <code>id</code> 是字符串或数字，不能为 null；notification 不带 <code>id</code>，收到以后绝不回 response；response 则带着与请求相同的 <code>id</code>，要么给出 <code>result</code>，要么给出 <code>error:{"code":...,"message":...}</code>。靠着 <code>id</code> 配对，回包就能对回最初的那条请求。常见的错误码有参数错误 <code>-32602</code> 和协议版本不匹配 <code>-32022</code>。至于 batching（一次塞进多条 JSON-RPC），它在 2025-03-26 引入，2025-06-18 又被移除；现行版每次 POST 或者每行 stdio 消息都只放一条。</p>
 
-    <p>下面把 JSON 换行缩进方便阅读；在 stdio 里每条消息实际会压成一行、末尾加换行发送。现行 <code>2026-07-28</code> 要求每请求的 <code>_meta</code> 放在 <code>params</code> 内，其中 <code>io.modelcontextprotocol/protocolVersion</code> 与 <code>io.modelcontextprotocol/clientCapabilities</code> 必需，<code>io.modelcontextprotocol/clientInfo</code> 建议带上；走 HTTP 时还要带 <code>MCP-Protocol-Version</code> 头，值与 <code>_meta</code> 一致。先看调用 <code>material_info</code> 的请求：</p>
+    <p>下面这几段 JSON 为了看着清楚加了换行和缩进；实际走 stdio 的时候，每条消息会压成一行，末尾加一个换行。现行 <code>2026-07-28</code> 要求每个请求把 <code>_meta</code> 放在 <code>params</code> 里面，其中 <code>io.modelcontextprotocol/protocolVersion</code> 和 <code>io.modelcontextprotocol/clientCapabilities</code> 是必需的，<code>io.modelcontextprotocol/clientInfo</code> 建议带上；走 HTTP 时还要加 <code>MCP-Protocol-Version</code> 头，值要和 <code>_meta</code> 里的版本一致。先看一条调用 <code>material_info</code> 的请求：</p>
 
 <pre><code>{
   "jsonrpc": "2.0",
@@ -460,7 +458,7 @@
   }
 }</code></pre>
 
-    <p>再看成功的响应。每项 result 都带 <code>resultType:"complete"</code>，<code>content</code> 放一段可以直接进入模型上下文的文本，<code>structuredContent</code> 放规整字段：</p>
+    <p>成功的响应里，每个 result 都带一个 <code>resultType:"complete"</code>。<code>content</code> 放的是一段可以直接进入模型上下文的文本，<code>structuredContent</code> 则放整理好的字段：</p>
 
 <pre><code>{
   "jsonrpc": "2.0",
@@ -482,11 +480,11 @@
   }
 }</code></pre>
 
-    <p>为什么要多给一份 <code>structuredContent</code>？给程序读规整字段，比让下游从一段自然语言里抠数字或化学式可靠得多；同时保留 <code>content</code> 文本，方便直接展示或塞回模型上下文。这里还要分清两种“问题”：参数格式不对（比如缺 <code>formula</code>）是<strong>协议层报错</strong>，走 <code>error</code>、<code>code: -32602</code>；工具正常执行但没查到这种材料，则仍走 <code>result</code>，在 <code>content</code> 里说明并可选地标 <code>isError: true</code>。</p>
+    <p>那为什么还要多给一份 <code>structuredContent</code> 呢？给程序读规整字段，比让下游从一段自然语言里抠数字或者化学式可靠得多；同时保留 <code>content</code> 文本，展示起来方便，塞回模型上下文也方便。这里还要分清两种“问题”：参数格式不对（比如缺了 <code>formula</code>）属于协议层的报错，走 <code>error</code>，带 <code>code: -32602</code>；工具正常执行了但没查到这种材料，仍然是正常的 <code>result</code>，在 <code>content</code> 里说明，还可以标上 <code>isError: true</code>。</p>
 
     <blockquote>
-      <p><strong>为什么很多网上教程第一步都是发 <code>initialize</code>？</strong></p>
-      <p>官方把 <code>2025-11-25</code> 及更早、采用 <code>initialize</code> 握手的版本统称为 legacy。那些版本要先发一个 <code>initialize</code> 请求、收到响应，再补一条 <code>notifications/initialized</code> 通知，才算建立会话；走 HTTP 时还带 <code>Mcp-Session-Id</code> 会话头。旧客户端代码第一步大致长这样：</p>
+      <p>为什么很多网上教程第一步都是发 <code>initialize</code>？</p>
+      <p>官方把 <code>2025-11-25</code> 及更早、采用 <code>initialize</code> 握手的版本统称为 legacy。那些版本要先发一个 <code>initialize</code> 请求，收到响应后再补一条 <code>notifications/initialized</code> 通知，会话才算建立起来；走 HTTP 时还要带上 <code>Mcp-Session-Id</code> 会话头。旧客户端代码的第一步大致是这样：</p>
 <pre><code>{
   "jsonrpc": "2.0", "id": 1, "method": "initialize",
   "params": {
@@ -494,34 +492,31 @@
     "clientInfo": {"name": "old-client", "version": "1.0"}
   }
 }</code></pre>
-      <p>现行 <code>2026-07-28</code> 彻底去掉握手和会话头，改成无状态请求：每个请求的 <code>params._meta</code> 自报版本与能力，另有必实现的新 RPC <code>server/discover</code> 用来查询 Server 支持哪些版本，官方 TypeScript / Python SDK v2 已跟进。网上新旧教程并存是版本过渡期的正常现象，看代码先认协议版本号，就不会被带偏。</p>
+      <p>现行版 <code>2026-07-28</code> 把握手和会话头都去掉了，改成无状态的请求：每个请求在自己的 <code>params._meta</code> 里报出版本和能力，另外还多了一个必实现的新 RPC <code>server/discover</code>，用来查询 Server 支持哪些版本。官方 TypeScript 和 Python SDK v2 已经跟进。网上新旧教程混在一起，是版本过渡期的正常现象，看代码时先认清协议版本号，就不容易被带偏。</p>
     </blockquote>
 
-    <h3 id="两种传输方式安全底线与亲手跑一遍">两种传输方式、安全底线与亲手跑一遍</h3>
+    <h3 id="两种传输方式安全底线与亲手跑一遍">消息怎么送过去，再到终端里跑一遍</h3>
 
-    <p><strong>stdio（本地子进程）</strong>是 Client 把 Server 作为子进程拉起，向子进程的 stdin 写请求、从 stdout 读响应。消息以换行分隔，一行一条 JSON，消息体内不能有换行。硬规矩是：stdout 绝不能写任何非协议输出，调试和日志一律写 stderr，Client 不会把 stderr 当错误；现行版还规定 Client 不得往 stdin 写 JSON-RPC response、Server 不得往 stdout 写 JSON-RPC request。想关闭时关掉子进程的 stdin 即可，EOF 会让单进程循环自然结束。这种传输压根不经过网卡，也不需要公网 API。</p>
+    <p>stdio 这种传输方式下，Client 把 Server 作为子进程拉起来，往子进程的 stdin 写请求，从 stdout 读响应。消息按换行分隔，一行一条 JSON，消息体内部不能出现换行。这里有条硬规矩：stdout 不能写任何协议以外的输出，调试和日志一律写到 stderr，Client 不会把 stderr 当成错误。现行版还规定，Client 不得往 stdin 写 JSON-RPC response，Server 也不得往 stdout 写 JSON-RPC request。想关闭 Server 时，把子进程的 stdin 关掉就行，EOF 会让单进程循环自然结束。这种传输从头到尾不经过网卡，也不需要公网 API。</p>
 
-    <p><strong>Streamable HTTP（远程服务）</strong>在现行版只有单一 POST 端点（仅支持现行版的 Server 对 GET / DELETE 返回 <code>405</code>）：每个 request 或 notification 各发一个独立 POST，请求体只放单条 JSON-RPC，<code>Accept</code> 同时声明 <code>application/json</code> 与 <code>text/event-stream</code>。响应既可以是 <code>application/json</code>，也可以是只属于这次请求的 <code>text/event-stream</code>（SSE）流；每个 POST 必带 <code>MCP-Protocol-Version</code> 头，另有 <code>Mcp-Method</code>、<code>Mcp-Name</code> 头；没有 <code>Mcp-Session-Id</code>，也没有 SSE 的 <code>Last-Event-ID</code> 恢复。长时间运行的变更通知由 <code>subscriptions/listen</code> 的 POST 响应 SSE 流承载，这里不展开。旧教程里的“HTTP+SSE 双端点”（一个 POST 发消息、一个 GET 收事件流）是 2024 年初版方案，2025-03-26 已被 Streamable HTTP 取代，在现行版归入 Deprecated 注册表（弃用，不是 Removed）。</p>
+    <p>Streamable HTTP 用在远程服务上。现行版只保留一个 POST 端点，只支持现行版的 Server 对 GET 和 DELETE 请求返回 <code>405</code>。每个 request 或者 notification 各发一个独立的 POST，请求体里只放一条 JSON-RPC 消息，<code>Accept</code> 头里要同时写上 <code>application/json</code> 和 <code>text/event-stream</code>。响应可以是 <code>application/json</code>，也可以是只属于这一次请求的 <code>text/event-stream</code>（SSE）流。每个 POST 都必须带 <code>MCP-Protocol-Version</code> 头，另外还有 <code>Mcp-Method</code> 和 <code>Mcp-Name</code> 两个头；现行版没有 <code>Mcp-Session-Id</code>，也没有 SSE 的 <code>Last-Event-ID</code> 恢复机制。需要长时间运行的变更通知，由 <code>subscriptions/listen</code> 的 POST 响应 SSE 流来承载。旧教程里那种“HTTP+SSE 双端点”，一个 POST 发消息、一个 GET 收事件流，是 2024 年初版的方案，2025-03-26 已经被 Streamable HTTP 取代，在现行版里归入 Deprecated 注册表，意思是弃用，还没有到 Removed。</p>
 
-    <p>接工具之前，有几条安全底线值得记住：</p>
+    <p>接工具之前，有几条安全上的底线值得记住。本地 stdio Server 与 Host 共享同一个信任域，拥有当前用户的全部权限，它本身并不构成沙箱。一键接入来路不明的本地 Server 之前，务必看清完整的启动命令，对要 <code>sudo</code>、要 <code>rm -rf</code> 或者索要敏感环境变量的安装说明多留个心眼；官方也建议客户端把完整的命令参数展示给用户确认。</p>
 
-    <ul>
-      <li><strong>stdio 不是沙箱。</strong>本地 Server 与 Host 共享同一信任域，拥有当前用户的全部权限。一键接入来路不明的本地 Server 前，务必看清完整启动命令，警惕要 <code>sudo</code>、要 <code>rm -rf</code> 或索要敏感环境变量的安装说明；官方也建议客户端把完整命令参数展示给用户确认。</li>
-      <li><strong>工具描述和返回内容都可能是攻击面。</strong>工具描述投毒、同名假工具、以及网页或文件里夹带的提示注入，都可能诱导模型做越权的事。涉及重要写操作时保留人工确认，呼应第 2 章的安全意识与<a href="cases/case-ai-agent-cli.html">为什么 AI agent 离不开命令行？</a>里对命令执行的谨慎态度。</li>
-      <li><strong>远程端点要校验 Origin。</strong>别让浏览器里任意站点都能悄悄向本地或远程 MCP 端点发请求。</li>
-      <li><strong>禁止 token passthrough。</strong>MCP Server 不得把客户端交给它的 token 原样透传给上游第三方 API；要访问上游，应另行取得面向那个上游的凭证。简单说：token 只发给签发它的对象。</li>
-    </ul>
+    <p>工具描述和返回内容也都可能成为攻击面。工具描述投毒、同名假工具，以及网页或文件里夹带的提示注入，都可能诱导模型去做越权的事。涉及重要的写操作时，保留人工确认这一步，这也呼应了第 2 章讲过的安全意识，以及<a href="cases/case-ai-agent-cli.html">为什么 AI agent 离不开命令行？</a>里对命令执行的那份谨慎。</p>
 
-    <p>光看报文不如亲手跑一遍。这一节不连外网：Server 就是一个只依赖 Python 3 标准库的本地脚本，用管道把单行 JSON 喂给它，就能看到真实的协议响应和 stderr 日志。打开下面的入口，按四步敲命令（沙箱里默认在 <code>~/sandbox-lab/mcp</code> 目录，提示符用户名是 <code>user</code>，和下面静态转录里的 <code>student</code> 不同）。</p>
+    <p>远程端点还要校验 <code>Origin</code>，免得浏览器里任意一个站点都能悄悄向本地或远程的 MCP 端点发请求。另外，MCP Server 不得把客户端交给它的 token 原样透传给上游的第三方 API，这叫禁止 token passthrough；要访问上游，应该另行取得面向那个上游的凭证。说白了，token 只发给签发它的对象。</p>
+
+    <p>光看报文不如亲手跑一遍。这一节不连外网，Server 就是一个只依赖 Python 3 标准库的本地脚本。用管道把单行 JSON 喂给它，就能看到真实的协议响应和 stderr 日志。打开下面的入口，按四步敲命令；沙箱里默认在 <code>~/sandbox-lab/mcp</code> 目录，提示符里的用户名是 <code>user</code>，和下面静态转录里的 <code>student</code> 不一样。</p>
 
     <div class="sandbox-cta">
       <p class="sandbox-cta-title">在本地 stdio MCP server 上看真实报文</p>
-      <p class="sandbox-cta-desc">入口准备好 <code>mini_mcp.py</code> 与 <code>discover.json</code>、<code>list.json</code>、<code>call.json</code>、<code>bad-params.json</code> 四个单行请求文件，不联网。照下面四步敲命令，看 stdout 协议响应与 stderr 日志如何分离，以及 <code>-32602</code> 和“没查到”的区别。</p>
+      <p class="sandbox-cta-desc">入口里已经放好 <code>mini_mcp.py</code>，还有 <code>discover.json</code>、<code>list.json</code>、<code>call.json</code>、<code>bad-params.json</code> 四个单行请求文件，不联网。照下面四步敲命令，可以看到 stdout 的协议响应和 stderr 日志怎么分开，也能看清 <code>-32602</code> 和“没查到”差在哪里。</p>
       <p><a class="btn" href="sandbox.html?case=c8-mcp" target="_blank" rel="noopener">打开实验终端 →</a></p>
       <p class="sandbox-cta-note">新标签页打开；第一次需要几秒启动，之后本地有缓存。</p>
     </div>
 
-    <p><strong>第 1 步：看清一行请求长什么样，再直接喂给 Server。</strong><code>cat list.json</code> 里就是上面讲过的 <code>tools/list</code> 请求（压成一行）。紧跟着用 <code>&lt;</code> 把它送进 <code>mini_mcp.py</code>，屏幕会同时出现两行：一行是 stdout 的 JSON 响应，另一行 <code>[mini-mcp]</code> 开头的是 stderr 日志。记住：日志绝不能混进 stdout，否则 Client 就解不出协议消息。</p>
+    <p>第 1 步先看清一行请求长什么样，再直接喂给 Server。<code>cat list.json</code> 里就是上面讲过的 <code>tools/list</code> 请求，已经压成了一行。紧跟着用 <code>&lt;</code> 把它送进 <code>mini_mcp.py</code>，屏幕上会同时出现两行：一行是 stdout 的 JSON 响应，另一行以 <code>[mini-mcp]</code> 开头的是 stderr 日志。日志不能混进 stdout，否则 Client 就解不出协议消息了。</p>
 
 <pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">cat list.json</span>
 <span class="output">{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"lesson-client","version":"0.1.0"}}}}</span>
@@ -530,7 +525,7 @@
 {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[{"name":"material_info","title":"查询材料基本性质","description":"按化学式查询一种材料的基本性质，支持 LiFePO4、Si、Fe2O3。","inputSchema":{"type":"object","properties":{"formula":{"type":"string","description":"材料化学式，例如 LiFePO4"}},"required":["formula"]}}],"ttlMs":3600000,"cacheScope":"private"}}</span>
 </code></pre>
 
-    <p><strong>第 2 步：把 stderr 日志单独收进文件，验证 stdout 干净。</strong><code>2&gt;server.log</code> 只重定向标准错误，屏幕上就只剩那条协议 JSON；再用 <code>cat server.log</code> 看日志去了哪里。顺手用 <code>discover.json</code> 查一下 Server 的版本与能力（<code>2&gt;/dev/null</code> 直接丢掉日志），并用第 2 章学过的管道把 JSON 排好看；这里给 <code>json.tool</code> 加上 <code>--no-ensure-ascii</code> 选项（Python 3.9+ 支持）：它默认会把中文转成 <code>\uXXXX</code> 转义，加上后就能直接显示中文，下面几条也都带上，读起来更直观（不加也完全合法，JSON 里两者等价）。</p>
+    <p>第 2 步把 stderr 日志单独收进文件，验证 stdout 是干净的。<code>2&gt;server.log</code> 只重定向标准错误，屏幕上就只剩那条协议 JSON；再用 <code>cat server.log</code> 看日志去了哪里。接着用 <code>discover.json</code> 查一下 Server 的版本和能力，这里用 <code>2&gt;/dev/null</code> 把日志直接丢掉，再用第 2 章学过的管道把 JSON 排整齐。管道后面给 <code>json.tool</code> 加了 <code>--no-ensure-ascii</code> 选项，它需要 Python 3.9 以上；不加这个选项时，中文默认会被转成 <code>\uXXXX</code> 转义，加上以后就能直接显示中文，下面几条命令也都带着它，读起来直观一些（不加也完全合法，JSON 里两种写法等价）。</p>
 
 <pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; list.json 2&gt;server.log</span>
 <span class="output">{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[{"name":"material_info","title":"查询材料基本性质","description":"按化学式查询一种材料的基本性质，支持 LiFePO4、Si、Fe2O3。","inputSchema":{"type":"object","properties":{"formula":{"type":"string","description":"材料化学式，例如 LiFePO4"}},"required":["formula"]}}],"ttlMs":3600000,"cacheScope":"private"}}</span>
@@ -558,7 +553,7 @@
 }</span>
 </code></pre>
 
-    <p><strong>第 3 步：真正调用工具，读出 <code>structuredContent</code>。</strong><code>call.json</code> 请求调用 <code>material_info</code> 查 <code>LiFePO4</code>；用 <code>python3 -m json.tool --no-ensure-ascii</code> 缩进后，<code>content</code> 里是可直接读的中文说明，<code>structuredContent</code> 里是 <code>formula</code>、<code>name</code>、<code>structure</code>、<code>usage</code> 四个规整字段；相比从自然语言里找信息，这四个字段可以被程序直接读取。</p>
+    <p>第 3 步真正调用工具，读出 <code>structuredContent</code>。<code>call.json</code> 请求调用 <code>material_info</code> 查 <code>LiFePO4</code>，用 <code>2&gt;/dev/null</code> 丢掉 stderr 日志，再接上 <code>python3 -m json.tool --no-ensure-ascii</code> 缩进之后，<code>content</code> 里是能直接读的中文说明，<code>structuredContent</code> 里则是 <code>formula</code>、<code>name</code>、<code>structure</code>、<code>usage</code> 四个规整字段。要是从自然语言里找这些信息，还得另外解析；这四个字段程序可以直接读取。</p>
 
 <pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; call.json 2&gt;/dev/null | python3 -m json.tool --no-ensure-ascii</span>
 <span class="output">{
@@ -581,7 +576,7 @@
     }
 }</span></code></pre>
 
-    <p><strong>第 4 步：分清“参数格式不对”与“工具执行了但没查到”。</strong><code>bad-params.json</code> 故意少了必填的 <code>formula</code>，得到协议层 <code>error</code> 与 <code>code: -32602</code>，其中 <code>id: 3</code> 与原请求对应。再用 <code>sed</code> 把 <code>call.json</code> 的 <code>LiFePO4</code> 换成未收录的 <code>TiO2</code> 跑一次：这次没有 <code>error</code>，而是正常的 <code>result</code> 里带 <code>isError: true</code> 和提示语。两者在代码里要走不同的处理分支。</p>
+    <p>第 4 步分清“参数格式不对”和“工具执行了但没查到”。用 <code>2&gt;/dev/null</code> 丢掉日志后跑 <code>bad-params.json</code>，它故意少了必填的 <code>formula</code>，得到的是协议层的 <code>error</code> 和 <code>code: -32602</code>，里面的 <code>id: 3</code> 与原来的请求对应。再用 <code>sed</code> 把 <code>call.json</code> 里的 <code>LiFePO4</code> 换成未收录的 <code>TiO2</code>，存成 <code>unknown.json</code> 再跑一次，这次走的就是正常的 <code>result</code> 通道，没有协议层的 <code>error</code>，但 <code>result</code> 里标了 <code>isError: true</code>，还附了一句提示语。这两种情况在代码里要走不同的处理分支。</p>
 
 <pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; bad-params.json 2&gt;/dev/null | python3 -m json.tool --no-ensure-ascii</span>
 <span class="output">{
@@ -617,7 +612,7 @@
     }
 }</span></code></pre>
 
-    <p><strong>想接真正的 AI 客户端时</strong>，Claude Desktop、Cursor 这类客户端常见的是下面这种本地 stdio server 配置块（配置文件的位置各客户端不同，<code>args</code> 要换成你自己机器上的绝对路径）：</p>
+    <p>想接真正的 AI 客户端时，Claude Desktop、Cursor 这类客户端常见的是下面这种本地 stdio server 配置块。配置文件的位置各客户端不同，<code>args</code> 里要换成你自己机器上的绝对路径：</p>
 
 <pre><code>{
   "mcpServers": {
@@ -628,9 +623,9 @@
   }
 }</code></pre>
 
-    <p>不过要诚实说明兼容性边界：这里的 <code>mini_mcp.py</code> 是按现行无状态格式写的最小教学脚本，只实现 <code>server/discover</code>、<code>tools/list</code>、<code>tools/call</code> 三个方法，没有旧版 <code>initialize</code> 握手。真实客户端若仍按 legacy 版本握手来连，未必能与它直接配通；要正式接入，建议用官方 Python SDK（几行代码即可声明一个标准 Server），这里不再展开。</p>
+    <p>不过兼容性边界也要说清楚。这里的 <code>mini_mcp.py</code> 是按现行无状态格式写的最小教学脚本，只实现了 <code>server/discover</code>、<code>tools/list</code>、<code>tools/call</code> 三个方法，没有旧版的 <code>initialize</code> 握手。真实客户端如果仍然按 legacy 版本握手来连，未必能和它直接配通；要正式接入，建议用官方 Python SDK，几行代码就能声明一个标准 Server。</p>
 
-    <p>网络协议一直在演化，从 HTTP 到 HTTPS，从 REST API 到 MCP，背后的主线始终是：让不同的程序能够安全、标准地交换信息，而把“怎么理解、怎么决策”留给应用与模型。掌握这条主线，你就不会被层出不穷的新名词带着跑。</p>
+    <p>网络协议一直在演化，从 HTTP 到 HTTPS，从 REST API 到 MCP，背后的思路都是把“怎么传话、按什么格式传”定成标准，把“怎么理解、怎么决策”留给应用和模型。以后再碰到新的协议名字，也可以先按这两层拆开来看。</p>
 
     <footer class="page-footer">
       <div class="prev">
