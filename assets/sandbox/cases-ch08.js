@@ -182,4 +182,75 @@
       ])
     }
   ];
+  // 教学用极简 stdio MCP server 与单行请求文件（按块写，避免单行超 tty 4096 字节上限）
+
+  window.SANDBOX_CASES_CH08.push(
+    {
+      id: "c8-mcp",
+      title: "第八章：本地 MCP stdio server 已就位（cat list.json 开始）",
+      setup: [
+        'cd "$HOME"',
+        "mkdir -p sandbox-lab/mcp",
+        "cd sandbox-lab/mcp"
+      ].concat([
+        "printf '%s\\n' '#!/usr/bin/env python3' '\"\"\"极简教学 MCP server：只使用 Python 3 标准库，经 stdio 收发一行一条的 JSON-RPC。' '' '按 2026-07-28 无状态版实现，只处理 client -> server 请求，' '支持 server/discover、tools/list、tools/call 三个方法。' '\"\"\"' 'import json' 'import sys' '' 'PROTOCOL_VERSION = \"2026-07-28\"' '' 'MATERIALS = {' '    \"LiFePO4\": {' '        \"formula\": \"LiFePO4\",' '        \"name\": \"磷酸铁锂\",' '        \"structure\": \"橄榄石型\",' '        \"usage\": \"锂离子电池正极材料\",' '    },' '    \"Si\": {' '        \"formula\": \"Si\",' '        \"name\": \"硅\",' '        \"structure\": \"金刚石立方\",' '        \"usage\": \"半导体器件与太阳能电池\",' '    },' '    \"Fe2O3\": {' '        \"formula\": \"Fe2O3\",' '        \"name\": \"三氧化二铁（赤铁矿）\",' '        \"structure\": \"刚玉型\",' '        \"usage\": \"炼铁原料与红色颜料\",' '    },' '}' '' 'TOOL = {' '    \"name\": \"material_info\",' '    \"title\": \"查询材料基本性质\",' '    \"description\": \"按化学式查询一种材料的基本性质，支持 LiFePO4、Si、Fe2O3。\",' '    \"inputSchema\": {' '        \"type\": \"object\",' '        \"properties\": {' '            \"formula\": {\"type\": \"string\", \"description\": \"材料化学式，例如 LiFePO4\"}' '        },' > mini_mcp.py",
+        "printf '%s\\n' '        \"required\": [\"formula\"],' '    },' '}' '' '' 'def reply(obj):' '    # stdout 只放协议消息：一行紧凑 JSON + 换行 + flush' '    sys.stdout.write(json.dumps(obj, ensure_ascii=False, separators=(\",\", \":\")) + \"\\n\")' '    sys.stdout.flush()' '' '' 'def log(msg):' '    # 日志一律走 stderr，绝不污染 stdout' '    sys.stderr.write(\"[mini-mcp] \" + msg + \"\\n\")' '    sys.stderr.flush()' '' '' 'def handle(req):' '    if not isinstance(req, dict) or req.get(\"jsonrpc\") != \"2.0\":' '        return {\"jsonrpc\": \"2.0\", \"id\": None, \"error\": {\"code\": -32600, \"message\": \"Invalid Request\"}}' '    rid = req.get(\"id\")' '    if isinstance(rid, bool) or not (isinstance(rid, str) or isinstance(rid, (int, float))):' '        return {\"jsonrpc\": \"2.0\", \"id\": None, \"error\": {\"code\": -32600, \"message\": \"Invalid Request\"}}' '' '    method = req.get(\"method\")' '    params = req.get(\"params\") or {}' '    if not isinstance(params, dict):' '        params = {}' '' '    if method == \"server/discover\":' '        result = {' '            \"resultType\": \"complete\",' '            \"supportedVersions\": [PROTOCOL_VERSION],' '            \"capabilities\": {\"tools\": {}},' '            \"_meta\": {\"io.modelcontextprotocol/serverInfo\": {\"name\": \"mini-material-mcp\", \"version\": \"0.1.0\"}},' '        }' >> mini_mcp.py",
+        "printf '%s\\n' '    elif method == \"tools/list\":' '        result = {' '            \"resultType\": \"complete\",' '            \"tools\": [TOOL],' '            \"ttlMs\": 3600000,' '            \"cacheScope\": \"private\",' '        }' '    elif method == \"tools/call\":' '        if params.get(\"name\") != \"material_info\":' '            return {\"jsonrpc\": \"2.0\", \"id\": rid, \"error\": {\"code\": -32602, \"message\": \"Invalid params: unknown tool\"}}' '        args = params.get(\"arguments\")' '        formula = args.get(\"formula\") if isinstance(args, dict) else None' '        if not isinstance(formula, str) or not formula.strip():' '            return {\"jsonrpc\": \"2.0\", \"id\": rid, \"error\": {\"code\": -32602, \"message\": \"Invalid params: formula is required\"}}' '        info = MATERIALS.get(formula)' '        if info is None:' '            result = {' '                \"resultType\": \"complete\",' '                \"isError\": True,' '                \"content\": [{\"type\": \"text\", \"text\": \"未收录该材料，可以试试 LiFePO4 / Si / Fe2O3\"}],' '                \"structuredContent\": {\"found\": False, \"formula\": formula, \"available\": list(MATERIALS)},' '            }' '        else:' '            text = \"%s（%s）：%s，常见用途：%s\" % (' '                info[\"name\"], info[\"formula\"], info[\"structure\"], info[\"usage\"]' '            )' '            result = {' >> mini_mcp.py",
+        "printf '%s\\n' '                \"resultType\": \"complete\",' '                \"content\": [{\"type\": \"text\", \"text\": text}],' '                \"structuredContent\": info,' '            }' '    else:' '        return {\"jsonrpc\": \"2.0\", \"id\": rid, \"error\": {\"code\": -32601, \"message\": \"Method not found\"}}' '' '    return {\"jsonrpc\": \"2.0\", \"id\": rid, \"result\": result}' '' '' 'def main():' '    for line in sys.stdin:' '        line = line.strip()' '        if not line:' '            continue' '        try:' '            req = json.loads(line)' '        except ValueError:' '            log(\"parse error -32700\")' '            reply({\"jsonrpc\": \"2.0\", \"id\": None, \"error\": {\"code\": -32700, \"message\": \"Parse error\"}})' '            continue' '        resp = handle(req)' '        method = req.get(\"method\", \"?\") if isinstance(req, dict) else \"?\"' '        if \"error\" in resp:' '            log(\"%s -> error %d\" % (method, resp[\"error\"][\"code\"]))' '        else:' '            log(\"handled \" + str(method))' '        reply(resp)' '' '' 'if __name__ == \"__main__\":' '    main()' >> mini_mcp.py",
+      writeFile("discover.json", [
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lesson-client\",\"version\":\"0.1.0\"}}}}"
+      ]),
+      writeFile("list.json", [
+        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lesson-client\",\"version\":\"0.1.0\"}}}}"
+      ]),
+      writeFile("call.json", [
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lesson-client\",\"version\":\"0.1.0\"}},\"name\":\"material_info\",\"arguments\":{\"formula\":\"LiFePO4\"}}}"
+      ]),
+      writeFile("bad-params.json", [
+        "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{},\"io.modelcontextprotocol/clientInfo\":{\"name\":\"lesson-client\",\"version\":\"0.1.0\"}},\"name\":\"material_info\",\"arguments\":{}}}"
+      ]),
+      writeFile("实验指引.txt", [
+        "MCP 动手观察单（极简 stdio server）",
+        "当前目录：~/sandbox-lab/mcp；所有命令都自己敲；本实验不联网。",
+        "",
+        "目录里的文件：",
+        "  mini_mcp.py       纯 Python 3 标准库写的教学 MCP server（stdio，2026-07-28 无状态格式）",
+        "  discover.json     一行 server/discover 请求（查询 server 支持的版本与能力）",
+        "  list.json         一行 tools/list 请求（查询工具清单与 inputSchema）",
+        "  call.json         一行 tools/call 请求（调用 material_info 查 LiFePO4）",
+        "  bad-params.json   一行 tools/call 请求（故意缺 formula，看 -32602 参数错误）",
+        "",
+        "1) 先看请求长什么样，再直接喂给 server",
+        "   cat list.json",
+        "   python3 mini_mcp.py < list.json",
+        "   屏幕上一行是 stdout 的协议响应，另一行 [mini-mcp] ... 是 stderr 的日志。",
+        "   记住：stdout 只能放协议消息，调试日志必须走 stderr。",
+        "",
+        "2) 把 stderr 日志收进文件，确认 stdout 干净",
+        "   python3 mini_mcp.py < list.json 2>server.log",
+        "   cat server.log",
+        "   这回屏幕上只剩一行协议 JSON；[mini-mcp] handled tools/list 跑到了 server.log 里。",
+        "   想看 server 版本与能力：python3 mini_mcp.py < discover.json 2>/dev/null | python3 -m json.tool",
+        "",
+        "3) 用管道把 JSON 排好看，读结构化结果",
+        "   python3 mini_mcp.py < call.json 2>/dev/null | python3 -m json.tool",
+        "   看 result.content 里的中文说明，以及 result.structuredContent 里的",
+        "   formula / name / structure / usage 四个规整字段。",
+        "",
+        "4) 区分「参数格式不对」与「工具执行了但没查到」",
+        "   python3 mini_mcp.py < bad-params.json 2>/dev/null | python3 -m json.tool",
+        "   这是协议层 error，code 为 -32602，id 与原请求一致（3）。",
+        "   再看「没查到」：sed 's/LiFePO4/TiO2/' call.json > unknown.json",
+        "                   python3 mini_mcp.py < unknown.json 2>/dev/null | python3 -m json.tool",
+        "   它会正常走 result（带 isError: true 与提示语），不是 -32602。",
+        "",
+        "5) 关闭方式",
+        "   server 的循环读完输入、遇到 EOF 就自然结束，不会挂在后台。"
+      ])
+      ], [
+        "python3 mini_mcp.py < call.json 2>/dev/null | grep -q structuredContent",
+        "ls -l mini_mcp.py discover.json list.json call.json bad-params.json 实验指引.txt"
+      ])
+    }
+  );
 })();

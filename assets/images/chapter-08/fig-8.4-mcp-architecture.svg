@@ -1,60 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" style="max-width:100%;height:auto;" preserveAspectRatio="xMidYMid meet">
-  <title>MCP 客户端-服务器-工具关系</title>
-  <desc>展示 MCP Host 通过 MCP Protocol 连接多个 MCP Server，从而调用文件系统、数据库、搜索、计算等工具。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" style="max-width:100%;height:auto;" preserveAspectRatio="xMidYMid meet">
+  <title>MCP 架构：Host 为每个 Server 配一个专属 Client</title>
+  <desc>MCP Host 内含大模型 LLM 与两个并列的 MCP Client，模型决定工具调用，每个 Client 与一个外部 MCP Server 一对一通信：Client 1 经 stdio 连本地材料数据 server，Client 2 经 Streamable HTTP 连远程材料数据库 server；更多 Server 各配专属 Client。</desc>
 
   <defs>
-    <marker id="arrow-8.4" markerWidth="8" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M0,0 L8,5 L0,10 Z" fill="#0d47a1"/>
+    <marker id="arrow-8.4" markerWidth="9" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L9,5 L0,10 Z" fill="#0d47a1"/>
+    </marker>
+    <marker id="arrow-8.4-start" markerWidth="9" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M9,0 L0,5 L9,10 Z" fill="#0d47a1"/>
     </marker>
   </defs>
 
-  <rect width="800" height="560" fill="#fafafa"/>
+  <rect width="1000" height="620" fill="#fafafa"/>
 
-  <text x="400" y="42" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="18" font-weight="bold" fill="#0d47a1">MCP 客户端-服务器-工具关系</text>
+  <text x="500" y="40" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="18" font-weight="bold" fill="#0d47a1">MCP 架构：Host 为每个 Server 配一个专属 Client</text>
 
-  <!-- MCP Host -->
-  <g transform="translate(400,280)">
-    <rect x="-90" y="-40" width="180" height="80" rx="12" fill="#0d47a1"/>
-    <text x="0" y="-4" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="17" font-weight="bold" fill="#ffffff">MCP Host</text>
-    <text x="0" y="22" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="13" fill="#e3f2fd">Claude Desktop / IDE</text>
-  </g>
+  <!-- MCP Host 容器 -->
+  <rect x="30" y="75" width="440" height="455" rx="14" fill="#ffffff" stroke="#0d47a1" stroke-width="2"/>
+  <rect x="30" y="75" width="440" height="42" rx="14" fill="#0d47a1"/>
+  <rect x="30" y="103" width="440" height="14" fill="#0d47a1"/>
+  <text x="250" y="103" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="16" font-weight="bold" fill="#ffffff">MCP Host（如 Claude Desktop / IDE）</text>
 
-  <!-- 左侧 Server：文件系统 -->
-  <g transform="translate(120,280)">
-    <rect x="-75" y="-35" width="150" height="70" rx="10" fill="#1565c0"/>
-    <text x="0" y="-6" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" font-weight="bold" fill="#ffffff">MCP Server</text>
-    <text x="0" y="20" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#ffffff">文件系统</text>
-  </g>
+  <!-- 大模型 LLM -->
+  <rect x="90" y="140" width="350" height="85" rx="10" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="265" y="175" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="16" font-weight="bold" fill="#0d47a1">大模型 LLM</text>
+  <text x="265" y="204" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#0d47a1">决定调用哪个工具、给出参数</text>
 
-  <!-- 右侧 Server：数据库 -->
-  <g transform="translate(680,280)">
-    <rect x="-75" y="-35" width="150" height="70" rx="10" fill="#1565c0"/>
-    <text x="0" y="-6" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" font-weight="bold" fill="#ffffff">MCP Server</text>
-    <text x="0" y="20" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#ffffff">数据库</text>
-  </g>
+  <!-- Host 内部：LLM 与两个 Client 的连线（双向） -->
+  <path d="M90,200 L60,200 L60,440 L90,440" fill="none" stroke="#1565c0" stroke-width="2" marker-start="url(#arrow-8.4-start)" marker-end="url(#arrow-8.4)"/>
+  <line x1="60" y1="320" x2="90" y2="320" stroke="#1565c0" stroke-width="2" marker-end="url(#arrow-8.4)"/>
+  <text x="265" y="258" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#1565c0">工具调用请求与结果（Host 内部）</text>
 
-  <!-- 上方 Server：搜索 -->
-  <g transform="translate(400,130)">
-    <rect x="-75" y="-35" width="150" height="70" rx="10" fill="#1565c0"/>
-    <text x="0" y="-6" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" font-weight="bold" fill="#ffffff">MCP Server</text>
-    <text x="0" y="20" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#ffffff">搜索</text>
-  </g>
+  <!-- MCP Client 1 -->
+  <rect x="90" y="280" width="350" height="80" rx="10" fill="#1565c0"/>
+  <text x="265" y="313" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="15" font-weight="bold" fill="#ffffff">MCP Client 1</text>
+  <text x="265" y="339" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#ffffff">把调用转成协议报文，专属连接 Server 1</text>
 
-  <!-- 下方 Server：计算工具 -->
-  <g transform="translate(400,430)">
-    <rect x="-75" y="-35" width="150" height="70" rx="10" fill="#1565c0"/>
-    <text x="0" y="-6" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" font-weight="bold" fill="#ffffff">MCP Server</text>
-    <text x="0" y="20" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#ffffff">计算工具</text>
-  </g>
+  <!-- MCP Client 2 -->
+  <rect x="90" y="400" width="350" height="80" rx="10" fill="#1565c0"/>
+  <text x="265" y="433" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="15" font-weight="bold" fill="#ffffff">MCP Client 2</text>
+  <text x="265" y="459" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#ffffff">把调用转成协议报文，专属连接 Server 2</text>
 
-  <!-- 箭头 -->
-  <line x1="310" y1="280" x2="203" y2="280" stroke="#0d47a1" stroke-width="2" marker-end="url(#arrow-8.4)"/>
-  <line x1="490" y1="280" x2="597" y2="280" stroke="#0d47a1" stroke-width="2" marker-end="url(#arrow-8.4)"/>
-  <line x1="400" y1="240" x2="400" y2="173" stroke="#0d47a1" stroke-width="2" marker-end="url(#arrow-8.4)"/>
-  <line x1="400" y1="320" x2="400" y2="387" stroke="#0d47a1" stroke-width="2" marker-end="url(#arrow-8.4)"/>
+  <!-- 1:1 协议连线：Client 1 <-> Server 1（stdio） -->
+  <polyline points="440,320 540,320 540,250 640,250" fill="none" stroke="#0d47a1" stroke-width="2.5" marker-start="url(#arrow-8.4-start)" marker-end="url(#arrow-8.4)"/>
+  <text x="555" y="215" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" font-weight="bold" fill="#0d47a1">stdio</text>
+  <text x="555" y="236" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#0d47a1">（本地子进程）</text>
 
-  <text x="252.5" y="265" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" font-weight="bold" fill="#0d47a1">MCP Protocol</text>
+  <!-- 1:1 协议连线：Client 2 <-> Server 2（Streamable HTTP） -->
+  <polyline points="440,440 540,440 540,450 640,450" fill="none" stroke="#0d47a1" stroke-width="2.5" marker-start="url(#arrow-8.4-start)" marker-end="url(#arrow-8.4)"/>
+  <text x="555" y="485" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" font-weight="bold" fill="#0d47a1">Streamable HTTP</text>
+  <text x="555" y="506" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#0d47a1">（远程服务）</text>
 
-  <text x="400" y="525" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#666666">Host 与 Server 之间通过 MCP Protocol 通信，调用文件系统、数据库等工具</text>
+  <!-- MCP Server 1 -->
+  <rect x="640" y="195" width="320" height="110" rx="10" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+  <rect x="640" y="195" width="320" height="36" rx="10" fill="#1565c0"/>
+  <rect x="640" y="219" width="320" height="12" fill="#1565c0"/>
+  <text x="800" y="220" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="15" font-weight="bold" fill="#ffffff">MCP Server 1</text>
+  <text x="800" y="258" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#0d47a1">本地文件 / 材料数据 server</text>
+  <text x="800" y="285" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#555555">例：mini_mcp.py</text>
+
+  <!-- MCP Server 2 -->
+  <rect x="640" y="395" width="320" height="110" rx="10" fill="#ffffff" stroke="#1565c0" stroke-width="2"/>
+  <rect x="640" y="395" width="320" height="36" rx="10" fill="#1565c0"/>
+  <rect x="640" y="419" width="320" height="12" fill="#1565c0"/>
+  <text x="800" y="420" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="15" font-weight="bold" fill="#ffffff">MCP Server 2</text>
+  <text x="800" y="458" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#0d47a1">远程材料数据库 server</text>
+  <text x="800" y="485" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#555555">经 Streamable HTTP 访问</text>
+
+  <!-- 继续接入的示意 -->
+  <rect x="640" y="520" width="320" height="42" rx="8" fill="#f0f7ff" stroke="#90caf9" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="800" y="547" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#555555">… 更多 Server，各配一个专属 Client</text>
+
+  <text x="500" y="588" text-anchor="middle" font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif" font-size="14" fill="#666666">Host 为每个 Server 配一个专属 Client；Server 之间互不可见，协议只负责发现与调用</text>
 </svg>
