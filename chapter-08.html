@@ -437,67 +437,9 @@
 
     <p>客户端侧还有一个活跃的原语叫 Elicitation。Server 执行到一半发现缺条件，就可以通过客户端向用户追问或者确认信息。另外三个原语 Roots、Sampling 和 Logging 在现行 <code>2026-07-28</code> 里已经标为 Deprecated；按规范的节奏，最早也要等到 2027-07-28 之后的版本才可能移除。初学阶段先把 Tools、Resources、Prompts 这三块抓住就够了。</p>
 
-    <h3 id="线上传的到底是什么jsonrpc20报文与版本演进">协议消息长什么样，版本又改过几轮</h3>
-
-    <p>MCP 的消息体用的是 JSON-RPC 2.0，一共三种消息。request 形如 <code>{"jsonrpc":"2.0","id":...,"method":...,"params":...}</code>，其中 <code>id</code> 是字符串或数字，不能为 null；notification 不带 <code>id</code>，收到以后绝不回 response；response 则带着与请求相同的 <code>id</code>，要么给出 <code>result</code>，要么给出 <code>error:{"code":...,"message":...}</code>。靠着 <code>id</code> 配对，回包就能对回最初的那条请求。常见的错误码有参数错误 <code>-32602</code> 和协议版本不匹配 <code>-32022</code>。至于 batching（一次塞进多条 JSON-RPC），它在 2025-03-26 引入，2025-06-18 又被移除；现行版每次 POST 或者每行 stdio 消息都只放一条。</p>
-
-    <p>下面这几段 JSON 为了看着清楚加了换行和缩进；实际走 stdio 的时候，每条消息会压成一行，末尾加一个换行。现行 <code>2026-07-28</code> 要求每个请求把 <code>_meta</code> 放在 <code>params</code> 里面，其中 <code>io.modelcontextprotocol/protocolVersion</code> 和 <code>io.modelcontextprotocol/clientCapabilities</code> 是必需的，<code>io.modelcontextprotocol/clientInfo</code> 建议带上；走 HTTP 时还要加 <code>MCP-Protocol-Version</code> 头，值要和 <code>_meta</code> 里的版本一致。先看一条调用 <code>material_info</code> 的请求：</p>
-
-<pre><code>{
-  "jsonrpc": "2.0",
-  "id": 2,
-  "method": "tools/call",
-  "params": {
-    "_meta": {
-      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-      "io.modelcontextprotocol/clientCapabilities": {},
-      "io.modelcontextprotocol/clientInfo": {"name": "lesson-client", "version": "0.1.0"}
-    },
-    "name": "material_info",
-    "arguments": {"formula": "LiFePO4"}
-  }
-}</code></pre>
-
-    <p>成功的响应里，每个 result 都带一个 <code>resultType:"complete"</code>。<code>content</code> 放的是一段可以直接进入模型上下文的文本，<code>structuredContent</code> 则放整理好的字段：</p>
-
-<pre><code>{
-  "jsonrpc": "2.0",
-  "id": 2,
-  "result": {
-    "resultType": "complete",
-    "content": [
-      {
-        "type": "text",
-        "text": "磷酸铁锂（LiFePO4）：橄榄石型，常见用途：锂离子电池正极材料"
-      }
-    ],
-    "structuredContent": {
-      "formula": "LiFePO4",
-      "name": "磷酸铁锂",
-      "structure": "橄榄石型",
-      "usage": "锂离子电池正极材料"
-    }
-  }
-}</code></pre>
-
-    <p>那为什么还要多给一份 <code>structuredContent</code> 呢？给程序读规整字段，比让下游从一段自然语言里抠数字或者化学式可靠得多；同时保留 <code>content</code> 文本，展示起来方便，塞回模型上下文也方便。这里还要分清两种“问题”：参数格式不对（比如缺了 <code>formula</code>）属于协议层的报错，走 <code>error</code>，带 <code>code: -32602</code>；工具正常执行了但没查到这种材料，仍然是正常的 <code>result</code>，在 <code>content</code> 里说明，还可以标上 <code>isError: true</code>。</p>
-
-    <blockquote>
-      <p>为什么很多网上教程第一步都是发 <code>initialize</code>？</p>
-      <p>官方把 <code>2025-11-25</code> 及更早、采用 <code>initialize</code> 握手的版本统称为 legacy。那些版本要先发一个 <code>initialize</code> 请求，收到响应后再补一条 <code>notifications/initialized</code> 通知，会话才算建立起来；走 HTTP 时还要带上 <code>Mcp-Session-Id</code> 会话头。旧客户端代码的第一步大致是这样：</p>
-<pre><code>{
-  "jsonrpc": "2.0", "id": 1, "method": "initialize",
-  "params": {
-    "protocolVersion": "2025-11-25", "capabilities": {},
-    "clientInfo": {"name": "old-client", "version": "1.0"}
-  }
-}</code></pre>
-      <p>现行版 <code>2026-07-28</code> 把握手和会话头都去掉了，改成无状态的请求：每个请求在自己的 <code>params._meta</code> 里报出版本和能力，另外还多了一个必实现的新 RPC <code>server/discover</code>，用来查询 Server 支持哪些版本。官方 TypeScript 和 Python SDK v2 已经跟进。网上新旧教程混在一起，是版本过渡期的正常现象，看代码时先认清协议版本号，就不容易被带偏。</p>
-    </blockquote>
-
     <h3 id="两种传输方式安全底线与亲手跑一遍">消息怎么送过去，再到终端里跑一遍</h3>
 
-    <p>stdio 这种传输方式下，Client 把 Server 作为子进程拉起来，往子进程的 stdin 写请求，从 stdout 读响应。消息按换行分隔，一行一条 JSON，消息体内部不能出现换行。这里有条硬规矩：stdout 不能写任何协议以外的输出，调试和日志一律写到 stderr，Client 不会把 stderr 当成错误。现行版还规定，Client 不得往 stdin 写 JSON-RPC response，Server 也不得往 stdout 写 JSON-RPC request。想关闭 Server 时，把子进程的 stdin 关掉就行，EOF 会让单进程循环自然结束。这种传输从头到尾不经过网卡，也不需要公网 API。</p>
+    <p>stdio 这种传输方式下，Client 把 Server 作为子进程拉起来，往子进程的 stdin 写请求，从 stdout 读响应。消息按换行分隔，一行一条 JSON-RPC 消息，消息体内部不能出现换行。这里有条硬规矩：stdout 不能写任何协议以外的输出，调试和日志一律写到 stderr，Client 不会把 stderr 当成错误。现行版还规定，Client 不得往 stdin 写 JSON-RPC response，Server 也不得往 stdout 写 JSON-RPC request。想关闭 Server 时，把子进程的 stdin 关掉就行，EOF 会让单进程循环自然结束。这种传输从头到尾不经过网卡，也不需要公网 API。</p>
 
     <p>Streamable HTTP 用在远程服务上。现行版只保留一个 POST 端点，只支持现行版的 Server 对 GET 和 DELETE 请求返回 <code>405</code>。每个 request 或者 notification 各发一个独立的 POST，请求体里只放一条 JSON-RPC 消息，<code>Accept</code> 头里要同时写上 <code>application/json</code> 和 <code>text/event-stream</code>。响应可以是 <code>application/json</code>，也可以是只属于这一次请求的 <code>text/event-stream</code>（SSE）流。每个 POST 都必须带 <code>MCP-Protocol-Version</code> 头，另外还有 <code>Mcp-Method</code> 和 <code>Mcp-Name</code> 两个头；现行版没有 <code>Mcp-Session-Id</code>，也没有 SSE 的 <code>Last-Event-ID</code> 恢复机制。需要长时间运行的变更通知，由 <code>subscriptions/listen</code> 的 POST 响应 SSE 流来承载。旧教程里那种“HTTP+SSE 双端点”，一个 POST 发消息、一个 GET 收事件流，是 2024 年初版的方案，2025-03-26 已经被 Streamable HTTP 取代，在现行版里归入 Deprecated 注册表，意思是弃用，还没有到 Removed。</p>
 
