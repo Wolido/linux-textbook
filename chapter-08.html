@@ -388,7 +388,7 @@
     <p>先把三个容易混在一起的名字摆清楚：</p>
 
     <ul>
-      <li><strong>MCP 与底层 API 不是替代关系。</strong>一个 MCP Server 内部，往往就是在调用一个本地函数、一段 Python 脚本或一个远端 REST API。本节一会儿要写的 <code>material_info</code> 工具，背后读的就是一张写死的材料表。MCP 统一的是 tools/list、tools/call 这类“发现 + 调用”的出口，而不是取代底层的接口。</li>
+      <li><strong>MCP 与底层 API 不是替代关系。</strong>一个 MCP Server 内部，往往就是在调用一个本地函数、一段 Python 脚本或一个远端 REST API。本节一会儿要写的 <code>material_info</code> 工具，背后读的就是一张写死的材料表。MCP 统一的是 <code>tools/list</code>、<code>tools/call</code> 这类“发现 + 调用”的出口，而不是取代底层的接口。</li>
       <li><strong>function calling 与 MCP 是接力关系。</strong>function calling（工具调用能力）发生在“模型 ↔ 模型 API”这一侧：模型输出一个结构化的调用决定，指定工具名和参数；MCP 发生在“Host 的 MCP Client ↔ MCP Server”这一侧：负责把这次调用按协议送达、把结果原样带回。模型先决定，MCP 再送话，两者配合而不是互斥。</li>
       <li><strong>Agent Skills 与 MCP 互补。</strong>Skills 像给 AI 的操作手册或流程说明（例如 <code>SKILL.md</code>），教模型怎么把一件事做对；MCP 像给 AI 接的标准工具插座，提供能实际调用的能力。官方另有可经 Resources 承载的 Skills 扩展。</li>
     </ul>
@@ -397,12 +397,12 @@
 
     <figure>
       <img src="assets/images/chapter-08/fig-8.5-mcp-tool-call-flow.svg" alt="一次 material_info 工具调用的七步时序：用户提问、工具清单给模型、模型决定调用、MCP Client 发 tools/call、Server 返回结果、结果回传模型、回答用户">
-      <figcaption>图8.5 一次 material_info 调用的四泳道时序：③⑥⑦ 在 Host 与模型侧，④⑤ 才走 MCP 协议</figcaption>
+      <figcaption>图8.5 一次 material_info 调用的四泳道时序：步骤 3、6、7 在 Host 与模型侧，步骤 4、5 才走 MCP 协议</figcaption>
     </figure>
 
     <p>延伸阅读<a href="cases/case-ai-agent-cli.html">为什么 AI agent 离不开命令行？</a>把能力包装成文本接口、让调用方能读懂并组合，这跟 MCP 的思路是相通的；第八章在这里正好接上那条伏笔。</p>
 
-    <h3 id="server能提供什么toolsresourcesprompts">server 能提供什么：Tools、Resources、Prompts</h3>
+    <h3 id="server能提供什么toolsresourcesprompts">Server 能提供什么：Tools、Resources、Prompts</h3>
 
     <p>Server 侧有三类稳定的核心原语，区别主要在“谁决定用”：</p>
 
@@ -530,13 +530,13 @@
 {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[{"name":"material_info","title":"查询材料基本性质","description":"按化学式查询一种材料的基本性质，支持 LiFePO4、Si、Fe2O3。","inputSchema":{"type":"object","properties":{"formula":{"type":"string","description":"材料化学式，例如 LiFePO4"}},"required":["formula"]}}],"ttlMs":3600000,"cacheScope":"private"}}</span>
 </code></pre>
 
-    <p><strong>第 2 步：把 stderr 日志单独收进文件，验证 stdout 干净。</strong><code>2&gt;server.log</code> 只重定向标准错误，屏幕上就只剩那条协议 JSON；再用 <code>cat server.log</code> 看日志去了哪里。顺手用 <code>discover.json</code> 查一下 Server 的版本与能力（<code>2&gt;/dev/null</code> 直接丢掉日志），并用第 2 章学过的管道把 JSON 排好看。</p>
+    <p><strong>第 2 步：把 stderr 日志单独收进文件，验证 stdout 干净。</strong><code>2&gt;server.log</code> 只重定向标准错误，屏幕上就只剩那条协议 JSON；再用 <code>cat server.log</code> 看日志去了哪里。顺手用 <code>discover.json</code> 查一下 Server 的版本与能力（<code>2&gt;/dev/null</code> 直接丢掉日志），并用第 2 章学过的管道把 JSON 排好看；这里给 <code>json.tool</code> 加上 <code>--no-ensure-ascii</code> 选项（Python 3.9+ 支持）：它默认会把中文转成 <code>\uXXXX</code> 转义，加上后就能直接显示中文，下面几条也都带上，读起来更直观（不加也完全合法，JSON 里两者等价）。</p>
 
 <pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; list.json 2&gt;server.log</span>
 <span class="output">{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[{"name":"material_info","title":"查询材料基本性质","description":"按化学式查询一种材料的基本性质，支持 LiFePO4、Si、Fe2O3。","inputSchema":{"type":"object","properties":{"formula":{"type":"string","description":"材料化学式，例如 LiFePO4"}},"required":["formula"]}}],"ttlMs":3600000,"cacheScope":"private"}}</span>
 <span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">cat server.log</span>
 <span class="output">[mini-mcp] handled tools/list</span>
-<span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; discover.json 2&gt;/dev/null | python3 -m json.tool</span>
+<span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; discover.json 2&gt;/dev/null | python3 -m json.tool --no-ensure-ascii</span>
 <span class="output">{
     "jsonrpc": "2.0",
     "id": 1,
@@ -558,9 +558,9 @@
 }</span>
 </code></pre>
 
-    <p><strong>第 3 步：真正调用工具，读出 <code>structuredContent</code>。</strong><code>call.json</code> 请求调用 <code>material_info</code> 查 <code>LiFePO4</code>；用 <code>python3 -m json.tool</code> 缩进后，<code>content</code> 里是可直接读的中文说明，<code>structuredContent</code> 里是 <code>formula</code>、<code>name</code>、<code>structure</code>、<code>usage</code> 四个规整字段。注意 Python 的 <code>json.tool</code> 默认把中文转成 <code>\uXXXX</code> 转义，这和 Server 原始 stdout 里的 UTF-8 中文是同一串内容。</p>
+    <p><strong>第 3 步：真正调用工具，读出 <code>structuredContent</code>。</strong><code>call.json</code> 请求调用 <code>material_info</code> 查 <code>LiFePO4</code>；用 <code>python3 -m json.tool --no-ensure-ascii</code> 缩进后，<code>content</code> 里是可直接读的中文说明，<code>structuredContent</code> 里是 <code>formula</code>、<code>name</code>、<code>structure</code>、<code>usage</code> 四个规整字段；相比从自然语言里找信息，这四个字段可以被程序直接读取。</p>
 
-<pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; call.json 2&gt;/dev/null | python3 -m json.tool</span>
+<pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; call.json 2&gt;/dev/null | python3 -m json.tool --no-ensure-ascii</span>
 <span class="output">{
     "jsonrpc": "2.0",
     "id": 2,
@@ -569,22 +569,21 @@
         "content": [
             {
                 "type": "text",
-                "text": "\u78f7\u9178\u94c1\u9502\uff08LiFePO4\uff09\uff1a\u6a44\u6984\u77f3\u578b\uff0c\u5e38\u89c1\u7528\u9014\uff1a\u9502\u79bb\u5b50\u7535\u6c60\u6b63\u6781\u6750\u6599"
+                "text": "磷酸铁锂（LiFePO4）：橄榄石型，常见用途：锂离子电池正极材料"
             }
         ],
         "structuredContent": {
             "formula": "LiFePO4",
-            "name": "\u78f7\u9178\u94c1\u9502",
-            "structure": "\u6a44\u6984\u77f3\u578b",
-            "usage": "\u9502\u79bb\u5b50\u7535\u6c60\u6b63\u6781\u6750\u6599"
+            "name": "磷酸铁锂",
+            "structure": "橄榄石型",
+            "usage": "锂离子电池正极材料"
         }
     }
-}</span>
-</code></pre>
+}</span></code></pre>
 
     <p><strong>第 4 步：分清“参数格式不对”与“工具执行了但没查到”。</strong><code>bad-params.json</code> 故意少了必填的 <code>formula</code>，得到协议层 <code>error</code> 与 <code>code: -32602</code>，其中 <code>id: 3</code> 与原请求对应。再用 <code>sed</code> 把 <code>call.json</code> 的 <code>LiFePO4</code> 换成未收录的 <code>TiO2</code> 跑一次：这次没有 <code>error</code>，而是正常的 <code>result</code> 里带 <code>isError: true</code> 和提示语。两者在代码里要走不同的处理分支。</p>
 
-<pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; bad-params.json 2&gt;/dev/null | python3 -m json.tool</span>
+<pre><code class="terminal"><span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">python3 mini_mcp.py &lt; bad-params.json 2&gt;/dev/null | python3 -m json.tool --no-ensure-ascii</span>
 <span class="output">{
     "jsonrpc": "2.0",
     "id": 3,
@@ -593,7 +592,7 @@
         "message": "Invalid params: formula is required"
     }
 }</span>
-<span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">sed 's/LiFePO4/TiO2/' call.json &gt; unknown.json &amp;&amp; python3 mini_mcp.py &lt; unknown.json 2&gt;/dev/null | python3 -m json.tool</span>
+<span class="prompt">student@workstation:~/sandbox-lab/mcp$</span> <span class="command">sed 's/LiFePO4/TiO2/' call.json &gt; unknown.json &amp;&amp; python3 mini_mcp.py &lt; unknown.json 2&gt;/dev/null | python3 -m json.tool --no-ensure-ascii</span>
 <span class="output">{
     "jsonrpc": "2.0",
     "id": 2,
@@ -603,7 +602,7 @@
         "content": [
             {
                 "type": "text",
-                "text": "\u672a\u6536\u5f55\u8be5\u6750\u6599\uff0c\u53ef\u4ee5\u8bd5\u8bd5 LiFePO4 / Si / Fe2O3"
+                "text": "未收录该材料，可以试试 LiFePO4 / Si / Fe2O3"
             }
         ],
         "structuredContent": {
@@ -616,8 +615,7 @@
             ]
         }
     }
-}</span>
-</code></pre>
+}</span></code></pre>
 
     <p><strong>想接真正的 AI 客户端时</strong>，Claude Desktop、Cursor 这类客户端常见的是下面这种本地 stdio server 配置块（配置文件的位置各客户端不同，<code>args</code> 要换成你自己机器上的绝对路径）：</p>
 
