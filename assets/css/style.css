@@ -293,6 +293,8 @@ code {
 }
 
 pre {
+  box-sizing: border-box;
+  max-width: 100%;
   font-family: var(--font-mono);
   background: var(--code-bg);
   border: 1px solid var(--border);
@@ -300,6 +302,8 @@ pre {
   padding: 1rem;
   overflow-x: auto;
   line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 pre code {
@@ -315,20 +319,21 @@ code.terminal {
   color: #e0e0e0;
 }
 
-/* The wrapper handles the left inset padding; the right padding is intentionally
-   placed on the inner <code> so it becomes part of the scrollable content width. */
+/* 终端块开启软换行，避免长行触发横向滚动；pre-wrap 仅视觉折行，
+   不会向文本插入换行符，整行选中复制时仍保持原始内容。 */
 pre:has(code.terminal) {
-  padding: 1rem 0 1rem 1rem;
+  box-sizing: border-box;
+  padding: 1rem;
 }
 
 pre code.terminal {
-  /* inline-block + min-width ensures the right padding scrolls into view. */
-  display: inline-block;
-  vertical-align: top;
-  min-width: 100%;
-  padding: 0 1rem 0 0;
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0;
   line-height: 1.6;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .terminal .prompt {
