@@ -5,7 +5,7 @@
 > ⚠️ **本书仍在编写中，大量内容有待修订和完善。**  
 > 各章节陆续更新，如发现错漏或有改进想法，欢迎提交 Issue 或 Pull Request。
 
-> 纯 HTML 静态站点，无需构建工具，克隆后可直接打开浏览。
+> 本书由 HTML 正文和浏览器内真 Linux 实验沙箱组成，不是纯静态站点：正文无需构建，双击 `index.html` 即可离线阅读；实验沙箱需要本地服务器（提供 COOP/COEP 响应头）和约 149 MB 的 Debian 镜像，双击根目录 `打开教材.command` / `打开教材.bat` 会自动准备并启动。
 
 ## 适合谁读
 
@@ -67,12 +67,6 @@ linux-textbook/
 - **想边读边敲**：双击仓库根目录的 `打开教材.command`（macOS）或 `打开教材.bat`（Windows）。它会检查镜像、启动本地服务器并打开 `http://127.0.0.1:<端口>/index.html`，书里的「打开实验终端 →」就能用；端口被占用会自动顺延。macOS 缺镜像时会自动下载；Windows 同样会启动服务器，但自动下载镜像需要 `bash`（Git for Windows 或 WSL），没有 bash 时脚本会提示手动下载 `debian-tools.erofs` 放到 `assets/sandbox/distros/`。
 
 `file://` 下沙箱为什么不启动：沙箱需要 COOP/COEP 跨源隔离响应头，只有本地服务器能发，`file://` 页面拿不到这些头。
-
-## 本地预览
-
-### 直接打开
-
-用浏览器打开 `index.html`，即可通过 `file://` 协议离线浏览。所有链接使用相对路径，可正常跳转。
 
 ## 实验沙箱（真 Linux 终端）
 
